@@ -4,10 +4,8 @@ import logo from "../assets/logoblue.png";
 import bgImage from "../assets/formbg.webp";
 
 // =========================================================================
-// DATE FORMATTER ENGINES (Used for generating the final document)
+// UNIVERSAL DATE FORMATTER ENGINES
 // =========================================================================
-
-// Execution Date format (e.g. 20th day of July 2026)
 const formatLegalDate = (dateString) => {
   if (!dateString) return "";
   const [year, month, day] = dateString.split("-");
@@ -32,12 +30,21 @@ const formatLegalDate = (dateString) => {
   return `${dayNum}${getOrdinalSuffix(dayNum)} day of ${monthName} ${yearNum}`;
 };
 
-// Payment Date format (e.g. 29.03.2026)
 const formatPaymentDate = (dateString) => {
   if (!dateString) return "";
   const [year, month, day] = dateString.split("-");
   if (!year || !month || !day) return dateString;
-  return `${day}.${month}.${year}`;
+  return `${day}.${month}.${year}`; // e.g. 29.08.2026
+};
+
+// =========================================================================
+// INDIAN NUMBER FORMATTER (Adds Commas e.g. 4,00,000)
+// =========================================================================
+const formatIndianComma = (value) => {
+  if (!value) return "";
+  const num = value.toString().replace(/\D/g, ""); // Keep only digits
+  if (!num) return "";
+  return Number(num).toLocaleString("en-IN");
 };
 
 // =========================================================================
@@ -127,31 +134,53 @@ const InputField = ({
   isLegalDate = false,
   isPaymentDate = false,
 }) => {
+  const [isFocused, setIsFocused] = useState(false);
+
+  // Dynamically switch type for dates to display the formatted string when blurred
+  const actualType = type === "date" ? (isFocused ? "date" : "text") : type;
+
+  // Determine what to display inside the input
+  let displayValue = value || "";
+  if (type === "date" && !isFocused && value) {
+    if (isPaymentDate) {
+      displayValue = formatPaymentDate(value);
+    } else if (isLegalDate) {
+      displayValue = formatLegalDate(value);
+    } else {
+      displayValue = formatPaymentDate(value);
+    }
+  }
+
   return (
     <div className={className}>
       <label className="block mb-1.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
         {label}
       </label>
       <input
-        type={type}
+        type={actualType}
         name={name}
-        value={value}
+        value={displayValue}
         onChange={onChange}
-        placeholder={placeholder}
+        onFocus={() => setIsFocused(true)}
+        onBlur={() => setIsFocused(false)}
+        onClick={(e) => {
+          if (
+            actualType === "date" &&
+            typeof e.target.showPicker === "function"
+          ) {
+            try {
+              e.target.showPicker();
+            } catch (err) {}
+          }
+        }}
+        placeholder={type === "date" ? "Select a day" : placeholder}
         readOnly={readOnly}
-        className={`w-full h-11 px-4 text-sm border text-slate-800 outline-none rounded-none transition-all duration-200 ${readOnly ? "bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed font-semibold" : "bg-slate-50 border-slate-200 focus:bg-white focus:border-[#0269ff] focus:ring-4 focus:ring-[#0269ff]/10 hover:border-slate-300"} ${type === "date" ? "cursor-pointer" : ""}`}
+        className={`w-full h-11 px-4 text-sm border text-slate-800 outline-none rounded-none transition-all duration-200 ${
+          readOnly
+            ? "bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed font-semibold"
+            : "bg-slate-50 border-slate-200 focus:bg-white focus:border-[#0269ff] focus:ring-4 focus:ring-[#0269ff]/10 hover:border-slate-300"
+        } ${type === "date" ? "cursor-pointer" : ""}`}
       />
-      {/* Tiny helper to show exactly what will print on the final document without blocking the scroller */}
-      {type === "date" && value && isLegalDate && (
-        <p className="mt-1.5 text-[10px] font-bold text-[#0269ff] tracking-wide">
-          Document Output: {formatLegalDate(value)}
-        </p>
-      )}
-      {type === "date" && value && isPaymentDate && (
-        <p className="mt-1.5 text-[10px] font-bold text-[#0269ff] tracking-wide">
-          Document Output: {formatPaymentDate(value)}
-        </p>
-      )}
     </div>
   );
 };
@@ -218,6 +247,7 @@ function MouInputForm() {
   const [property, setProperty] = useState({
     flatNo: "",
     societyName: "",
+    societySuffix: "CHS LTD", // Default dropdown selection
     fullAddress: "",
   });
 
@@ -269,9 +299,9 @@ function MouInputForm() {
     outstandingWords: "",
   });
 
-  // 7. Brokerage
+  // 7. Brokerage & Deadline
   const [brokerage, setBrokerage] = useState({
-    completionDeadline: "",
+    completionTimeframeDays: "", // Updated to accept Days instead of fixed Date
     sellerBrokerName: "",
     sellerBrokerPercent: "",
     purchaserBrokerName: "",
@@ -279,10 +309,34 @@ function MouInputForm() {
   });
 
   // --- Automatic Calculations & Logic ---
-  const regConsiderationNum = Number(financials.regConsideration) || 0;
+  const regConsiderationNum =
+    Number(financials.regConsideration.replace(/,/g, "")) || 0;
   const showTDS = regConsiderationNum >= 5000000;
 
   // Dropdown Options arrays
+  const executionPlaces = [
+    "Vashi, Navi Mumbai",
+    "Nerul, Navi Mumbai",
+    "Seawoods, Navi Mumbai",
+    "CBD Belapur, Navi Mumbai",
+    "Kharghar, Navi Mumbai",
+    "Sanpada, Navi Mumbai",
+    "Juinagar, Navi Mumbai",
+    "Kopar Khairane, Navi Mumbai",
+    "Ghansoli, Navi Mumbai",
+    "Airoli, Navi Mumbai",
+    "Rabale, Navi Mumbai",
+    "Mahape, Navi Mumbai",
+    "Turbhe, Navi Mumbai",
+    "Kamothe, Navi Mumbai",
+    "Kalamboli, Navi Mumbai",
+    "Panvel, Navi Mumbai",
+    "New Panvel, Navi Mumbai",
+    "Taloja, Navi Mumbai",
+    "Ulwe, Navi Mumbai",
+    "Dronagiri, Navi Mumbai",
+  ];
+
   const loanBankOptions = [
     "HDFC Bank",
     "ICICI Bank",
@@ -317,34 +371,39 @@ function MouInputForm() {
     setState(state.filter((_, i) => i !== index));
 
   const handleFinancialsChange = (e) => {
-    const { name, value } = e.target;
-    let updatedFinancials = { ...financials, [name]: value };
-
-    const numericFields = [
+    let { name, value } = e.target;
+    const amountFields = [
       "totalConsideration",
       "regConsideration",
       "tokenAmount",
       "fullFinalAmount",
       "loanBalanceAmount",
-      "tdsAmount",
     ];
 
-    // Amount in Words conversion
-    if (numericFields.includes(name)) {
-      updatedFinancials[`${name}Words`] = convertNumberToWords(value);
+    let cleanValue = value;
+    if (amountFields.includes(name)) {
+      cleanValue = value.replace(/,/g, ""); // Strip commas for calculation
+      if (cleanValue && isNaN(cleanValue)) return; // Prevent non-numeric typing
+      value = formatIndianComma(cleanValue); // Re-format with commas
     }
+
+    let updatedFinancials = { ...financials, [name]: value };
 
     // TDS Calculation
     if (name === "regConsideration") {
-      const tempReg = Number(value);
+      const tempReg = Number(cleanValue);
       if (tempReg >= 5000000) {
         const calcTds = (tempReg * 0.01).toFixed(0);
-        updatedFinancials.tdsAmount = calcTds;
+        updatedFinancials.tdsAmount = formatIndianComma(calcTds);
         updatedFinancials.tdsAmountWords = convertNumberToWords(calcTds);
       } else {
         updatedFinancials.tdsAmount = "";
         updatedFinancials.tdsAmountWords = "";
       }
+    }
+
+    if (amountFields.includes(name)) {
+      updatedFinancials[`${name}Words`] = convertNumberToWords(cleanValue);
     }
     setFinancials(updatedFinancials);
   };
@@ -365,13 +424,19 @@ function MouInputForm() {
     ]);
   const removePartPayment = (index) =>
     setPartPayments(partPayments.filter((_, i) => i !== index));
+
   const handlePartPaymentChange = (index, e) => {
-    const { name, value } = e.target;
+    let { name, value } = e.target;
     const updated = [...partPayments];
-    updated[index][name] = value;
+
     if (name === "amount") {
-      updated[index].amountWords = convertNumberToWords(value);
+      const rawValue = value.replace(/,/g, "");
+      if (rawValue && isNaN(rawValue)) return; // Ignore non-numeric
+      value = formatIndianComma(rawValue);
+      updated[index].amountWords = convertNumberToWords(rawValue);
     }
+
+    updated[index][name] = value;
     setPartPayments(updated);
   };
 
@@ -382,22 +447,34 @@ function MouInputForm() {
     ]);
   const removeCashPayment = (index) =>
     setCashPayments(cashPayments.filter((_, i) => i !== index));
+
   const handleCashPaymentChange = (index, e) => {
-    const { name, value } = e.target;
+    let { name, value } = e.target;
     const updated = [...cashPayments];
-    updated[index][name] = value;
+
     if (name === "amount") {
-      updated[index].amountWords = convertNumberToWords(value);
+      const rawValue = value.replace(/,/g, "");
+      if (rawValue && isNaN(rawValue)) return; // Ignore non-numeric
+      value = formatIndianComma(rawValue);
+      updated[index].amountWords = convertNumberToWords(rawValue);
     }
+
+    updated[index][name] = value;
     setCashPayments(updated);
   };
 
   const handleMortgageChange = (e) => {
-    const { name, value } = e.target;
-    const updatedMortgage = { ...mortgage, [name]: value };
+    let { name, value } = e.target;
+    const updatedMortgage = { ...mortgage };
+
     if (name === "outstandingAmount") {
-      updatedMortgage.outstandingWords = convertNumberToWords(value);
+      const rawValue = value.replace(/,/g, "");
+      if (rawValue && isNaN(rawValue)) return;
+      value = formatIndianComma(rawValue);
+      updatedMortgage.outstandingWords = convertNumberToWords(rawValue);
     }
+
+    updatedMortgage[name] = value;
     setMortgage(updatedMortgage);
   };
 
@@ -419,17 +496,39 @@ function MouInputForm() {
 
     const formattedPartPayments = partPayments.map((p) => ({
       ...p,
-      formattedDate: formatPaymentDate(p.date),
+      formattedDate: formatPaymentDate(p.date), // Ensures 29.08.2026 format
     }));
     const formattedCashPayments = cashPayments.map((c) => ({
       ...c,
       formattedDate: formatPaymentDate(c.date),
     }));
 
+    // Merge Society Name & Suffix for output
+    const finalSocietyName = property.societySuffix
+      ? `${property.societyName} ${property.societySuffix}`.trim()
+      : property.societyName;
+
+    // Smart calculation of the Completion Deadline Date
+    let computedDeadlineDateString = "";
+    if (execution.date && brokerage.completionTimeframeDays) {
+      const parsedDays = parseInt(brokerage.completionTimeframeDays, 10);
+      if (!isNaN(parsedDays)) {
+        const [y, m, d] = execution.date.split("-");
+        const dateObj = new Date(y, parseInt(m) - 1, d);
+        dateObj.setDate(dateObj.getDate() + parsedDays);
+        const outYear = dateObj.getFullYear();
+        const outMonthStr = (dateObj.getMonth() + 1)
+          .toString()
+          .padStart(2, "0");
+        const outDayStr = dateObj.getDate().toString().padStart(2, "0");
+        computedDeadlineDateString = `${outYear}-${outMonthStr}-${outDayStr}`;
+      }
+    }
+
     const finalData = {
       execution: {
         place: execution.place,
-        date: formatLegalDate(execution.date),
+        date: formatLegalDate(execution.date), // Keeps 23rd day of July 2026 format
       },
       sellers,
       sellerAddress,
@@ -437,6 +536,7 @@ function MouInputForm() {
       purchaserAddress,
       property: {
         ...property,
+        societyName: finalSocietyName, // Save merged name for MOU
         totalConsideration: financials.totalConsideration,
       },
       financials: {
@@ -450,7 +550,7 @@ function MouInputForm() {
       brokerage: {
         ...brokerage,
         showBrokerage,
-        formattedDeadline: formatPaymentDate(brokerage.completionDeadline),
+        formattedDeadline: formatLegalDate(computedDeadlineDateString), // Emits "24th day of July 2026"
       },
       grammar: {
         sellerTitle,
@@ -521,12 +621,12 @@ function MouInputForm() {
               </h2>
             </div>
             <div className="grid md:grid-cols-2 gap-4 md:gap-5 p-4 md:p-5 bg-slate-50 border border-slate-200 rounded-none">
-              <InputField
+              <SelectField
                 label="Execution Place"
                 name="place"
                 value={execution.place}
                 onChange={(e) => handleObjectChange(e, execution, setExecution)}
-                placeholder="e.g., Koparkhairane"
+                options={executionPlaces}
               />
               <InputField
                 label="Execution Date"
@@ -761,13 +861,40 @@ function MouInputForm() {
                 onChange={(e) => handleObjectChange(e, property, setProperty)}
                 placeholder="e.g. A-101"
               />
-              <InputField
-                label="Society / Building Name"
-                name="societyName"
-                value={property.societyName}
-                onChange={(e) => handleObjectChange(e, property, setProperty)}
-                placeholder="e.g. Sunshine Apartments"
-              />
+
+              {/* Merged Society Name + Suffix Dropdown */}
+              <div>
+                <label className="block mb-1.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                  Society / Building Name
+                </label>
+                <div className="flex w-full">
+                  <input
+                    type="text"
+                    name="societyName"
+                    value={property.societyName}
+                    onChange={(e) =>
+                      handleObjectChange(e, property, setProperty)
+                    }
+                    placeholder="e.g. Sunshine"
+                    className="w-2/3 h-11 px-4 text-sm border border-r-0 border-slate-200 bg-slate-50 text-slate-800 outline-none rounded-none transition-all duration-200 focus:bg-white focus:border-[#0269ff] focus:ring-4 focus:ring-[#0269ff]/10 hover:border-slate-300"
+                  />
+                  <select
+                    name="societySuffix"
+                    value={property.societySuffix}
+                    onChange={(e) =>
+                      handleObjectChange(e, property, setProperty)
+                    }
+                    className="w-1/3 h-11 px-2 text-[10px] sm:text-[11px] font-bold border border-slate-200 bg-slate-100 text-slate-700 outline-none rounded-none transition-all duration-200 focus:bg-white focus:border-[#0269ff] hover:border-slate-300 cursor-pointer"
+                  >
+                    <option value="">(No Suffix)</option>
+                    <option value="CHS LTD">CHS LTD</option>
+                    <option value="CO-OPERATIVE HOUSING SOCIETY LTD">
+                      CO-OPERATIVE HOUSING SOCIETY LTD
+                    </option>
+                  </select>
+                </div>
+              </div>
+
               <InputField
                 label="Full Property Address"
                 name="fullAddress"
@@ -795,10 +922,9 @@ function MouInputForm() {
                 <InputField
                   label="Total Consideration Amount (Rs.)"
                   name="totalConsideration"
-                  type="number"
                   value={financials.totalConsideration}
                   onChange={handleFinancialsChange}
-                  placeholder="e.g. 14200000"
+                  placeholder="e.g. 1,42,00,000"
                 />
                 <InputField
                   label="Total Consideration (In Words)"
@@ -812,10 +938,9 @@ function MouInputForm() {
                 <InputField
                   label="Agreement Value (Rs.)"
                   name="regConsideration"
-                  type="number"
                   value={financials.regConsideration}
                   onChange={handleFinancialsChange}
-                  placeholder="e.g. 11500000"
+                  placeholder="e.g. 1,15,00,000"
                 />
                 <InputField
                   label="Agreement Value (In Words)"
@@ -913,7 +1038,7 @@ function MouInputForm() {
                         ...prev,
                         tokenAmount: "",
                         tokenAmountWords: "",
-                        tokenMode: "",
+                        tokenMode: "Cheque",
                         chequeNo: "",
                         chequeDate: "",
                         bankName: "",
@@ -930,10 +1055,9 @@ function MouInputForm() {
                     <InputField
                       label="Amount (Rs.)"
                       name="tokenAmount"
-                      type="number"
                       value={financials.tokenAmount}
                       onChange={handleFinancialsChange}
-                      placeholder="e.g. 200000"
+                      placeholder="e.g. 2,00,000"
                     />
                     <InputField
                       label="Amount (Words)"
@@ -961,7 +1085,11 @@ function MouInputForm() {
                       isPaymentDate={true}
                     />
                     <InputField
-                      label="Ref / Cheque No."
+                      label={
+                        financials.tokenMode === "UPI"
+                          ? "Transaction ID"
+                          : "Ref / Cheque No."
+                      }
                       name="chequeNo"
                       value={financials.chequeNo}
                       onChange={handleFinancialsChange}
@@ -1012,7 +1140,6 @@ function MouInputForm() {
                         <InputField
                           label="Amount (Rs.)"
                           name="amount"
-                          type="number"
                           value={payment.amount}
                           onChange={(e) => handlePartPaymentChange(index, e)}
                         />
@@ -1041,7 +1168,11 @@ function MouInputForm() {
                           isPaymentDate={true}
                         />
                         <InputField
-                          label="Ref / Cheque No."
+                          label={
+                            payment.mode === "UPI"
+                              ? "Transaction ID"
+                              : "Ref / Cheque No."
+                          }
                           name="refNo"
                           value={payment.refNo}
                           onChange={(e) => handlePartPaymentChange(index, e)}
@@ -1106,10 +1237,9 @@ function MouInputForm() {
                     <InputField
                       label="Amount (Rs.)"
                       name="fullFinalAmount"
-                      type="number"
                       value={financials.fullFinalAmount}
                       onChange={handleFinancialsChange}
-                      placeholder="5385000"
+                      placeholder="e.g. 53,85,000"
                     />
                     <InputField
                       label="Amount in Words"
@@ -1137,7 +1267,11 @@ function MouInputForm() {
                       isPaymentDate={true}
                     />
                     <InputField
-                      label="Ref / Cheque No."
+                      label={
+                        financials.fullFinalMode === "UPI"
+                          ? "Transaction ID"
+                          : "Ref / Cheque No."
+                      }
                       name="fullFinalRefNo"
                       value={financials.fullFinalRefNo}
                       onChange={handleFinancialsChange}
@@ -1181,7 +1315,6 @@ function MouInputForm() {
                       <InputField
                         label="Amount (Rs.)"
                         name="amount"
-                        type="number"
                         value={payment.amount}
                         onChange={(e) => handleCashPaymentChange(index, e)}
                       />
@@ -1237,10 +1370,9 @@ function MouInputForm() {
                     <InputField
                       label="Loan Amount (Rs.)"
                       name="loanBalanceAmount"
-                      type="number"
                       value={financials.loanBalanceAmount}
                       onChange={handleFinancialsChange}
-                      placeholder="4000000"
+                      placeholder="e.g. 40,00,000"
                     />
                     <InputField
                       label="Loan Amount in Words"
@@ -1253,9 +1385,10 @@ function MouInputForm() {
                     <InputField
                       label="Timeframe (Days)"
                       name="loanTimeframeDays"
+                      type="number"
                       value={financials.loanTimeframeDays}
                       onChange={handleFinancialsChange}
-                      placeholder="60"
+                      placeholder="e.g. 60"
                     />
                   </div>
                 </div>
@@ -1326,11 +1459,10 @@ function MouInputForm() {
                   />
                   <InputField
                     label="Outstanding Amount"
-                    type="number"
                     name="outstandingAmount"
                     value={mortgage.outstandingAmount}
                     onChange={handleMortgageChange}
-                    placeholder="9100000"
+                    placeholder="e.g. 91,00,000"
                   />
                   <InputField
                     label="Amount in Words"
@@ -1366,14 +1498,50 @@ function MouInputForm() {
               )}
             </div>
             <div className="p-5 md:p-6 bg-white border border-slate-200 shadow-sm rounded-none">
-              <InputField
-                label="Completion Deadline Date"
-                type="date"
-                name="completionDeadline"
-                value={brokerage.completionDeadline}
-                onChange={(e) => handleObjectChange(e, brokerage, setBrokerage)}
-                isPaymentDate={true}
-              />
+              <div className="grid md:grid-cols-2 gap-4">
+                <InputField
+                  label="Completion Timeframe (Days)"
+                  type="number"
+                  name="completionTimeframeDays"
+                  value={brokerage.completionTimeframeDays}
+                  onChange={(e) =>
+                    handleObjectChange(e, brokerage, setBrokerage)
+                  }
+                  placeholder="e.g. 60"
+                />
+                <InputField
+                  label="Auto-Calculated Completion Date"
+                  value={
+                    execution.date && brokerage.completionTimeframeDays
+                      ? (() => {
+                          const parsedDays = parseInt(
+                            brokerage.completionTimeframeDays,
+                            10,
+                          );
+                          if (isNaN(parsedDays)) return "";
+                          const [y, m, d] = execution.date.split("-");
+                          const dateObj = new Date(y, parseInt(m) - 1, d);
+                          dateObj.setDate(dateObj.getDate() + parsedDays);
+                          const outYear = dateObj.getFullYear();
+                          const outMonthStr = (dateObj.getMonth() + 1)
+                            .toString()
+                            .padStart(2, "0");
+                          const outDayStr = dateObj
+                            .getDate()
+                            .toString()
+                            .padStart(2, "0");
+                          return formatLegalDate(
+                            `${outYear}-${outMonthStr}-${outDayStr}`,
+                          );
+                        })()
+                      : ""
+                  }
+                  readOnly
+                  placeholder="Last date of Transactions "
+                  className="bg-slate-50"
+                />
+              </div>
+
               {showBrokerage && (
                 <div className="mt-6 pt-6 border-t border-slate-200 relative grid md:grid-cols-2 gap-4 animate-fade-in">
                   <button

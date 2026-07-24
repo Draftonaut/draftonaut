@@ -43,10 +43,14 @@ const generateMouHTML = (data) => {
         paid by Cash as a token Amount.
       </li>`;
     } else {
+      const modeLabel =
+        data.financials.tokenMode === "UPI"
+          ? "UPI Transaction ID"
+          : `${data.financials.tokenMode || "Cheque"} No.`;
       paymentClausesHTML += `
       <li style="margin-bottom: 10px;">
         A sum of <strong>Rs. ${data.financials.tokenAmount}/- (Rupees ${data.financials.tokenAmountWords})</strong> shall be 
-        paid by ${data.financials.tokenMode || "Cheque"} No. ${data.financials.chequeNo || "_______"}, Dated ${data.financials.formattedChequeDate || "_______"} Drawn on 
+        paid by ${modeLabel} ${data.financials.chequeNo || "_______"}, Dated ${data.financials.formattedChequeDate || "_______"} Drawn on 
         ${data.financials.bankName || "_______"} as a token Amount.
       </li>`;
     }
@@ -62,7 +66,8 @@ const generateMouHTML = (data) => {
         paymentString = `paid by Cash on or ${timingWord} execution of part payment Registration.`;
       } else {
         const modeStr = p.mode ? `by ${p.mode}` : "by Cheque/Rtgs";
-        const refStr = p.refNo ? ` No. ${p.refNo}` : "";
+        const refLabel = p.mode === "UPI" ? " Transaction ID " : " No. ";
+        const refStr = p.refNo ? `${refLabel}${p.refNo}` : "";
         const bankStr = p.bank ? `, Drawn on ${p.bank}` : "";
         paymentString = `paid ${modeStr}${refStr}${bankStr} on or ${timingWord} execution of part payment Registration.`;
       }
@@ -89,8 +94,10 @@ const generateMouHTML = (data) => {
       const modeStr = data.financials.fullFinalMode
         ? `by ${data.financials.fullFinalMode}`
         : "by Cheque/Rtgs";
+      const refLabel =
+        data.financials.fullFinalMode === "UPI" ? " Transaction ID " : " No. ";
       const refStr = data.financials.fullFinalRefNo
-        ? ` No. ${data.financials.fullFinalRefNo}`
+        ? `${refLabel}${data.financials.fullFinalRefNo}`
         : "";
       const bankStr = data.financials.fullFinalBank
         ? `, Drawn on ${data.financials.fullFinalBank}`
@@ -207,67 +214,59 @@ const generateMouHTML = (data) => {
     });
   }
 
-  // Generate receipt specific signature lines (with physical lines)
+  // -------------------------------------------------------------
+  // UPDATED RECEIPT SECTION FORMAT
+  // -------------------------------------------------------------
+  let receiptPaymentDetails = "";
+  if (data.financials?.tokenMode === "Cash") {
+    receiptPaymentDetails = "paid by Cash";
+  } else if (data.financials?.tokenMode === "UPI") {
+    receiptPaymentDetails = `paid by UPI Transaction ID ${data.financials?.chequeNo || "_______"}, Dated ${data.financials?.formattedChequeDate || "_______"} Drawn on ${data.financials?.bankName || "_______"}`;
+  } else {
+    receiptPaymentDetails = `paid by ${data.financials?.tokenMode || "Cheque"} No. ${data.financials?.chequeNo || "_______"}, Dated ${data.financials?.formattedChequeDate || "_______"} Drawn on ${data.financials?.bankName || "_______"}`;
+  }
+
+  const purchaserNamesInline =
+    data.purchasers
+      ?.map((p, i) => `${i + 1}) (${p.title} ${p.fullName})`)
+      .join(", ") || "";
+
   let receiptSellersSigs =
     data.sellers
       ?.map(
-        (s, i) =>
-          `<p style="margin-bottom: 25px;">________________________________<br/>${i + 1}) ${s.title} ${s.fullName}</p>`,
+        (s) =>
+          `<p style="margin-bottom: 5px; font-weight: bold;">${s.title} ${s.fullName}</p>`,
       )
       .join("") || "";
-
-  let purchasersList =
-    data.purchasers
-      ?.map(
-        (p, i) =>
-          `<p style="text-align: center; font-weight: bold; margin-bottom: 5px;">${i + 1}) ${p.title} ${p.fullName}</p>`,
-      )
-      .join("") || "";
-
-  // CONDITIONAL RECEIPT PAGE (Only shows if Token Amount exists)
-  let receiptPaymentDetails = "";
-  if (data.financials?.tokenMode === "Cash") {
-    receiptPaymentDetails = "paid by Cash as a token Amount";
-  } else {
-    receiptPaymentDetails = `paid by ${data.financials?.tokenMode || "Cheque"} No. ${data.financials?.chequeNo || "_______"}, Dated ${data.financials?.formattedChequeDate || "_______"} Drawn on ${data.financials?.bankName || "_______"} as a token Amount`;
-  }
 
   const receiptHTML = data.financials?.tokenAmount
     ? `
     <div style="page-break-before: always;"></div>
     <h2 style="text-align: center; font-size: 16pt; font-weight: bold; text-decoration: underline; margin-top: 50px; margin-bottom: 30px;">RECEIPT</h2>
     
-    <p style="margin-bottom: 40px;">
+    <p style="margin-bottom: 40px; text-align: justify; line-height: 1.8;">
       RECEIVED WITH thanks a sum of <strong>Rs. ${data.financials.tokenAmount}/- (Rupees ${data.financials.tokenAmountWords})</strong> 
-      ${receiptPaymentDetails}, being towards the Part Payment for sale of Flat No. <strong>${data.property?.flatNo}</strong>, in the society known as 
-      <strong> '${data.property?.societyName}'</strong> situated at <strong>${data.property?.fullAddress}</strong>, 
-      (hereinafter referred the "Said Flat") from the within named ${purchaserTitle}:
+      shall be ${receiptPaymentDetails} as a token Amount., being towards the token amount for sale of The ${sellerTitle} are the owners and otherwise well and sufficiently entitled to a residential <strong>(${data.property?.fullAddress || "_________________________________"})</strong> (hereinafter referred the <strong>“Said Flat”</strong>). from the within named ‘${purchaserTitle}’ <strong>${purchaserNamesInline}</strong>
     </p>
 
-    ${purchasersList}
-
-    <div style="text-align: center; margin-top: 50px; margin-bottom: 50px;">
-      <p style="font-weight: bold; margin-bottom: 15px; letter-spacing: 2px;">WE SAY RECEIVED</p>
-      <p style="font-size: 14pt; font-weight: bold; border: 2px solid black; display: inline-block; padding: 10px 20px;">
-        Rs. ${data.financials.tokenAmount}/-
-      </p>
+    <div style="text-align: right; margin-top: 60px; margin-bottom: 60px; padding-right: 15%;">
+      <p style="margin-bottom: 5px;">WE SAY RECEIVED</p>
+      <p style="font-weight: bold; font-size: 13pt;">Rs. ${data.financials.tokenAmount}/-</p>
     </div>
 
     <table style="width: 100%; border: none;">
       <tr>
-        <td style="width: 50%; border: none;"></td>
-        <td style="width: 50%; text-align: right; border: none;">
+        <td style="width: 50%; border: none; vertical-align: bottom;">
+          <p style="font-weight: bold; margin-bottom: 15px; text-decoration: underline;">WITNESSES:</p>
+          <p style="margin-bottom: 40px;">1.</p>
+          <p>2.</p>
+        </td>
+        <td style="width: 50%; text-align: right; border: none; vertical-align: bottom; padding-right: 5%;">
           ${receiptSellersSigs}
-          <p style="font-weight: bold;">(The ${sellerTitle})</p>
+          <p>(The ${sellerTitle})</p>
         </td>
       </tr>
     </table>
-
-    <div style="margin-top: 40px;">
-      <p style="font-weight: bold; margin-bottom: 25px;">WITNESSES:</p>
-      <p style="margin-bottom: 30px;">1. ________________________________</p>
-      <p>2. ________________________________</p>
-    </div>
   `
     : "";
 
@@ -276,9 +275,7 @@ const generateMouHTML = (data) => {
       <h1 style="text-align: center; text-decoration: underline; font-size: 16pt; font-weight: bold; margin-bottom: 10px;">
         MEMORANDUM OF UNDERSTANDING
       </h1>
-      <div style="text-align: center; font-weight: bold; margin-bottom: 30px;">
-        
-      </div>
+      <div style="text-align: center; font-weight: bold; margin-bottom: 30px;"></div>
 
       <p style="margin-bottom: 20px;">
         THIS MEMORANDUM OF UNDERSTANDING is made and entered into at <strong>${data.execution?.place || "________________"}</strong> 
@@ -306,9 +303,7 @@ const generateMouHTML = (data) => {
       <p style="margin-bottom: 15px;"><strong>WHEREAS:</strong></p>
       
       <p style="margin-bottom: 15px;">
-        The ${sellerTitle} are the owners and otherwise well and sufficiently entitled to a residential 
-        Flat No. <strong>${data.property?.flatNo || "____"}</strong>, in the society known as 
-        <strong> '${data.property?.societyName || "____________________"}'</strong> situated at 
+        The ${sellerTitle} are the owners and otherwise well and sufficiently entitled to a residential at
         <strong> ${data.property?.fullAddress || "________________________________________"}</strong>, 
         (hereinafter referred the "Said Flat").
       </p>
@@ -456,7 +451,6 @@ function MouTemplate() {
   const navigate = useNavigate();
   const [editorContent, setEditorContent] = useState("");
   const [pageSize, setPageSize] = useState("a4");
-  const [isHintOpen, setIsHintOpen] = useState(false);
 
   useEffect(() => {
     const storedData = localStorage.getItem("generatedMouData");
@@ -546,17 +540,32 @@ function MouTemplate() {
 
   return (
     <div className="h-screen flex flex-col md:flex-row bg-slate-100 overflow-hidden relative">
-      <div className="md:hidden w-full bg-white shadow-sm flex items-center justify-between py-3 px-4 border-b border-slate-200 shrink-0 z-20">
-        <img src={logo} alt="Logo" className="h-8 object-contain" />
-        <button
-          onClick={() => setIsHintOpen(true)}
-          className="text-blue-600 font-bold text-sm bg-blue-50 px-3 py-1.5 rounded"
-        >
-          💡 Hints
-        </button>
+      <style jsx="true">{`
+        .custom-scrollbar::-webkit-scrollbar {
+          width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+          background: #f1f5f9;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+          background-color: #cbd5e1;
+          border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+          background-color: #94a3b8;
+        }
+      `}</style>
+
+      <div className="md:hidden w-full bg-white shadow-sm flex items-center justify-center py-3 px-4 border-b border-slate-200 shrink-0 z-20">
+        <img
+          src={logo}
+          alt="Logo"
+          className="h-8 object-contain cursor-pointer"
+          onClick={() => navigate("/")}
+        />
       </div>
 
-      <div className="w-full md:w-65 bg-white border-b md:border-b-0 md:border-r border-slate-200 p-4 md:p-6 flex flex-col shrink-0 z-10 shadow-sm md:shadow-none overflow-y-auto max-h-48 md:max-h-full">
+      <div className="w-full md:w-65 bg-white border-b md:border-b-0 md:border-r border-slate-200 p-4 md:p-6 flex flex-col shrink-0 z-10 shadow-sm md:shadow-none overflow-y-auto max-h-48 md:max-h-full custom-scrollbar">
         <div className="hidden md:block mb-8">
           <img
             src={logo}
@@ -577,7 +586,7 @@ function MouTemplate() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 md:p-8 flex flex-col items-center bg-[#f3f4f6]">
+      <div className="flex-1 overflow-y-auto custom-scrollbar p-4 md:p-8 flex flex-col items-center bg-[#f3f4f6]">
         <div className="w-full max-w-204 flex flex-col">
           <div className="flex flex-col sm:flex-row justify-between items-center mb-6 bg-white p-4 shadow-sm rounded-lg border border-slate-200 gap-4">
             <div className="flex items-center gap-3">
@@ -588,13 +597,6 @@ function MouTemplate() {
             </div>
 
             <div className="flex gap-2 w-full sm:w-auto items-center">
-              <button
-                onClick={() => setIsHintOpen(true)}
-                className="hidden md:block lg:hidden px-4 py-2 bg-slate-100 text-slate-700 rounded hover:bg-slate-200 font-bold text-xs md:text-sm transition-colors border border-slate-300"
-              >
-                💡 Hints
-              </button>
-
               <select
                 value={pageSize}
                 onChange={(e) => setPageSize(e.target.value)}
@@ -669,6 +671,10 @@ function MouTemplate() {
                     }
                     table { width: 100%; border-collapse: collapse; }
                     td, th { border: 1px solid black; padding: 5px; }
+                    ::-webkit-scrollbar { width: 8px; height: 8px; }
+                    ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+                    ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+                    ::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
                     @media (max-width: 600px) {
                       body { padding: 20px; }
                     }
@@ -682,98 +688,6 @@ function MouTemplate() {
                 </p>
               </div>
             )}
-          </div>
-        </div>
-      </div>
-
-      {isHintOpen && (
-        <div
-          className="fixed inset-0 bg-slate-900/20 backdrop-blur-sm z-30 lg:hidden"
-          onClick={() => setIsHintOpen(false)}
-        />
-      )}
-
-      <div
-        className={`
-        fixed inset-y-0 right-0 z-40 w-70 lg:w-[320px] bg-white border-l border-slate-200 shadow-2xl transform transition-transform duration-300 ease-in-out flex flex-col
-        lg:relative lg:translate-x-0 lg:shadow-none
-        ${isHintOpen ? "translate-x-0" : "translate-x-full"}
-      `}
-      >
-        <div className="p-5 border-b border-slate-100 flex justify-between items-center bg-blue-50/50">
-          <div className="flex items-center gap-2 text-blue-700">
-            <span className="text-xl">💡</span>
-            <h2 className="font-extrabold text-sm uppercase tracking-wide">
-              Document Guide
-            </h2>
-          </div>
-          <button
-            onClick={() => setIsHintOpen(false)}
-            className="lg:hidden text-slate-400 hover:text-red-500 transition-colors"
-          >
-            <svg
-              className="w-6 h-6"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
-          </button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto p-5 space-y-6">
-          <div className="bg-amber-50 border border-amber-200 p-4 rounded-lg">
-            <h3 className="font-bold text-amber-800 text-sm mb-2">
-              Important Review
-            </h3>
-            <p className="text-xs text-amber-700 leading-relaxed">
-              Please double-check all dynamic variables inserted into this
-              document. Ensure that the <strong>PAN numbers</strong>,{" "}
-              <strong>Distinctive Share Numbers</strong>, and{" "}
-              <strong>Consideration Amounts</strong> match your official records
-              before downloading.
-            </p>
-          </div>
-
-          <div>
-            <h3 className="font-bold text-slate-800 text-sm mb-3 border-b border-slate-100 pb-2">
-              Formatting Tips
-            </h3>
-            <ul className="space-y-3">
-              <li className="flex gap-3 items-start">
-                <div className="w-5 h-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs shrink-0 mt-0.5">
-                  1
-                </div>
-                <p className="text-xs text-slate-600">
-                  Use the <strong className="text-slate-800">Toolbar</strong>{" "}
-                  above the document to fix any alignment issues.
-                </p>
-              </li>
-              <li className="flex gap-3 items-start">
-                <div className="w-5 h-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs shrink-0 mt-0.5">
-                  2
-                </div>
-                <p className="text-xs text-slate-600">
-                  If text is cut off, ensure you haven't accidentally inserted a
-                  wide table. The document acts as a standard page.
-                </p>
-              </li>
-              <li className="flex gap-3 items-start">
-                <div className="w-5 h-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs shrink-0 mt-0.5">
-                  3
-                </div>
-                <p className="text-xs text-slate-600">
-                  You can freely type directly into the document to add custom
-                  clauses before downloading.
-                </p>
-              </li>
-            </ul>
           </div>
         </div>
       </div>
