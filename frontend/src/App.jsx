@@ -26,6 +26,7 @@ import DocumentGenerator from "./pages/DocumentGenerator";
 import DocumentPreview from "./pages/DocumentPreview";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
+import Pricing from "./pages/Pricing"; // <--- ADDED PRICING IMPORT HERE (Adjust path if needed)
 
 // NEW: Imported the MOU Form and MOU Template
 import Mou from "./pages/MouInputForm";
@@ -101,6 +102,9 @@ function App() {
         {/* ---------------- Public Routes ---------------- */}
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
+
+        {/* <--- ADDED THE PRICING ROUTE HERE ---> */}
+        <Route path="/pricing" element={<Pricing />} />
 
         {/* 3. THIS IS THE FIX: The Dashboard is now public so everyone can see it! */}
         <Route path="/" element={<Dashboard />} />

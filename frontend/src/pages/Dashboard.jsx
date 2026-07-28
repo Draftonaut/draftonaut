@@ -98,9 +98,24 @@ function Navbar({ onMyWorkClick }) {
             ) : (
               <button
                 onClick={handleLogin}
-                className="bg-blue-600 text-white px-6 py-2 font-semibold hover:bg-blue-700 transition rounded-md"
+                className="group flex items-center gap-3 bg-linear-to-r from-blue-500 to-indigo-500 text-white pl-6 pr-2 py-1.5 rounded-full font-medium hover:from-blue-600 hover:to-indigo-600 transition-all duration-300 shadow-md hover:shadow-lg"
               >
-                Login
+                <span>Login</span>
+                <div className="bg-white text-gray-800 rounded-full w-8 h-8 flex items-center justify-center shadow-sm group-hover:translate-x-1 transition-transform duration-300">
+                  <svg
+                    className="w-4 h-4"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="2.5"
+                      d="M14 5l7 7m0 0l-7 7m7-7H3"
+                    />
+                  </svg>
+                </div>
               </button>
             )}
           </div>
@@ -165,15 +180,32 @@ function Navbar({ onMyWorkClick }) {
               Logout ({userEmail})
             </button>
           ) : (
-            <button
-              onClick={() => {
-                handleLogin();
-                setMobileMenuOpen(false);
-              }}
-              className="p-4 text-left font-semibold text-blue-600 hover:bg-blue-50 active:bg-blue-100 transition-colors"
-            >
-              Login
-            </button>
+            <div className="p-4">
+              <button
+                onClick={() => {
+                  handleLogin();
+                  setMobileMenuOpen(false);
+                }}
+                className="group flex w-full justify-between items-center bg-linear-to-r from-blue-500 to-indigo-500 text-white pl-6 pr-2 py-1.5 rounded-full font-medium hover:from-blue-600 hover:to-indigo-600 transition-all duration-300 shadow-md"
+              >
+                <span>Login</span>
+                <div className="bg-white text-gray-800 rounded-full w-8 h-8 flex items-center justify-center shadow-sm">
+                  <svg
+                    className="w-4 h-4"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="2.5"
+                      d="M14 5l7 7m0 0l-7 7m7-7H3"
+                    />
+                  </svg>
+                </div>
+              </button>
+            </div>
           )}
         </div>
       )}
