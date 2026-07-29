@@ -173,7 +173,7 @@ function AllDocuments() {
       {/* ERROR TOAST */}
       {showError && (
         <div className="fixed top-8 left-1/2 z-100 animate-toast font-futura">
-          <div className="bg-red-500 text-white px-6 py-3.5 rounded-lg shadow-xl shadow-red-500/20 flex items-center gap-3 border border-red-400">
+          <div className="bg-red-500 text-white px-6 py-3.5 shadow-xl shadow-red-500/20 flex items-center gap-3 border border-red-400">
             <svg
               className="w-5 h-5 shrink-0"
               fill="none"
@@ -394,7 +394,7 @@ function AllDocuments() {
               <button
                 type="button"
                 onClick={handleContinue}
-                className="w-full bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white py-3.5 md:py-4 text-sm sm:text-base md:text-lg font-semibold transition-all shadow-lg shadow-blue-600/20 rounded-md flex justify-center items-center gap-2"
+                className="w-full bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white py-3.5 md:py-4 text-sm sm:text-base md:text-lg font-semibold transition-all shadow-lg shadow-blue-600/20 flex justify-center items-center gap-2"
               >
                 Continue with {selectedDocs.length} Document
                 {selectedDocs.length !== 1 ? "s" : ""}

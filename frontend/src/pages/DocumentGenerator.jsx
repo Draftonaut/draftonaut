@@ -72,8 +72,6 @@ function DocumentGenerator() {
     data.append("document", file);
 
     try {
-      setIsExtracting(true); // Assuming you have this state
-
       // Ensure this URL matches your backend endpoint
       const response = await fetch(
         "https://draftonaut.onrender.com/api/extract",
@@ -83,7 +81,6 @@ function DocumentGenerator() {
         },
       );
 
-      // FIX: Read the actual backend error message instead of a generic one
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(errorData.message || "Server returned an error");
@@ -111,7 +108,6 @@ function DocumentGenerator() {
         purchaserAddress: extracted.purchaserAddress || prev.purchaserAddress,
       }));
 
-      // Update sellers and purchasers arrays if data is found
       if (extracted.sellers && extracted.sellers.length > 0) {
         setSellers(extracted.sellers);
       }
@@ -120,14 +116,13 @@ function DocumentGenerator() {
         setPurchasers(extracted.purchasers);
       }
     } catch (error) {
-      // FIX: Print the exact backend error to the console and the alert
       console.error("Error auto-filling document:", error.message);
       alert(`Failed to extract data: ${error.message}`);
     } finally {
       setIsExtracting(false);
       event.target.value = "";
     }
-  }; // <--- THIS WAS THE MISSING BRACE!
+  };
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -241,6 +236,23 @@ function DocumentGenerator() {
 
   return (
     <div className="h-screen w-screen overflow-hidden relative bg-slate-50">
+      <style>
+        {`
+          .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+          }
+          .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+          }
+          .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+          }
+          .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+          }
+        `}
+      </style>
       <div
         className="fixed inset-0 hidden lg:block"
         style={{
@@ -256,16 +268,7 @@ function DocumentGenerator() {
         className="fixed top-6 left-12 h-15 object-contain z-50 hidden lg:block"
       />
 
-      <div className="absolute right-0 top-0 h-screen w-full lg:w-[55%] xl:w-[50%] flex flex-col items-center justify-start bg-white shadow-[-20px_0_40px_rgba(0,0,0,0.05)] overflow-y-auto">
-        {isExtracting && (
-          <div className="absolute inset-0 bg-white/80 z-50 flex flex-col items-center justify-center backdrop-blur-sm">
-            <div className="w-10 h-10 border-4 border-[#0055ff] border-t-transparent rounded-full animate-spin mb-4"></div>
-            <p className="text-[#0055ff] font-bold tracking-wide">
-              Extracting Data...
-            </p>
-          </div>
-        )}
-
+      <div className="absolute right-0 top-0 h-screen w-full lg:w-[55%] xl:w-[50%] flex flex-col items-center justify-start bg-white shadow-[-20px_0_40px_rgba(0,0,0,0.05)] overflow-y-auto custom-scrollbar">
         <div className="w-full max-w-3xl p-6 lg:p-10">
           <div className="w-full flex justify-center lg:hidden mb-8">
             <img
@@ -289,18 +292,21 @@ function DocumentGenerator() {
 
           <hr className="border-slate-100 mb-6" />
 
-          <div className="mb-6">
+          {/* Upload Section with Isolated Loader */}
+          <div className="mb-6 relative">
             <input
               type="file"
-              // ADDED .doc and .docx below
               accept=".pdf, .png, .jpg, .jpeg, .doc, .docx"
               onChange={handleFileUpload}
               className="hidden"
               id="ai-autofill-upload"
+              disabled={isExtracting}
             />
             <label
               htmlFor="ai-autofill-upload"
-              className="flex items-center justify-center w-full py-4 bg-[#f8fafc] border border-slate-300 hover:border-[#0055ff] hover:bg-[#f0f5ff] transition-all rounded-md cursor-pointer group"
+              className={`flex items-center justify-center w-full py-4 bg-[#f8fafc] border border-slate-300 hover:border-[#0055ff] hover:bg-[#f0f5ff] transition-all rounded-md cursor-pointer group ${
+                isExtracting ? "opacity-60 cursor-not-allowed" : ""
+              }`}
             >
               <svg
                 className="w-5 h-5 mr-3 text-slate-400 group-hover:text-[#0055ff] transition-colors"
@@ -311,6 +317,7 @@ function DocumentGenerator() {
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
+                  strokeLinejoin="round"
                   strokeWidth="2"
                   d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
                 />
@@ -319,6 +326,15 @@ function DocumentGenerator() {
                 UPLOAD DOCUMENT TO AUTO-FILL
               </span>
             </label>
+
+            {isExtracting && (
+              <div className="absolute inset-0 bg-white/90 z-20 flex flex-col items-center justify-center backdrop-blur-xs rounded-md">
+                <div className="w-6 h-6 border-3 border-[#0055ff] border-t-transparent rounded-full animate-spin mb-2"></div>
+                <span className="text-xs font-bold text-[#0055ff] tracking-wide">
+                  Extracting Data...
+                </span>
+              </div>
+            )}
           </div>
 
           {selectedDocs.length > 0 && (
@@ -628,13 +644,13 @@ function DocumentGenerator() {
           <div className="flex flex-col sm:flex-row justify-end gap-3 mt-6 pt-5 border-t border-slate-200">
             <button
               onClick={() => navigate("/all-documents")}
-              className="bg-white border border-slate-300 text-slate-700 px-6 py-2.5 text-sm rounded-md font-bold hover:bg-slate-50 transition-colors"
+              className="bg-white border border-slate-300 text-slate-700 px-6 py-2.5 text-sm font-bold hover:bg-slate-50 transition-colors"
             >
               Back
             </button>
             <button
               onClick={handleGenerate}
-              className="bg-[#0055ff] text-white px-8 py-2.5 text-sm rounded-md font-bold shadow-md hover:bg-blue-700 transition-colors"
+              className="bg-[#0055ff] text-white px-8 py-2.5 text-sm font-bold shadow-md hover:bg-blue-700 transition-colors"
             >
               Generate Documents
             </button>

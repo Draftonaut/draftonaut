@@ -1,34 +1,135 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { Editor } from "@tinymce/tinymce-react";
 import html2pdf from "html2pdf.js";
+import axios from "axios";
+import { auth } from "../firebase";
 import logo from "../assets/logoblue.png";
 
 function DocumentPreview() {
-  const documents = JSON.parse(
-    localStorage.getItem("generatedDocuments") || "[]",
-  );
+  const navigate = useNavigate();
 
-  const [selectedDoc, setSelectedDoc] = useState(documents[0] || null);
-  const [editorContent, setEditorContent] = useState("");
+  // Load documents from localStorage and put them into state with fallbacks
+  const [docs, setDocs] = useState(() => {
+    const saved = localStorage.getItem("generatedDocuments");
+    if (!saved) return [];
+    try {
+      const parsed = JSON.parse(saved);
+      return parsed.map((doc) => ({
+        ...doc,
+        html: doc.html || doc.content || doc.text || doc.agreementHtml || "",
+      }));
+    } catch (e) {
+      return [];
+    }
+  });
 
-  // State for Page Size (A4 vs Legal)
+  const [selectedDoc, setSelectedDoc] = useState(docs[0] || null);
+  const [editorContent, setEditorContent] = useState(docs[0]?.html || "");
+
+  // UI States
   const [pageSize, setPageSize] = useState("a4");
 
-  // State to control the right-hand hint slider on mobile/tablet
-  const [isHintOpen, setIsHintOpen] = useState(false);
+  // Save Modal States
+  const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
+  const [bundleName, setBundleName] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveStatus, setSaveStatus] = useState(null);
+  const [errorMessage, setErrorMessage] = useState("");
 
-  // Sync editor content state whenever a new document is selected
+  // Sync editor content whenever a new document is selected
   useEffect(() => {
     if (selectedDoc) {
-      setEditorContent(selectedDoc.html);
+      setEditorContent(
+        selectedDoc.html || selectedDoc.content || selectedDoc.text || "",
+      );
     }
   }, [selectedDoc]);
 
-  // --- DOWNLOAD HANDLERS ---
+  // Update the specific document's HTML in the main docs array when editing
+  const handleEditorChange = (newValue) => {
+    setEditorContent(newValue);
+    setDocs((prevDocs) =>
+      prevDocs.map((doc) =>
+        doc.title === selectedDoc.title ? { ...doc, html: newValue } : doc,
+      ),
+    );
+  };
 
+  // --- SAVE EACH DOCUMENT SEPARATELY TO MY WORK ---
+  const handleSaveBundle = async () => {
+    const user = auth.currentUser;
+    if (!user) {
+      alert("Please login to save documents to My Work.");
+      return;
+    }
+
+    if (!docs || docs.length === 0) return;
+
+    setIsSaving(true);
+    setSaveStatus(null);
+    setErrorMessage("");
+
+    try {
+      // Loop through each document in the left sidebar and save it as its own distinct file
+      for (const doc of docs) {
+        const payload = {
+          uid: user.uid,
+          userId: user.uid,
+          // Prefixes or uses the document's own title so they are separate in My Work
+          title: bundleName ? `${bundleName} - ${doc.title}` : doc.title,
+          status: "Saved Document",
+          html: doc.html || "",
+          date: new Date().toISOString(),
+        };
+
+        await axios.post(
+          "https://draftonaut.onrender.com/api/extract",
+          payload,
+        );
+      }
+
+      setSaveStatus("success");
+
+      setTimeout(() => {
+        setIsSaveModalOpen(false);
+        setSaveStatus(null);
+      }, 1500);
+    } catch (error) {
+      console.error("Failed to save drafts:", error);
+      setSaveStatus("error");
+
+      if (error.response) {
+        setErrorMessage(
+          error.response.data?.message ||
+            error.response.data?.error ||
+            `Server Error: ${error.response.status}`,
+        );
+      } else if (error.request) {
+        setErrorMessage(
+          "Network error: Server might be offline or sleeping. Please wait a moment and try again.",
+        );
+      } else {
+        setErrorMessage(error.message);
+      }
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const openSaveModal = () => {
+    const today = new Date().toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+    setBundleName(`Document Bundle - ${today}`);
+    setIsSaveModalOpen(true);
+  };
+
+  // --- DOWNLOAD HANDLERS ---
   const handleDownloadPDF = () => {
     if (!selectedDoc) return;
-
     const element = document.createElement("div");
     element.innerHTML = editorContent;
 
@@ -45,12 +146,9 @@ function DocumentPreview() {
 
   const handleDownloadDOCX = () => {
     if (!selectedDoc) return;
-
-    // Define correct dimensions for MS Word
     const isA4 = pageSize === "a4";
     const sizeStr = isA4 ? "8.27in 11.69in" : "8.5in 14.0in";
 
-    // Inject strict Microsoft Office XML and Print View settings
     const header = `
       <html xmlns:o="urn:schemas-microsoft-com:office:office"
             xmlns:w="urn:schemas-microsoft-com:office:word"
@@ -66,19 +164,9 @@ function DocumentPreview() {
             mso-footer-margin: 0.5in;
             mso-paper-source: 0;
           }
-          div.WordSection1 {
-            page: WordSection1;
-          }
-          body { 
-            font-family: 'Times New Roman', Times, serif; 
-            font-size: 12pt; 
-            line-height: 1.5; 
-            color: #000000; 
-          }
-          p {
-            margin-top: 0;
-            margin-bottom: 10pt;
-          }
+          div.WordSection1 { page: WordSection1; }
+          body { font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.5; color: #000000; }
+          p { margin-top: 0; margin-bottom: 10pt; }
           table { width: 100%; border-collapse: collapse; }
           td, th { border: 1px solid black; padding: 5px; }
         </style>
@@ -90,11 +178,9 @@ function DocumentPreview() {
     const footer = "</div></body></html>";
     const sourceHTML = header + editorContent + footer;
 
-    // Use application/msword to ensure MS Word handles it
     const blob = new Blob(["\ufeff", sourceHTML], {
       type: "application/msword",
     });
-
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -102,273 +188,314 @@ function DocumentPreview() {
 
     document.body.appendChild(link);
     link.click();
-
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
   };
 
   return (
-    <div className="h-screen flex flex-col md:flex-row bg-slate-100 overflow-hidden relative">
-      {/* MOBILE HEADER */}
-      <div className="md:hidden w-full bg-white shadow-sm flex items-center justify-between py-3 px-4 border-b border-slate-200 shrink-0 z-20">
-        <img src={logo} alt="Logo" className="h-8 object-contain" />
-        <button
-          onClick={() => setIsHintOpen(true)}
-          className="text-blue-600 font-bold text-sm bg-blue-50 px-3 py-1.5 rounded"
-        >
-          💡 Hints
-        </button>
-      </div>
+    <>
+      <style>
+        {`
+          .smart-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+          }
+          .smart-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+          }
+          .smart-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 0px;
+          }
+          .smart-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+          }
+        `}
+      </style>
 
-      {/* LEFT SIDEBAR (Documents List) */}
-      <div className="w-full md:w-65 bg-white border-b md:border-b-0 md:border-r border-slate-200 p-4 md:p-6 flex flex-col shrink-0 z-10 shadow-sm md:shadow-none overflow-y-auto max-h-48 md:max-h-full">
-        <div className="hidden md:block mb-8">
-          <img src={logo} alt="Logo" className="h-15 object-contain" />
+      <div className="h-screen flex flex-col md:flex-row bg-slate-100 overflow-hidden relative">
+        {/* MOBILE HEADER */}
+        <div className="md:hidden w-full bg-white shadow-sm flex items-center justify-between py-3 px-4 border-b border-slate-200 shrink-0 z-20 rounded-none">
+          <img
+            src={logo}
+            alt="Logo"
+            className="h-8 object-contain cursor-pointer"
+            onClick={() => navigate("/")}
+          />
         </div>
 
-        <h2 className="text-sm md:text-lg font-bold mb-3 md:mb-6 text-slate-400 uppercase tracking-wider">
-          Documents
-        </h2>
-
-        <div className="flex md:flex-col gap-2 overflow-x-auto md:overflow-visible pb-2 md:pb-0 hide-scrollbar">
-          {documents.map((doc) => (
-            <button
-              key={doc.title}
-              onClick={() => setSelectedDoc(doc)}
-              className={`
-                whitespace-nowrap md:whitespace-normal
-                text-left p-3 border rounded transition-colors text-sm
-                ${
-                  selectedDoc?.title === doc.title
-                    ? "bg-[#0055ff] border-[#0055ff] text-white font-bold shadow-md"
-                    : "bg-white border-slate-200 hover:border-[#0055ff] hover:text-[#0055ff] text-slate-700 font-medium"
-                }
-              `}
-            >
-              {doc.title}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* CENTER WORKSPACE (Editor) */}
-      <div className="flex-1 overflow-y-auto p-4 md:p-8 flex flex-col items-center bg-[#f3f4f6]">
-        {selectedDoc ? (
-          <div className="w-full max-w-204 flex flex-col">
-            {/* ACTION BAR */}
-            <div className="flex flex-col sm:flex-row justify-between items-center mb-6 bg-white p-4 shadow-sm rounded-lg border border-slate-200 gap-4">
-              <div className="flex items-center gap-3">
-                <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
-                <h3 className="text-base md:text-lg font-bold text-slate-800">
-                  {selectedDoc.title}
-                </h3>
-              </div>
-
-              <div className="flex gap-2 w-full sm:w-auto items-center">
-                {/* Desktop Toggle Hint Button */}
-                <button
-                  onClick={() => setIsHintOpen(true)}
-                  className="hidden md:block lg:hidden px-4 py-2 bg-slate-100 text-slate-700 rounded hover:bg-slate-200 font-bold text-xs md:text-sm transition-colors border border-slate-300"
-                >
-                  💡 Hints
-                </button>
-
-                {/* Page Size Toggle */}
-                <select
-                  value={pageSize}
-                  onChange={(e) => setPageSize(e.target.value)}
-                  className="px-3 py-2 bg-slate-50 border border-slate-300 rounded text-sm font-bold text-slate-700 outline-none focus:border-[#0055ff] transition-colors"
-                >
-                  <option value="a4">A4 Size</option>
-                  <option value="legal">Legal Size</option>
-                </select>
-
-                <button
-                  onClick={handleDownloadPDF}
-                  className="flex-1 sm:flex-none px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 font-bold text-xs md:text-sm transition-colors shadow-sm"
-                >
-                  PDF
-                </button>
-                <button
-                  onClick={handleDownloadDOCX}
-                  className="flex-1 sm:flex-none px-4 py-2 bg-[#0055ff] text-white rounded hover:bg-blue-700 font-bold text-xs md:text-sm transition-colors shadow-sm"
-                >
-                  Word
-                </button>
-              </div>
-            </div>
-
-            {/* A4/LEGAL PAGE STYLED EDITOR */}
-            <div
-              className="w-full bg-white shadow-2xl ring-1 ring-slate-900/5 sm:mx-auto transition-all duration-300"
-              style={{ maxWidth: pageSize === "legal" ? "816px" : "794px" }}
-            >
-              <Editor
-                key={selectedDoc?.title || "editor"}
-                apiKey="xxn6qkavv3x208h2dmjgvoqsu3jb31b114sqz4mk7uq49xag"
-                initialValue={selectedDoc?.html}
-                onEditorChange={(newValue) => setEditorContent(newValue)}
-                init={{
-                  license_key: "gpl",
-                  height: pageSize === "legal" ? 1000 : 900,
-                  menubar: false,
-                  statusbar: false,
-                  plugins: [
-                    "advlist",
-                    "autolink",
-                    "lists",
-                    "link",
-                    "image",
-                    "charmap",
-                    "preview",
-                    "anchor",
-                    "searchreplace",
-                    "visualblocks",
-                    "code",
-                    "fullscreen",
-                    "insertdatetime",
-                    "media",
-                    "table",
-                    "help",
-                    "wordcount",
-                  ],
-                  toolbar:
-                    "undo redo | formatselect | " +
-                    "bold italic underline | alignleft aligncenter " +
-                    "alignright alignjustify | bullist numlist | " +
-                    "table | removeformat",
-                  content_style: `
-                    body { 
-                      font-family: 'Times New Roman', Times, serif; 
-                      font-size: 12pt; 
-                      line-height: 1.6;
-                      padding: 48px; 
-                      color: #000;
-                      background: #fff;
-                    }
-                    table { width: 100%; border-collapse: collapse; }
-                    td, th { border: 1px solid black; padding: 5px; }
-                    @media (max-width: 600px) {
-                      body { padding: 20px; }
-                    }
-                  `,
-                }}
-              />
-            </div>
+        {/* LEFT SIDEBAR (Documents List) */}
+        <div className="w-full md:w-65 bg-white border-b md:border-b-0 md:border-r border-slate-200 p-4 md:p-6 flex flex-col shrink-0 z-10 shadow-sm md:shadow-none overflow-y-auto max-h-48 md:max-h-full rounded-none smart-scrollbar">
+          <div className="hidden md:block mb-8">
+            <img
+              src={logo}
+              alt="Logo"
+              className="h-15 object-contain cursor-pointer"
+              onClick={() => navigate("/")}
+            />
           </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center h-full text-slate-400">
-            <svg
-              className="w-16 h-16 mb-4 text-slate-300"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1.5}
-                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-              />
-            </svg>
-            <p className="text-lg font-medium">Select a document to preview</p>
+
+          <h2 className="text-sm md:text-lg font-bold mb-3 md:mb-6 text-slate-400 uppercase tracking-wider">
+            Documents
+          </h2>
+
+          <div className="flex md:flex-col gap-2 overflow-x-auto md:overflow-visible pb-2 md:pb-0 smart-scrollbar">
+            {docs.map((doc) => (
+              <button
+                key={doc.title}
+                onClick={() => setSelectedDoc(doc)}
+                className={`
+                  whitespace-nowrap md:whitespace-normal
+                  text-left p-3 border transition-colors text-sm rounded-none
+                  ${
+                    selectedDoc?.title === doc.title
+                      ? "bg-[#0055ff] border-[#0055ff] text-white font-bold shadow-md"
+                      : "bg-white border-slate-200 hover:border-[#0055ff] hover:text-[#0055ff] text-slate-700 font-medium"
+                  }
+                `}
+              >
+                {doc.title}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* CENTER WORKSPACE (Editor) */}
+        <div className="flex-1 overflow-y-auto p-4 md:p-8 flex flex-col items-center bg-[#f3f4f6] smart-scrollbar">
+          {selectedDoc ? (
+            <div className="w-full max-w-204 flex flex-col">
+              {/* ACTION BAR */}
+              <div className="flex flex-col xl:flex-row justify-between items-center mb-6 bg-white p-4 shadow-sm border border-slate-200 gap-4 rounded-none">
+                <div className="flex items-center gap-3">
+                  <span className="w-2 h-2 bg-green-500 animate-pulse rounded-none"></span>
+                  <h3 className="text-base md:text-lg font-bold text-slate-800">
+                    {selectedDoc.title}
+                  </h3>
+                </div>
+
+                <div className="flex flex-wrap gap-2 w-full xl:w-auto items-center justify-end">
+                  <select
+                    value={pageSize}
+                    onChange={(e) => setPageSize(e.target.value)}
+                    className="px-3 py-2 bg-slate-50 border border-slate-300 text-sm font-bold text-slate-700 outline-none focus:border-[#0055ff] transition-colors rounded-none"
+                  >
+                    <option value="a4">A4 Size</option>
+                    <option value="legal">Legal Size</option>
+                  </select>
+
+                  <button
+                    onClick={handleDownloadPDF}
+                    className="px-4 py-2 bg-red-600 text-white hover:bg-red-700 font-bold text-xs md:text-sm transition-colors shadow-sm rounded-none"
+                  >
+                    PDF
+                  </button>
+                  <button
+                    onClick={handleDownloadDOCX}
+                    className="px-4 py-2 bg-[#0055ff] text-white hover:bg-blue-700 font-bold text-xs md:text-sm transition-colors shadow-sm rounded-none"
+                  >
+                    Word
+                  </button>
+
+                  {/* SAVE BUTTON */}
+                  <button
+                    onClick={openSaveModal}
+                    className="px-4 py-2 bg-emerald-600 text-white hover:bg-emerald-700 font-bold text-xs md:text-sm transition-colors shadow-sm flex items-center gap-2 rounded-none"
+                  >
+                    <svg
+                      className="w-4 h-4"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="2"
+                        d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"
+                      />
+                    </svg>
+                    Save Bundle
+                  </button>
+                </div>
+              </div>
+
+              {/* EDITOR */}
+              <div
+                className="w-full bg-white shadow-2xl ring-1 ring-slate-900/5 sm:mx-auto transition-all duration-300 rounded-none"
+                style={{ maxWidth: pageSize === "legal" ? "816px" : "794px" }}
+              >
+                <Editor
+                  key={selectedDoc?.title || "editor"}
+                  apiKey="xxn6qkavv3x208h2dmjgvoqsu3jb31b114sqz4mk7uq49xag"
+                  value={editorContent}
+                  onEditorChange={handleEditorChange}
+                  init={{
+                    license_key: "gpl",
+                    height: pageSize === "legal" ? 1000 : 900,
+                    menubar: false,
+                    statusbar: false,
+                    plugins: [
+                      "advlist",
+                      "autolink",
+                      "lists",
+                      "link",
+                      "image",
+                      "charmap",
+                      "preview",
+                      "anchor",
+                      "searchreplace",
+                      "visualblocks",
+                      "code",
+                      "fullscreen",
+                      "insertdatetime",
+                      "media",
+                      "table",
+                      "wordcount",
+                    ],
+                    toolbar:
+                      "undo redo | formatselect | bold italic underline | alignleft aligncenter alignright alignjustify | bullist numlist | table | removeformat",
+                    content_style: `
+                      body { 
+                        font-family: 'Times New Roman', Times, serif; 
+                        font-size: 12pt; 
+                        line-height: 1.6;
+                        padding: 48px; 
+                        color: #000;
+                        background: #fff;
+                      }
+                      table { width: 100%; border-collapse: collapse; }
+                      td, th { border: 1px solid black; padding: 5px; }
+                      @media (max-width: 600px) { body { padding: 20px; } }
+                    `,
+                  }}
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center h-full text-slate-400">
+              <p className="text-lg font-medium">
+                Select a document to preview
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* SAVE MODAL */}
+        {isSaveModalOpen && (
+          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="bg-white w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 rounded-none">
+              <div className="p-6">
+                <h2 className="text-xl font-bold text-slate-800 mb-2">
+                  Save Document Bundle
+                </h2>
+                <p className="text-sm text-slate-500 mb-6">
+                  This will save each document in this bundle as a separate file
+                  in "My Work".
+                </p>
+
+                <div className="mb-6">
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">
+                    Bundle / Prefix Name
+                  </label>
+                  <input
+                    type="text"
+                    value={bundleName}
+                    onChange={(e) => setBundleName(e.target.value)}
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all font-medium text-slate-800 rounded-none"
+                    placeholder="Enter a name prefix for these files..."
+                  />
+                </div>
+
+                {saveStatus === "success" && (
+                  <div className="mb-4 p-3 bg-green-50 border border-green-200 text-green-700 text-sm font-medium flex items-center gap-2 rounded-none">
+                    <svg
+                      className="w-5 h-5"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="2"
+                        d="M5 13l4 4L19 7"
+                      ></path>
+                    </svg>
+                    All documents saved separately!
+                  </div>
+                )}
+                {saveStatus === "error" && (
+                  <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-sm font-medium flex flex-col gap-1 rounded-none">
+                    <div className="flex items-center gap-2 font-bold">
+                      <svg
+                        className="w-5 h-5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth="2"
+                          d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                        ></path>
+                      </svg>
+                      Failed to save
+                    </div>
+                    <span className="text-red-600 font-normal">
+                      {errorMessage}
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex justify-end gap-3">
+                  <button
+                    onClick={() => setIsSaveModalOpen(false)}
+                    disabled={isSaving}
+                    className="px-5 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-100 transition-colors disabled:opacity-50 rounded-none"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleSaveBundle}
+                    disabled={isSaving || !bundleName.trim()}
+                    className="px-5 py-2.5 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 transition-colors shadow-sm disabled:opacity-50 flex items-center gap-2 rounded-none"
+                  >
+                    {isSaving ? (
+                      <>
+                        <svg
+                          className="animate-spin h-4 w-4 text-white"
+                          xmlns="http://www.w3.org/2000/svg"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                        >
+                          <circle
+                            className="opacity-25"
+                            cx="12"
+                            cy="12"
+                            r="10"
+                            stroke="currentColor"
+                            strokeWidth="4"
+                          ></circle>
+                          <path
+                            className="opacity-75"
+                            fill="currentColor"
+                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                          ></path>
+                        </svg>
+                        Saving Separate Files...
+                      </>
+                    ) : (
+                      "Save to My Work"
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         )}
       </div>
-
-      {/* RIGHT SIDEBAR (Hint Slider) */}
-      {isHintOpen && (
-        <div
-          className="fixed inset-0 bg-slate-900/20 backdrop-blur-sm z-30 lg:hidden"
-          onClick={() => setIsHintOpen(false)}
-        />
-      )}
-
-      <div
-        className={`
-        fixed inset-y-0 right-0 z-40 w-70 lg:w-[320px] bg-white border-l border-slate-200 shadow-2xl transform transition-transform duration-300 ease-in-out flex flex-col
-        lg:relative lg:translate-x-0 lg:shadow-none
-        ${isHintOpen ? "translate-x-0" : "translate-x-full"}
-      `}
-      >
-        <div className="p-5 border-b border-slate-100 flex justify-between items-center bg-blue-50/50">
-          <div className="flex items-center gap-2 text-blue-700">
-            <span className="text-xl">💡</span>
-            <h2 className="font-extrabold text-sm uppercase tracking-wide">
-              Document Guide
-            </h2>
-          </div>
-          <button
-            onClick={() => setIsHintOpen(false)}
-            className="lg:hidden text-slate-400 hover:text-red-500 transition-colors"
-          >
-            <svg
-              className="w-6 h-6"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
-          </button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto p-5 space-y-6">
-          <div className="bg-amber-50 border border-amber-200 p-4 rounded-lg">
-            <h3 className="font-bold text-amber-800 text-sm mb-2">
-              Important Review
-            </h3>
-            <p className="text-xs text-amber-700 leading-relaxed">
-              Please double-check all dynamic variables inserted into this
-              document. Ensure that the <strong>PAN numbers</strong>,{" "}
-              <strong>Distinctive Share Numbers</strong>, and{" "}
-              <strong>Consideration Amounts</strong> match your official records
-              before downloading.
-            </p>
-          </div>
-
-          <div>
-            <h3 className="font-bold text-slate-800 text-sm mb-3 border-b border-slate-100 pb-2">
-              Formatting Tips
-            </h3>
-            <ul className="space-y-3">
-              <li className="flex gap-3 items-start">
-                <div className="w-5 h-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs shrink-0 mt-0.5">
-                  1
-                </div>
-                <p className="text-xs text-slate-600">
-                  Use the <strong className="text-slate-800">Toolbar</strong>{" "}
-                  above the document to fix any alignment issues.
-                </p>
-              </li>
-              <li className="flex gap-3 items-start">
-                <div className="w-5 h-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs shrink-0 mt-0.5">
-                  2
-                </div>
-                <p className="text-xs text-slate-600">
-                  If text is cut off, ensure you haven't accidentally inserted a
-                  wide table. The document acts as a standard page.
-                </p>
-              </li>
-              <li className="flex gap-3 items-start">
-                <div className="w-5 h-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs shrink-0 mt-0.5">
-                  3
-                </div>
-                <p className="text-xs text-slate-600">
-                  You can freely type directly into the document to add custom
-                  clauses before downloading.
-                </p>
-              </li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </div>
+    </>
   );
 }
 

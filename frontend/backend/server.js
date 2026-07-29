@@ -632,7 +632,33 @@ app.post("/api/ai-clause", async (req, res) => {
 });
 
 // =========================
-// SAVE DRAFT
+// NEW: SAVE MULTIPLE DRAFTS BUNDLE (Fixes the 404 Error!)
+// =========================
+app.post("/api/drafts", async (req, res) => {
+  try {
+    // We map 'uid' to 'userId' so it perfectly matches your Database and GET route
+    const newDraftData = {
+      ...req.body,
+      userId: req.body.uid || req.body.userId,
+    };
+
+    const agreement = await Agreement.create(newDraftData);
+
+    res.status(201).json({
+      success: true,
+      agreement,
+    });
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+});
+
+// =========================
+// SAVE DRAFT (Existing)
 // =========================
 app.post("/api/save-draft", async (req, res) => {
   try {

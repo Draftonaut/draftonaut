@@ -27,6 +27,12 @@ const agreementSchema = new mongoose.Schema(
       default: "",
     },
 
+    // ADDED: This ensures your saved document bundles and their HTML render properly
+    html: {
+      type: String,
+      default: "",
+    },
+
     uploadedDocuments: [
       {
         fileName: String,
