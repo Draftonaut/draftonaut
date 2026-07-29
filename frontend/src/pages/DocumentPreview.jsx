@@ -71,7 +71,7 @@ function DocumentPreview() {
     setErrorMessage("");
 
     try {
-      // Loop through each document in the left sidebar and save it as its own distinct file
+      // Loop through each document in the left sidebar and save it to the drafts endpoint
       for (const doc of docs) {
         const payload = {
           uid: user.uid,
@@ -83,10 +83,7 @@ function DocumentPreview() {
           date: new Date().toISOString(),
         };
 
-        await axios.post(
-          "https://draftonaut.onrender.com/api/extract",
-          payload,
-        );
+        await axios.post("https://draftonaut.onrender.com/api/drafts", payload);
       }
 
       setSaveStatus("success");
