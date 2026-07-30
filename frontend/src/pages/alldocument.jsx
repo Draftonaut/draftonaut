@@ -77,6 +77,35 @@ function AllDocuments() {
       publisher: "draftonaut",
       image: affidavitImg,
     },
+    // ---> NEW BUNDLE DOCUMENTS ADDED HERE <---
+    {
+      id: "Annexure A",
+      title: "Annexure A",
+      type: "groupable",
+      publisher: "draftonaut",
+      image: commonFormImg,
+    },
+    {
+      id: "Affidavit Cum Undertaking Loan",
+      title: "Affidavit Cum Undertaking (Loan)",
+      type: "groupable",
+      publisher: "draftonaut",
+      image: affidavitImg,
+    },
+    {
+      id: "Consent Letter CIDCO",
+      title: "Consent Letter (CIDCO Transfer)",
+      type: "groupable",
+      publisher: "draftonaut",
+      image: declarationImg,
+    },
+    {
+      id: "NOC",
+      title: "No Objection Certificate (NOC)",
+      type: "groupable",
+      publisher: "draftonaut",
+      image: indemnityBondImg,
+    },
   ];
 
   const groupableDocs = availableDocuments
@@ -323,7 +352,7 @@ function AllDocuments() {
             <div className="mb-6">
               <div className="flex justify-between items-end mb-4">
                 <h2 className="text-xs sm:text-sm font-bold text-slate-400 uppercase tracking-wider">
-                  Documents
+                  Bundle Documents
                 </h2>
                 <label className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-blue-600 cursor-pointer hover:text-blue-700">
                   <input

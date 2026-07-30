@@ -9,6 +9,12 @@ import { indemnityBondTemplate } from "../templates/IndemnityBondTemplate";
 import { commonFormTemplate } from "../templates/CommonFormTemplate";
 import { affidavitTemplate } from "../templates/Affidavittemplate";
 
+// ---> NEW: Import Annexure A Template here!
+import { annexureATemplate } from "../templates/annexureATemplate";
+import { consentLetterTemplate } from "../templates/consentLetterTemplate";
+import { affidavitLoanTemplate } from "../templates/affidavitLoanTemplate";
+import { nocTemplate } from "../templates/nocTemplate";
+
 const SectionHeader = ({ number, title }) => (
   <div className="flex items-center mt-8 mb-4">
     <div className="w-7 h-7 bg-[#0055ff] text-white flex items-center justify-center font-bold rounded-sm mr-3 text-base">
@@ -72,7 +78,6 @@ function DocumentGenerator() {
     data.append("document", file);
 
     try {
-      // Ensure this URL matches your backend endpoint
       const response = await fetch(
         "https://draftonaut.onrender.com/api/extract",
         {
@@ -228,6 +233,40 @@ function DocumentGenerator() {
         title: "Affidavit",
         html: affidavitTemplate(finalData),
       });
+
+    // ---> NEW: ANNEXURE A ADDED HERE <---
+    if (selectedDocs.includes("Annexure A"))
+      documents.push({
+        title: "Annexure A",
+        html: annexureATemplate(finalData),
+      });
+
+    // Inside handleGenerate(), where you push to the documents array:
+
+    if (selectedDocs.includes("Consent Letter CIDCO")) {
+      documents.push({
+        title: "Consent Letter (CIDCO Transfer)",
+        html: consentLetterTemplate(finalData),
+      });
+    }
+
+    // Inside handleGenerate(), where you push to the documents array:
+
+    if (selectedDocs.includes("Affidavit Cum Undertaking Loan")) {
+      documents.push({
+        title: "Affidavit Cum Undertaking (Loan)",
+        html: affidavitLoanTemplate(finalData),
+      });
+    }
+
+    // Inside handleGenerate(), where you push to the documents array:
+
+    if (selectedDocs.includes("NOC")) {
+      documents.push({
+        title: "No Objection Certificate (NOC)",
+        html: nocTemplate(finalData),
+      });
+    }
 
     localStorage.setItem("generatedDocuments", JSON.stringify(documents));
     localStorage.setItem("documentForm", JSON.stringify(finalData));
