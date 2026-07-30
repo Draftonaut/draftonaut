@@ -13,12 +13,13 @@ import affidavitImg from "../assets/affidavit.png";
 // MOU, Gift Deed, and Heirship imports
 import mouImg from "../assets/affidavit.png";
 import giftDeedImg from "../assets/affidavit.png";
-import heirshipImg from "../assets/affidavit.png"; // <-- Added Heirship image import
+import heirshipImg from "../assets/affidavit.png";
 
 function AllDocuments() {
   const navigate = useNavigate();
   const [selectedDocs, setSelectedDocs] = useState([]);
   const [showError, setShowError] = useState(false);
+  const [searchQuery, setSearchQuery] = useState(""); // <-- Search State added
 
   const availableDocuments = [
     {
@@ -44,7 +45,7 @@ function AllDocuments() {
     },
     {
       id: "Heirship",
-      title: "Heirship (CIDCO Transfer)", // <-- Added Heirship document
+      title: "Heirship (CIDCO Transfer)",
       type: "standalone",
       publisher: "draftonaut",
       image: heirshipImg,
@@ -77,7 +78,6 @@ function AllDocuments() {
       publisher: "draftonaut",
       image: affidavitImg,
     },
-    // ---> NEW BUNDLE DOCUMENTS ADDED HERE <---
     {
       id: "Annexure A",
       title: "Annexure A",
@@ -107,6 +107,13 @@ function AllDocuments() {
       image: indemnityBondImg,
     },
   ];
+
+  // Search Filtering Logic
+  const filteredDocuments = availableDocuments.filter(
+    (doc) =>
+      doc.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      doc.id.toLowerCase().includes(searchQuery.toLowerCase()),
+  );
 
   const groupableDocs = availableDocuments
     .filter((doc) => doc.type === "groupable")
@@ -159,10 +166,8 @@ function AllDocuments() {
       return;
     }
 
-    // Save selection to localStorage so downstream components can read it
     localStorage.setItem("selectedDocuments", JSON.stringify(selectedDocs));
 
-    // Route navigation logic
     if (selectedDocs.includes("Agreement for Sale")) {
       navigate("/new-agreement");
     } else if (selectedDocs.includes("MOU")) {
@@ -170,7 +175,6 @@ function AllDocuments() {
     } else if (selectedDocs.includes("Gift Deed")) {
       navigate("/new-gift-deed");
     } else if (selectedDocs.includes("Heirship")) {
-      // <-- Added Heirship routing
       navigate("/heirship");
     } else {
       navigate("/document-generator");
@@ -274,159 +278,240 @@ function AllDocuments() {
                 ></path>
               </svg>
             </div>
-            <p className="text-xs sm:text-base text-[#7262EF] mb-8 max-w-full">
+            <p className="text-xs sm:text-base text-[#7262EF] mb-6 max-w-full">
               Access professionally verified, industry-standard document
               templates in just a few clicks. Spend less time on paperwork and
               more time growing your business. Leave the drafting to Draftonaut.
             </p>
 
+            {/* ---> SMART SEARCH BAR <--- */}
+            <div className="relative mb-8">
+              <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                <svg
+                  className="w-5 h-5 text-slate-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  ></path>
+                </svg>
+              </div>
+              <input
+                type="search"
+                className="block w-full p-4 pl-10 text-sm text-slate-900 border border-slate-200 rounded-lg bg-white/50 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all shadow-sm"
+                placeholder="Search templates (e.g., MOU, Affidavit, Gift Deed...)"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery("")}
+                  className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600"
+                >
+                  <svg
+                    className="w-5 h-5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="2"
+                      d="M6 18L18 6M6 6l12 12"
+                    ></path>
+                  </svg>
+                </button>
+              )}
+            </div>
+
             {/* STANDALONE DOCUMENTS GRID */}
-            <div className="mb-8">
-              <h2 className="text-xs sm:text-sm font-bold text-slate-400 uppercase tracking-wider mb-4">
-                Standalone Agreements
-              </h2>
-
-              <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
-                {availableDocuments
-                  .filter((doc) => doc.type === "standalone")
-                  .map((doc) => {
-                    const isSelected = selectedDocs.includes(doc.id);
-                    return (
-                      <div
-                        key={doc.id}
-                        onClick={() => handleChange(doc.id)}
-                        className={`cursor-pointer group flex flex-col transition-all ${
-                          isSelected
-                            ? "opacity-100"
-                            : "opacity-90 hover:opacity-100"
-                        }`}
-                      >
-                        <div
-                          className={`relative bg-white aspect-3/4 mb-2.5 rounded-lg border flex flex-col shadow-sm transition-all overflow-hidden ${
-                            isSelected
-                              ? "border-blue-600 ring-2 ring-blue-600 ring-offset-2"
-                              : "border-slate-200 group-hover:border-slate-300 group-hover:shadow-md"
-                          }`}
-                        >
-                          <img
-                            src={doc.image}
-                            alt={doc.title}
-                            className="w-full h-full object-cover object-top"
-                          />
-
-                          {isSelected && (
-                            <div className="absolute bottom-2 right-2 bg-blue-600 text-white rounded-full p-1 shadow-md">
-                              <svg
-                                className="w-3.5 h-3.5"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth="3"
-                                  d="M5 13l4 4L19 7"
-                                ></path>
-                              </svg>
-                            </div>
-                          )}
-                        </div>
-
-                        <p className="text-[10px] sm:text-xs text-slate-500 mb-0.5 truncate">
-                          Published by{" "}
-                          <span className="text-blue-600">{doc.publisher}</span>
-                        </p>
-                        <h3 className="font-semibold text-xs sm:text-sm text-slate-900 leading-snug pr-2">
-                          {doc.title}
-                        </h3>
-                      </div>
-                    );
-                  })}
-              </div>
-            </div>
-
-            <div className="w-full h-px bg-slate-200 mb-8"></div>
-
-            {/* DOCUMENTS GRID */}
-            <div className="mb-6">
-              <div className="flex justify-between items-end mb-4">
-                <h2 className="text-xs sm:text-sm font-bold text-slate-400 uppercase tracking-wider">
-                  Bundle Documents
+            {filteredDocuments.filter((doc) => doc.type === "standalone")
+              .length > 0 && (
+              <div className="mb-8">
+                <h2 className="text-xs sm:text-sm font-bold text-slate-400 uppercase tracking-wider mb-4">
+                  Standalone Agreements
                 </h2>
-                <label className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-blue-600 cursor-pointer hover:text-blue-700">
-                  <input
-                    type="checkbox"
-                    className="w-4 h-4 accent-blue-600 cursor-pointer rounded border-slate-300"
-                    checked={
-                      groupableDocs.length > 0 &&
-                      groupableDocs.every((doc) => selectedDocs.includes(doc))
-                    }
-                    onChange={(e) => handleAllDocs(e.target.checked)}
-                  />
-                  Select All
-                </label>
-              </div>
 
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-                {availableDocuments
-                  .filter((doc) => doc.type === "groupable")
-                  .map((doc) => {
-                    const isSelected = selectedDocs.includes(doc.id);
-                    return (
-                      <div
-                        key={doc.id}
-                        onClick={() => handleChange(doc.id)}
-                        className={`cursor-pointer group flex flex-col transition-all ${
-                          isSelected
-                            ? "opacity-100"
-                            : "opacity-90 hover:opacity-100"
-                        }`}
-                      >
+                <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                  {filteredDocuments
+                    .filter((doc) => doc.type === "standalone")
+                    .map((doc) => {
+                      const isSelected = selectedDocs.includes(doc.id);
+                      return (
                         <div
-                          className={`relative bg-white aspect-3/4 mb-2.5 rounded-lg border flex flex-col shadow-sm transition-all overflow-hidden ${
+                          key={doc.id}
+                          onClick={() => handleChange(doc.id)}
+                          className={`cursor-pointer group flex flex-col transition-all ${
                             isSelected
-                              ? "border-blue-600 ring-2 ring-blue-600 ring-offset-2"
-                              : "border-slate-200 group-hover:border-slate-300 group-hover:shadow-md"
+                              ? "opacity-100"
+                              : "opacity-90 hover:opacity-100"
                           }`}
                         >
-                          <img
-                            src={doc.image}
-                            alt={doc.title}
-                            className="w-full h-full object-cover object-top"
-                          />
+                          <div
+                            className={`relative bg-white aspect-3/4 mb-2.5 rounded-lg border flex flex-col shadow-sm transition-all overflow-hidden ${
+                              isSelected
+                                ? "border-blue-600 ring-2 ring-blue-600 ring-offset-2"
+                                : "border-slate-200 group-hover:border-slate-300 group-hover:shadow-md"
+                            }`}
+                          >
+                            <img
+                              src={doc.image}
+                              alt={doc.title}
+                              className="w-full h-full object-cover object-top"
+                            />
 
-                          {isSelected && (
-                            <div className="absolute bottom-2 right-2 bg-blue-600 text-white rounded-full p-1 shadow-md">
-                              <svg
-                                className="w-3.5 h-3.5"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth="3"
-                                  d="M5 13l4 4L19 7"
-                                ></path>
-                              </svg>
-                            </div>
-                          )}
+                            {isSelected && (
+                              <div className="absolute bottom-2 right-2 bg-blue-600 text-white rounded-full p-1 shadow-md">
+                                <svg
+                                  className="w-3.5 h-3.5"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth="3"
+                                    d="M5 13l4 4L19 7"
+                                  ></path>
+                                </svg>
+                              </div>
+                            )}
+                          </div>
+
+                          <p className="text-[10px] sm:text-xs text-slate-500 mb-0.5 truncate">
+                            Published by{" "}
+                            <span className="text-blue-600">
+                              {doc.publisher}
+                            </span>
+                          </p>
+                          <h3 className="font-semibold text-xs sm:text-sm text-slate-900 leading-snug pr-2">
+                            {doc.title}
+                          </h3>
                         </div>
-
-                        <p className="text-[10px] sm:text-xs text-slate-500 mb-0.5 truncate">
-                          Published by{" "}
-                          <span className="text-blue-600">{doc.publisher}</span>
-                        </p>
-                        <h3 className="font-semibold text-xs sm:text-sm text-slate-900 leading-snug pr-2">
-                          {doc.title}
-                        </h3>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                </div>
               </div>
-            </div>
+            )}
+
+            {filteredDocuments.filter((doc) => doc.type === "groupable")
+              .length > 0 && (
+              <>
+                <div className="w-full h-px bg-slate-200 mb-8"></div>
+
+                {/* DOCUMENTS GRID */}
+                <div className="mb-6">
+                  <div className="flex justify-between items-end mb-4">
+                    <h2 className="text-xs sm:text-sm font-bold text-slate-400 uppercase tracking-wider">
+                      Bundle Documents
+                    </h2>
+                    <label className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-blue-600 cursor-pointer hover:text-blue-700">
+                      <input
+                        type="checkbox"
+                        className="w-4 h-4 accent-blue-600 cursor-pointer rounded border-slate-300"
+                        checked={
+                          groupableDocs.length > 0 &&
+                          groupableDocs.every((doc) =>
+                            selectedDocs.includes(doc),
+                          )
+                        }
+                        onChange={(e) => handleAllDocs(e.target.checked)}
+                      />
+                      Select All
+                    </label>
+                  </div>
+
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+                    {filteredDocuments
+                      .filter((doc) => doc.type === "groupable")
+                      .map((doc) => {
+                        const isSelected = selectedDocs.includes(doc.id);
+                        return (
+                          <div
+                            key={doc.id}
+                            onClick={() => handleChange(doc.id)}
+                            className={`cursor-pointer group flex flex-col transition-all ${
+                              isSelected
+                                ? "opacity-100"
+                                : "opacity-90 hover:opacity-100"
+                            }`}
+                          >
+                            <div
+                              className={`relative bg-white aspect-3/4 mb-2.5 rounded-lg border flex flex-col shadow-sm transition-all overflow-hidden ${
+                                isSelected
+                                  ? "border-blue-600 ring-2 ring-blue-600 ring-offset-2"
+                                  : "border-slate-200 group-hover:border-slate-300 group-hover:shadow-md"
+                              }`}
+                            >
+                              <img
+                                src={doc.image}
+                                alt={doc.title}
+                                className="w-full h-full object-cover object-top"
+                              />
+
+                              {isSelected && (
+                                <div className="absolute bottom-2 right-2 bg-blue-600 text-white rounded-full p-1 shadow-md">
+                                  <svg
+                                    className="w-3.5 h-3.5"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      strokeWidth="3"
+                                      d="M5 13l4 4L19 7"
+                                    ></path>
+                                  </svg>
+                                </div>
+                              )}
+                            </div>
+
+                            <p className="text-[10px] sm:text-xs text-slate-500 mb-0.5 truncate">
+                              Published by{" "}
+                              <span className="text-blue-600">
+                                {doc.publisher}
+                              </span>
+                            </p>
+                            <h3 className="font-semibold text-xs sm:text-sm text-slate-900 leading-snug pr-2">
+                              {doc.title}
+                            </h3>
+                          </div>
+                        );
+                      })}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* No Results Message */}
+            {filteredDocuments.length === 0 && (
+              <div className="text-center py-10 text-slate-500">
+                <svg
+                  className="w-12 h-12 mx-auto mb-3 text-slate-300"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                  ></path>
+                </svg>
+                <p>No documents found matching "{searchQuery}"</p>
+              </div>
+            )}
 
             {/* CONTINUE BUTTON */}
             <div className="mt-8 pt-6 border-t border-slate-200">
