@@ -138,7 +138,7 @@ export const commonFormTemplate = (data) => {
   return `
     <div style="font-family: 'Times New Roman', Times, serif; font-size: 14px; line-height: 1.6; color: #000;">
       
-      <div>
+      <div style="padding-top: 10px;">
         <p>Dated: _________________</p>
         <p>To,<br>
         The Estate Officer,<br>
@@ -159,12 +159,12 @@ export const commonFormTemplate = (data) => {
         </div>
       </div>
       
-      <br clear="all" style="page-break-before: always;" />
+      <!-- ========================================================= -->
+      <!-- PAGE BREAK -->
+      <!-- ========================================================= -->
+      <div style="page-break-before: always; clear: both;"></div>
 
-      <div>
-        <div style="text-align: center; margin-bottom: 20px;">
-          <p><strong>${data.societyName || "Society Full name"}</strong></p>
-        </div>
+      <div style="padding-top: 10px;">
         <p>Dated: _________________</p>
         <p>To,<br>
         The Estate officer,<br>
@@ -191,12 +191,13 @@ export const commonFormTemplate = (data) => {
         </div>
       </div>
       
-      <br clear="all" style="page-break-before: always;" />
+      <!-- ========================================================= -->
+      <!-- PAGE BREAK -->
+      <!-- ========================================================= -->
+      <div style="page-break-before: always; clear: both;"></div>
 
-      <div>
-        <div style="text-align: center; margin-bottom: 30px;">
-          <p><strong>${data.societyName || "Society Full name"}</strong></p>
-        </div>
+      <div style="padding-top: 10px;">
+        
         <h2 style="text-align: center; text-decoration: underline; font-size: 18px; margin: 30px 0;">TO WHOMSOEVER IT MAY CONCERN</h2>
         
         <p>This is to certify that <strong>${sellerName}</strong>, ${sIsAre} bonafide ${sMember} of our society and ${sOwner} <strong>${data.propertyAddress || "(Full Address name)"}</strong> ${sTheyHeShe} ${sHasHave} cleared all the dues, charges and taxes Inclusive of Maintenance charges and share transfer charges till date of this No Objection Certificate.</p>
@@ -213,9 +214,12 @@ export const commonFormTemplate = (data) => {
         </div>
       </div>
 
-      <br clear="all" style="page-break-before: always;" />
+      <!-- ========================================================= -->
+      <!-- PAGE BREAK -->
+      <!-- ========================================================= -->
+      <div style="page-break-before: always; clear: both;"></div>
 
-      <div>
+      <div style="padding-top: 10px;">
         <p>To,<br>
         The Estate Office<br>
         Cidco Ltd.<br>
@@ -233,9 +237,12 @@ export const commonFormTemplate = (data) => {
         </div>
       </div>
 
-      <br clear="all" style="page-break-before: always;" />
+      <!-- ========================================================= -->
+      <!-- PAGE BREAK -->
+      <!-- ========================================================= -->
+      <div style="page-break-before: always; clear: both;"></div>
 
-      <div>
+      <div style="padding-top: 10px;">
         <table width="100%" border="0" cellpadding="0" cellspacing="0" style="margin-bottom: 20px; border-collapse: collapse; border: none;">
           <tr style="border: none;">
             <td width="50%" style="border: none;"></td>
@@ -279,9 +286,12 @@ export const commonFormTemplate = (data) => {
         </div>
       </div>
 
-      <br clear="all" style="page-break-before: always;" />
+      <!-- ========================================================= -->
+      <!-- PAGE BREAK -->
+      <!-- ========================================================= -->
+      <div style="page-break-before: always; clear: both;"></div>
 
-      <div>
+      <div style="padding-top: 10px;">
         <p>Date: _________________</p>
         <h2 style="text-align: center; text-decoration: underline; font-size: 18px; margin: 20px 0;">AUTHORITY LETTER</h2>
         
@@ -312,9 +322,12 @@ export const commonFormTemplate = (data) => {
         </div>
       </div>
 
-      <br clear="all" style="page-break-before: always;" />
+      <!-- ========================================================= -->
+      <!-- PAGE BREAK -->
+      <!-- ========================================================= -->
+      <div style="page-break-before: always; clear: both;"></div>
 
-      <div>
+      <div style="padding-top: 10px;">
         <table width="100%" border="0" cellpadding="0" cellspacing="0" style="margin-bottom: 20px; border-collapse: collapse; border: none;">
           <tr style="border: none;">
             <td width="50%" style="border: none;"></td>
@@ -354,9 +367,12 @@ export const commonFormTemplate = (data) => {
         </div>
       </div>
 
-      <br clear="all" style="page-break-before: always;" />
+      <!-- ========================================================= -->
+      <!-- PAGE BREAK -->
+      <!-- ========================================================= -->
+      <div style="page-break-before: always; clear: both;"></div>
 
-      <div>
+      <div style="padding-top: 10px;">
         <p style="text-align: center; font-weight: bold;">APPENDIX -14<br>(For Society's Record)</p>
         <h2 style="text-align: center; font-size: 18px; margin: 20px 0;">FORM OF NOMINATION APPLICATION<br>TO BE FURNISHED IN ORIGINAL</h2>
         <p style="text-align: center;">(Under the Bye-Law No. 32)</p>
@@ -441,9 +457,12 @@ export const commonFormTemplate = (data) => {
         </div>
       </div>
 
-      <br clear="all" style="page-break-before: always;" />
+      <!-- ========================================================= -->
+      <!-- PAGE BREAK -->
+      <!-- ========================================================= -->
+      <div style="page-break-before: always; clear: both;"></div>
 
-      <div>
+      <div style="padding-top: 10px;">
         <p style="text-align: center; font-weight: bold;">APPENDIX -14<br>(For Society's Record)</p>
         <h2 style="text-align: center; font-size: 18px; margin: 20px 0;">FORM OF NOMINATION APPLICATION<br>TO BE FURNISHED IN DUPLICATE</h2>
         <p style="text-align: center;">(Under the Bye-Law No. 32)</p>
@@ -528,9 +547,12 @@ export const commonFormTemplate = (data) => {
         </div>
       </div>
 
-      <br clear="all" style="page-break-before: always;" />
+      <!-- ========================================================= -->
+      <!-- PAGE BREAK -->
+      <!-- ========================================================= -->
+      <div style="page-break-before: always; clear: both;"></div>
 
-      <div>
+      <div style="padding-top: 10px;">
         <p style="text-align: center; font-weight: bold;">APPENDIX -14<br>(For Society's Record)</p>
         <h2 style="text-align: center; font-size: 18px; margin: 20px 0;">FORM OF NOMINATION APPLICATION<br>TO BE FURNISHED IN TRIPLICATE</h2>
         <p style="text-align: center;">(Under the Bye-Law No. 32)</p>
@@ -615,9 +637,12 @@ export const commonFormTemplate = (data) => {
         </div>
       </div>
 
-      <br clear="all" style="page-break-before: always;" />
+      <!-- ========================================================= -->
+      <!-- PAGE BREAK -->
+      <!-- ========================================================= -->
+      <div style="page-break-before: always; clear: both;"></div>
 
-      <div>
+      <div style="padding-top: 10px;">
         <p style="font-weight: bold; text-align: center;">APPENDIX -20(1)</p>
         <p style="text-align: center;">(Under the Bye-law No.38(a)</p>
         <p style="text-align: center; font-weight: bold; margin-top: 20px;">A form of Notice of intention of ${sMemberLabel} to transfer ${sHisTheir} Shares and interest in the Capital/Property of the Society.</p>
@@ -664,9 +689,12 @@ export const commonFormTemplate = (data) => {
         </table>
       </div>
 
-      <br clear="all" style="page-break-before: always;" />
+      <!-- ========================================================= -->
+      <!-- PAGE BREAK -->
+      <!-- ========================================================= -->
+      <div style="page-break-before: always; clear: both;"></div>
 
-      <div>
+      <div style="padding-top: 10px;">
         <p style="font-weight: bold; text-align: center;">APPENDIX - 20(2)</p>
         <p style="text-align: center;">[Under the Bye-law No.38 (a)]</p>
         <p style="text-align: center; font-weight: bold; margin-top: 20px;">A form of letter of consent of the proposed ${pTransferee} for the transfer of the shares and interest of the ${sMember} (${sTransferor}) to ${pProObj} (${pTransferee})</p>
@@ -705,9 +733,12 @@ export const commonFormTemplate = (data) => {
         </div>
       </div>
 
-      <br clear="all" style="page-break-before: always;" />
+      <!-- ========================================================= -->
+      <!-- PAGE BREAK -->
+      <!-- ========================================================= -->
+      <div style="page-break-before: always; clear: both;"></div>
 
-      <div>
+      <div style="padding-top: 10px;">
         <p style="font-weight: bold; text-align: center;">APPENDIX-21</p>
         <p style="text-align: center;">[Under bye-law No.38(e)(i)]</p>
         <p style="text-align: center; font-weight: bold; margin-top: 20px;">Form of application for transfer of shares and interest in the Capital Property of the Society by the Proposed ${sTransferor} (being an ${isMultiSeller ? "individuals" : "individual"})</p>
@@ -763,9 +794,12 @@ export const commonFormTemplate = (data) => {
         </div>
       </div>
 
-      <br clear="all" style="page-break-before: always;" />
+      <!-- ========================================================= -->
+      <!-- PAGE BREAK -->
+      <!-- ========================================================= -->
+      <div style="page-break-before: always; clear: both;"></div>
 
-      <div>
+      <div style="padding-top: 10px;">
         <p style="font-weight: bold; text-align: center;">APPENDIX-23</p>
         <p style="text-align: center;">[Under bye-law No.38 (e) (ii)]</p>
         <p style="text-align: center; font-weight: bold; margin-top: 20px;">Form of application for membership of the Society by the Proposed ${pTransferee} (being an ${pIndividual})</p>
@@ -851,9 +885,12 @@ export const commonFormTemplate = (data) => {
         </table>
       </div>
 
-      <br clear="all" style="page-break-before: always;" />
+      <!-- ========================================================= -->
+      <!-- PAGE BREAK -->
+      <!-- ========================================================= -->
+      <div style="page-break-before: always; clear: both;"></div>
 
-      <div>
+      <div style="padding-top: 10px;">
         <p style="font-weight: bold; text-align: right;">FORM NO. 4</p>
         <h2 style="text-align: center; font-size: 18px; margin: 20px 0;">COMMON</h2>
         <p style="text-align: center;">UNDER BYE LAW NO. 17 (B) AND 19(A)(IV)</p>
@@ -878,9 +915,12 @@ export const commonFormTemplate = (data) => {
         </table>
       </div>
 
-      <br clear="all" style="page-break-before: always;" />
+      <!-- ========================================================= -->
+      <!-- PAGE BREAK -->
+      <!-- ========================================================= -->
+      <div style="page-break-before: always; clear: both;"></div>
 
-      <div>
+      <div style="padding-top: 10px;">
         <h2 style="text-align: center; font-size: 18px; margin: 20px 0;">COMMON</h2>
         <p style="text-align: right; font-weight: bold;">Form No. 25</p>
         <p style="text-align: center;">[under the Bye-Law No. 38(e)(xi)]</p>
@@ -904,9 +944,12 @@ export const commonFormTemplate = (data) => {
         </table>
       </div>
 
-      <br clear="all" style="page-break-before: always;" />
+      <!-- ========================================================= -->
+      <!-- PAGE BREAK -->
+      <!-- ========================================================= -->
+      <div style="page-break-before: always; clear: both;"></div>
 
-      <div>
+      <div style="padding-top: 10px;">
         <h2 style="text-align: center; font-size: 18px; margin: 20px 0;">COMMON</h2>
         <p style="text-align: right; font-weight: bold;">Form no 26</p>
         <p style="text-align: center;">[under the Bye-law No.17(b),19A(vii),19C(iv)and 38(e)(xi)]</p>

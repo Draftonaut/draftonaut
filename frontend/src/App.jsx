@@ -32,6 +32,9 @@ import Pricing from "./pages/Pricing"; // <--- ADDED PRICING IMPORT HERE (Adjust
 import Mou from "./pages/MouInputForm";
 import MouTemplate from "./templates/MouTemplate"; // <--- ADDED MOU TEMPLATE
 
+// NEW: Imported the Heirship Form
+import NewHeirship from "./pages/heirship"; // <--- ADDED HEIRSHIP IMPORT HERE (Adjust path if needed)
+
 // =====================================
 // PROTECTED ROUTE COMPONENT
 // =====================================
@@ -210,6 +213,16 @@ function App() {
           element={
             <ProtectedRoute>
               <MouTemplate />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* NEW: Heirship Document Form Route */}
+        <Route
+          path="/heirship"
+          element={
+            <ProtectedRoute>
+              <NewHeirship />
             </ProtectedRoute>
           }
         />

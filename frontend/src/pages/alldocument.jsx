@@ -10,9 +10,10 @@ import indemnityBondImg from "../assets/Indemitybond.png";
 import commonFormImg from "../assets/commonform.png";
 import affidavitImg from "../assets/affidavit.png";
 
-// MOU and Gift Deed imports
+// MOU, Gift Deed, and Heirship imports
 import mouImg from "../assets/affidavit.png";
 import giftDeedImg from "../assets/affidavit.png";
+import heirshipImg from "../assets/affidavit.png"; // <-- Added Heirship image import
 
 function AllDocuments() {
   const navigate = useNavigate();
@@ -40,6 +41,13 @@ function AllDocuments() {
       type: "standalone",
       publisher: "draftonaut",
       image: giftDeedImg,
+    },
+    {
+      id: "Heirship",
+      title: "Heirship (CIDCO Transfer)", // <-- Added Heirship document
+      type: "standalone",
+      publisher: "draftonaut",
+      image: heirshipImg,
     },
     {
       id: "Declaration",
@@ -129,10 +137,12 @@ function AllDocuments() {
     if (selectedDocs.includes("Agreement for Sale")) {
       navigate("/new-agreement");
     } else if (selectedDocs.includes("MOU")) {
-      // FIXED: Changed from "/new-mou" to "/mou" to match App.jsx
       navigate("/mou");
     } else if (selectedDocs.includes("Gift Deed")) {
       navigate("/new-gift-deed");
+    } else if (selectedDocs.includes("Heirship")) {
+      // <-- Added Heirship routing
+      navigate("/heirship");
     } else {
       navigate("/document-generator");
     }
@@ -309,11 +319,11 @@ function AllDocuments() {
 
             <div className="w-full h-px bg-slate-200 mb-8"></div>
 
-            {/* BUNDLE DOCUMENTS GRID */}
+            {/* DOCUMENTS GRID */}
             <div className="mb-6">
               <div className="flex justify-between items-end mb-4">
                 <h2 className="text-xs sm:text-sm font-bold text-slate-400 uppercase tracking-wider">
-                  Bundle Documents
+                  Documents
                 </h2>
                 <label className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-blue-600 cursor-pointer hover:text-blue-700">
                   <input
