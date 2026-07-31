@@ -538,8 +538,117 @@ function MouTemplate() {
     URL.revokeObjectURL(url);
   };
 
+  // SVGs matching your image
+  const Icons = {
+    doc: (
+      <svg
+        className="w-5 h-5 shrink-0"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+        ></path>
+      </svg>
+    ),
+    allDocs: (
+      <svg
+        className="w-5 h-5 shrink-0"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M4 6h16M4 12h16M4 18h16"
+        ></path>
+      </svg>
+    ),
+    templates: (
+      <svg
+        className="w-5 h-5 shrink-0"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
+        ></path>
+      </svg>
+    ),
+    folder: (
+      <svg
+        className="w-5 h-5 shrink-0"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"
+        ></path>
+      </svg>
+    ),
+    users: (
+      <svg
+        className="w-5 h-5 shrink-0"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
+        ></path>
+      </svg>
+    ),
+    trash: (
+      <svg
+        className="w-5 h-5 shrink-0"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+        ></path>
+      </svg>
+    ),
+    gift: (
+      <svg
+        className="w-4 h-4 shrink-0"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"
+        ></path>
+      </svg>
+    ),
+  };
+
   return (
-    <div className="h-screen flex flex-col md:flex-row bg-slate-100 overflow-hidden relative">
+    <div className="h-screen flex flex-col md:flex-row bg-[#f9fafc] overflow-hidden relative font-sans">
       <style jsx="true">{`
         .custom-scrollbar::-webkit-scrollbar {
           width: 8px;
@@ -556,6 +665,7 @@ function MouTemplate() {
         }
       `}</style>
 
+      {/* MOBILE HEADER */}
       <div className="md:hidden w-full bg-white shadow-sm flex items-center justify-center py-3 px-4 border-b border-slate-200 shrink-0 z-20">
         <img
           src={logo}
@@ -565,29 +675,73 @@ function MouTemplate() {
         />
       </div>
 
-      <div className="w-full md:w-65 bg-white border-b md:border-b-0 md:border-r border-slate-200 p-4 md:p-6 flex flex-col shrink-0 z-10 shadow-sm md:shadow-none overflow-y-auto max-h-48 md:max-h-full custom-scrollbar">
-        <div className="hidden md:block mb-8">
+      {/* LEFT SIDEBAR */}
+      <div className="w-full md:w-70 bg-white border-b md:border-b-0 md:border-r border-slate-200 p-4 md:p-5 flex flex-col shrink-0 z-10 shadow-sm md:shadow-none overflow-y-auto max-h-48 md:max-h-full custom-scrollbar">
+        {/* LOGO */}
+        <div className="hidden md:flex justify-center mb-8 pt-2 border-b border-transparent">
           <img
             src={logo}
             alt="Logo"
-            className="h-15 object-contain cursor-pointer"
+            className="h-10 object-contain cursor-pointer"
             onClick={() => navigate("/")}
           />
         </div>
 
-        <h2 className="text-sm md:text-lg font-bold mb-3 md:mb-6 text-slate-400 uppercase tracking-wider">
-          DOCUMENTS
-        </h2>
-
-        <div className="flex md:flex-col gap-2 overflow-x-auto md:overflow-visible pb-2 md:pb-0 hide-scrollbar">
-          <button className="whitespace-nowrap md:whitespace-normal text-left p-3 border rounded transition-colors text-sm bg-[#0055ff] border-[#0055ff] text-white font-bold shadow-md">
+        {/* ACTIVE DOCUMENT TAB */}
+        <div className="flex md:flex-col gap-2 overflow-x-auto md:overflow-visible pb-4 md:pb-6 hide-scrollbar shrink-0">
+          <button className="whitespace-nowrap md:whitespace-normal text-left px-4 py-3 border border-transparent rounded-lg transition-colors text-sm bg-[#eef0ff] text-[#5e4dfa] font-bold flex items-center gap-3">
+            {Icons.doc}
             Memorandum of Understanding
           </button>
         </div>
+
+        <div className="h-px bg-slate-100 mb-6 hidden md:block shrink-0"></div>
+
+        {/* STATIC SIDEBAR LINKS */}
+        <div className="hidden md:flex flex-col gap-1 shrink-0">
+          <button
+            onClick={() => navigate("/all-documents")}
+            className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm text-[#334155] hover:bg-slate-50 font-semibold transition-colors"
+          >
+            {Icons.allDocs} All Documents
+          </button>
+          <button className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm text-[#334155] hover:bg-slate-50 font-semibold transition-colors">
+            {Icons.templates} Templates
+          </button>
+          <button className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm text-[#334155] hover:bg-slate-50 font-semibold transition-colors">
+            {Icons.folder} My Documents
+          </button>
+          <button className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm text-[#334155] hover:bg-slate-50 font-semibold transition-colors">
+            {Icons.users} Shared with me
+          </button>
+          <button className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm text-[#334155] hover:bg-slate-50 font-semibold transition-colors">
+            {Icons.trash} Trash
+          </button>
+        </div>
+
+        {/* SPACER */}
+        <div className="flex-1 min-h-4 hidden md:block"></div>
+
+        {/* UPGRADE BANNER (Matching the image) */}
+        <div className="hidden md:block mt-6 shrink-0">
+          <div className="bg-[#f8f7ff] border border-[#f0eeff] rounded-xl p-5 flex flex-col gap-2 relative overflow-hidden">
+            <h4 className="text-sm font-bold text-[#0f172a]">
+              Create Smarter Documents
+            </h4>
+            <p className="text-[13px] text-[#64748b] leading-relaxed mb-3 pr-2">
+              Use smart fields and templates to generate perfect documents.
+            </p>
+            <button className="w-full py-2.5 bg-white border border-[#5e4dfa] text-[#5e4dfa] rounded-lg text-sm font-bold flex justify-center items-center gap-2 hover:bg-[#5e4dfa] hover:text-white transition-colors shadow-sm">
+              Upgrade Now {Icons.gift}
+            </button>
+          </div>
+        </div>
       </div>
 
+      {/* MAIN WORKSPACE (Editor Area) */}
       <div className="flex-1 overflow-y-auto custom-scrollbar p-4 md:p-8 flex flex-col items-center bg-[#f3f4f6]">
         <div className="w-full max-w-204 flex flex-col">
+          {/* ACTION BAR */}
           <div className="flex flex-col sm:flex-row justify-between items-center mb-6 bg-white p-4 shadow-sm rounded-lg border border-slate-200 gap-4">
             <div className="flex items-center gap-3">
               <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
@@ -600,7 +754,7 @@ function MouTemplate() {
               <select
                 value={pageSize}
                 onChange={(e) => setPageSize(e.target.value)}
-                className="px-3 py-2 bg-slate-50 border border-slate-300 rounded text-sm font-bold text-slate-700 outline-none focus:border-[#0055ff] transition-colors cursor-pointer"
+                className="px-3 py-2 bg-slate-50 border border-slate-300 rounded text-sm font-bold text-slate-700 outline-none focus:border-[#5e4dfa] transition-colors cursor-pointer"
               >
                 <option value="a4">A4 Size</option>
                 <option value="legal">Legal Size</option>
@@ -614,15 +768,16 @@ function MouTemplate() {
               </button>
               <button
                 onClick={handleDownloadDOCX}
-                className="flex-1 sm:flex-none px-4 py-2 bg-[#0055ff] text-white rounded hover:bg-blue-700 font-bold text-xs md:text-sm transition-colors shadow-sm"
+                className="flex-1 sm:flex-none px-4 py-2 bg-[#5e4dfa] text-white rounded hover:bg-[#4f3feb] font-bold text-xs md:text-sm transition-colors shadow-sm"
               >
                 Word
               </button>
             </div>
           </div>
 
+          {/* EDITOR */}
           <div
-            className="w-full bg-white shadow-2xl ring-1 ring-slate-900/5 sm:mx-auto transition-all duration-300"
+            className="w-full bg-white shadow-2xl ring-1 ring-slate-900/5 sm:mx-auto transition-all duration-300 rounded-md"
             style={{ maxWidth: pageSize === "legal" ? "816px" : "794px" }}
           >
             {editorContent ? (

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Editor } from "@tinymce/tinymce-react";
 import html2pdf from "html2pdf.js";
@@ -9,7 +9,7 @@ import logo from "../assets/logoblue.png";
 function DocumentPreview() {
   const navigate = useNavigate();
 
-  // Load documents from localStorage and put them into state with fallbacks
+  // Load documents from localStorage
   const [docs, setDocs] = useState(() => {
     const saved = localStorage.getItem("generatedDocuments");
     if (!saved) return [];
@@ -29,6 +29,7 @@ function DocumentPreview() {
 
   // UI States
   const [pageSize, setPageSize] = useState("a4");
+  const [isDownloadMenuOpen, setIsDownloadMenuOpen] = useState(false);
 
   // Save Modal States
   const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
@@ -36,6 +37,8 @@ function DocumentPreview() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState(null);
   const [errorMessage, setErrorMessage] = useState("");
+
+  const downloadMenuRef = useRef(null);
 
   // Sync editor content whenever a new document is selected
   useEffect(() => {
@@ -46,7 +49,20 @@ function DocumentPreview() {
     }
   }, [selectedDoc]);
 
-  // Update the specific document's HTML in the main docs array when editing
+  // Close dropdown on outside click
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (
+        downloadMenuRef.current &&
+        !downloadMenuRef.current.contains(event.target)
+      ) {
+        setIsDownloadMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
   const handleEditorChange = (newValue) => {
     setEditorContent(newValue);
     setDocs((prevDocs) =>
@@ -56,7 +72,7 @@ function DocumentPreview() {
     );
   };
 
-  // --- SAVE EACH DOCUMENT SEPARATELY TO MY WORK ---
+  // --- SAVE LOGIC ---
   const handleSaveBundle = async () => {
     const user = auth.currentUser;
     if (!user) {
@@ -71,23 +87,19 @@ function DocumentPreview() {
     setErrorMessage("");
 
     try {
-      // Loop through each document in the left sidebar and save it to the drafts endpoint
       for (const doc of docs) {
         const payload = {
           uid: user.uid,
           userId: user.uid,
-          // Prefixes or uses the document's own title so they are separate in My Work
           title: bundleName ? `${bundleName} - ${doc.title}` : doc.title,
           status: "Saved Document",
           html: doc.html || "",
           date: new Date().toISOString(),
         };
-
         await axios.post("https://draftonaut.onrender.com/api/drafts", payload);
       }
 
       setSaveStatus("success");
-
       setTimeout(() => {
         setIsSaveModalOpen(false);
         setSaveStatus(null);
@@ -95,20 +107,11 @@ function DocumentPreview() {
     } catch (error) {
       console.error("Failed to save drafts:", error);
       setSaveStatus("error");
-
-      if (error.response) {
-        setErrorMessage(
-          error.response.data?.message ||
-            error.response.data?.error ||
-            `Server Error: ${error.response.status}`,
-        );
-      } else if (error.request) {
-        setErrorMessage(
-          "Network error: Server might be offline or sleeping. Please wait a moment and try again.",
-        );
-      } else {
-        setErrorMessage(error.message);
-      }
+      setErrorMessage(
+        error.response?.data?.message ||
+          error.response?.data?.error ||
+          "Network error: Failed to save to server.",
+      );
     } finally {
       setIsSaving(false);
     }
@@ -120,12 +123,13 @@ function DocumentPreview() {
       month: "short",
       day: "numeric",
     });
-    setBundleName(`Document Bundle - ${today}`);
+    setBundleName(`Bundle - ${today}`);
     setIsSaveModalOpen(true);
   };
 
   // --- DOWNLOAD HANDLERS ---
   const handleDownloadPDF = () => {
+    setIsDownloadMenuOpen(false);
     if (!selectedDoc) return;
     const element = document.createElement("div");
     element.innerHTML = editorContent;
@@ -142,6 +146,7 @@ function DocumentPreview() {
   };
 
   const handleDownloadDOCX = () => {
+    setIsDownloadMenuOpen(false);
     if (!selectedDoc) return;
     const isA4 = pageSize === "a4";
     const sizeStr = isA4 ? "8.27in 11.69in" : "8.5in 14.0in";
@@ -154,15 +159,9 @@ function DocumentPreview() {
         <meta charset="utf-8">
         <title>${selectedDoc.title || "Export Document"}</title>
         <style>
-          @page WordSection1 {
-            size: ${sizeStr};
-            margin: 1.0in 1.0in 1.0in 1.0in;
-            mso-header-margin: 0.5in;
-            mso-footer-margin: 0.5in;
-            mso-paper-source: 0;
-          }
+          @page WordSection1 { size: ${sizeStr}; margin: 1.0in; mso-header-margin: 0.5in; mso-footer-margin: 0.5in; mso-paper-source: 0; }
           div.WordSection1 { page: WordSection1; }
-          body { font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.5; color: #000000; }
+          body { font-family: 'Lucida Bright', Georgia, serif; font-size: 12pt; line-height: 1.5; color: #000000; }
           p { margin-top: 0; margin-bottom: 10pt; }
           table { width: 100%; border-collapse: collapse; }
           td, th { border: 1px solid black; padding: 5px; }
@@ -171,7 +170,6 @@ function DocumentPreview() {
       <body>
         <div class="WordSection1">
     `;
-
     const footer = "</div></body></html>";
     const sourceHTML = header + editorContent + footer;
 
@@ -189,136 +187,292 @@ function DocumentPreview() {
     URL.revokeObjectURL(url);
   };
 
+  // SVGs for UI
+  const Icons = {
+    doc: (
+      <svg
+        className="w-5 h-5"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"
+        ></path>
+      </svg>
+    ),
+    checkCircle: (
+      <svg
+        className="w-4 h-4 text-green-500"
+        fill="currentColor"
+        viewBox="0 0 20 20"
+      >
+        <path
+          fillRule="evenodd"
+          d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+          clipRule="evenodd"
+        ></path>
+      </svg>
+    ),
+    undo: (
+      <svg
+        className="w-4 h-4"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"
+        ></path>
+      </svg>
+    ),
+    redo: (
+      <svg
+        className="w-4 h-4"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M21 10h-10a8 8 0 00-8 8v2M21 10l-6 6m6-6l-6-6"
+        ></path>
+      </svg>
+    ),
+    download: (
+      <svg
+        className="w-4 h-4"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+        ></path>
+      </svg>
+    ),
+    share: (
+      <svg
+        className="w-4 h-4"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"
+        ></path>
+      </svg>
+    ),
+    save: (
+      <svg
+        className="w-4 h-4"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"
+        ></path>
+      </svg>
+    ),
+    chevronDown: (
+      <svg
+        className="w-4 h-4"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M19 9l-7 7-7-7"
+        ></path>
+      </svg>
+    ),
+  };
+
   return (
     <>
       <style>
         {`
-          .smart-scrollbar::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
+          .font-futura {
+            font-family: "Futura PT", system-ui, -apple-system, sans-serif;
           }
-          .smart-scrollbar::-webkit-scrollbar-track {
-            background: #f1f5f9;
-          }
-          .smart-scrollbar::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 0px;
-          }
-          .smart-scrollbar::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-          }
+          .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+          .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+          .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 0px; }
+          .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
         `}
       </style>
 
-      <div className="h-screen flex flex-col md:flex-row bg-slate-100 overflow-hidden relative">
-        {/* MOBILE HEADER */}
-        <div className="md:hidden w-full bg-white shadow-sm flex items-center justify-between py-3 px-4 border-b border-slate-200 shrink-0 z-20 rounded-none">
-          <img
-            src={logo}
-            alt="Logo"
-            className="h-8 object-contain cursor-pointer"
-            onClick={() => navigate("/")}
-          />
-        </div>
-
-        {/* LEFT SIDEBAR (Documents List) */}
-        <div className="w-full md:w-65 bg-white border-b md:border-b-0 md:border-r border-slate-200 p-4 md:p-6 flex flex-col shrink-0 z-10 shadow-sm md:shadow-none overflow-y-auto max-h-48 md:max-h-full rounded-none smart-scrollbar">
-          <div className="hidden md:block mb-8">
+      <div className="h-screen w-screen flex bg-[#f4f5f7] font-futura text-slate-800 overflow-hidden">
+        {/* ================= LEFT SIDEBAR ================= */}
+        <div className="w-65 bg-white border-r border-slate-200 flex flex-col shrink-0 z-20">
+          {/* LOGO */}
+          <div className="px-6 py-6 border-b border-slate-200 flex justify-center">
             <img
               src={logo}
-              alt="Logo"
-              className="h-15 object-contain cursor-pointer"
+              alt="Draftonaut"
+              className="h-16 object-contain cursor-pointer"
               onClick={() => navigate("/")}
             />
           </div>
 
-          <h2 className="text-sm md:text-lg font-bold mb-3 md:mb-6 text-slate-400 uppercase tracking-wider">
-            Documents
-          </h2>
+          {/* NAVIGATION WRAPPER */}
+          <div className="flex-1 overflow-y-auto px-3 py-4 flex flex-col gap-1 custom-scrollbar">
+            <h3 className="px-3 text-xs font-bold text-slate-400 mb-2 mt-2 tracking-wider">
+              DOCUMENTS
+            </h3>
 
-          <div className="flex md:flex-col gap-2 overflow-x-auto md:overflow-visible pb-2 md:pb-0 smart-scrollbar">
-            {docs.map((doc) => (
-              <button
-                key={doc.title}
-                onClick={() => setSelectedDoc(doc)}
-                className={`
-                  whitespace-nowrap md:whitespace-normal
-                  text-left p-3 border transition-colors text-sm rounded-none
-                  ${
-                    selectedDoc?.title === doc.title
-                      ? "bg-[#0055ff] border-[#0055ff] text-white font-bold shadow-md"
-                      : "bg-white border-slate-200 hover:border-[#0055ff] hover:text-[#0055ff] text-slate-700 font-medium"
-                  }
-                `}
-              >
-                {doc.title}
-              </button>
-            ))}
+            {/* Dynamic Generated Docs */}
+            {docs.map((doc) => {
+              const isActive = selectedDoc?.title === doc.title;
+              return (
+                <button
+                  key={doc.title}
+                  onClick={() => setSelectedDoc(doc)}
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-none text-sm transition-colors text-left font-medium
+                    ${isActive ? "bg-[#5e4dfa] text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}
+                  `}
+                >
+                  {Icons.doc}
+                  <span className="truncate">{doc.title}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* USER PROFILE STUB */}
+          <div className="p-4 border-t border-slate-200 flex items-center gap-3 hover:bg-slate-50 cursor-pointer transition-colors rounded-none">
+            <div className="w-9 h-9 rounded-full bg-[#5e4dfa] text-white flex items-center justify-center font-bold text-sm shrink-0">
+              {auth.currentUser?.email
+                ? auth.currentUser.email.substring(0, 2).toUpperCase()
+                : "OP"}
+            </div>
+            <div className="flex flex-col flex-1 min-w-0">
+              <span className="text-sm font-bold text-slate-800 truncate">
+                {auth.currentUser?.email || "Om Patil"}
+              </span>
+              <span className="text-xs text-slate-500">Free Plan</span>
+            </div>
+            <svg
+              className="w-4 h-4 text-slate-400"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+                d="M9 5l7 7-7 7"
+              ></path>
+            </svg>
           </div>
         </div>
 
-        {/* CENTER WORKSPACE (Editor) */}
-        <div className="flex-1 overflow-y-auto p-4 md:p-8 flex flex-col items-center bg-[#f3f4f6] smart-scrollbar">
-          {selectedDoc ? (
-            <div className="w-full max-w-204 flex flex-col">
-              {/* ACTION BAR */}
-              <div className="flex flex-col xl:flex-row justify-between items-center mb-6 bg-white p-4 shadow-sm border border-slate-200 gap-4 rounded-none">
-                <div className="flex items-center gap-3">
-                  <span className="w-2 h-2 bg-green-500 animate-pulse rounded-none"></span>
-                  <h3 className="text-base md:text-lg font-bold text-slate-800">
-                    {selectedDoc.title}
-                  </h3>
-                </div>
+        {/* ================= MAIN WORKSPACE ================= */}
+        <div className="flex-1 flex flex-col min-w-0 bg-[#f9fafc]">
+          {/* TOP ACTION BAR */}
+          <div className="h-18 bg-white border-b border-slate-200 px-6 flex items-center justify-between shrink-0 z-10">
+            {/* Left: Title & Status */}
+            <div className="flex flex-col">
+              <div className="flex items-center gap-2">
+                {Icons.checkCircle}
+                <h1 className="text-lg font-bold text-slate-800">
+                  {selectedDoc?.title || "Untitled Document"}
+                </h1>
+              </div>
+              <span className="text-xs text-slate-400 ml-6">
+                All changes saved
+              </span>
+            </div>
 
-                <div className="flex flex-wrap gap-2 w-full xl:w-auto items-center justify-end">
-                  <select
-                    value={pageSize}
-                    onChange={(e) => setPageSize(e.target.value)}
-                    className="px-3 py-2 bg-slate-50 border border-slate-300 text-sm font-bold text-slate-700 outline-none focus:border-[#0055ff] transition-colors rounded-none"
-                  >
-                    <option value="a4">A4 Size</option>
-                    <option value="legal">Legal Size</option>
-                  </select>
+            {/* Right: Actions */}
+            <div className="flex items-center gap-3">
+              <button className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-none transition-colors">
+                {Icons.undo}
+              </button>
+              <button className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-none transition-colors">
+                {Icons.redo}
+              </button>
 
-                  <button
-                    onClick={handleDownloadPDF}
-                    className="px-4 py-2 bg-red-600 text-white hover:bg-red-700 font-bold text-xs md:text-sm transition-colors shadow-sm rounded-none"
-                  >
-                    PDF
-                  </button>
-                  <button
-                    onClick={handleDownloadDOCX}
-                    className="px-4 py-2 bg-[#0055ff] text-white hover:bg-blue-700 font-bold text-xs md:text-sm transition-colors shadow-sm rounded-none"
-                  >
-                    Word
-                  </button>
+              <div className="w-px h-6 bg-slate-200 mx-1"></div>
 
-                  {/* SAVE BUTTON */}
-                  <button
-                    onClick={openSaveModal}
-                    className="px-4 py-2 bg-emerald-600 text-white hover:bg-emerald-700 font-bold text-xs md:text-sm transition-colors shadow-sm flex items-center gap-2 rounded-none"
-                  >
-                    <svg
-                      className="w-4 h-4"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="2"
-                        d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"
-                      />
-                    </svg>
-                    Save Bundle
-                  </button>
+              {/* Page Size Dropdown */}
+              <div className="relative">
+                <select
+                  value={pageSize}
+                  onChange={(e) => setPageSize(e.target.value)}
+                  className="appearance-none pl-4 pr-8 py-2 border border-slate-200 rounded-none text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:border-[#5e4dfa] cursor-pointer transition-colors"
+                >
+                  <option value="a4">A4 Size</option>
+                  <option value="legal">Legal Size</option>
+                </select>
+                <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+                  {Icons.chevronDown}
                 </div>
               </div>
 
-              {/* EDITOR */}
+              {/* DOWNLOAD DROPDOWN BUTTON */}
+              <div className="relative" ref={downloadMenuRef}>
+                <button
+                  onClick={() => setIsDownloadMenuOpen(!isDownloadMenuOpen)}
+                  className="flex items-center gap-2 px-4 py-2 border border-[#5e4dfa] text-[#5e4dfa] rounded-none text-sm font-bold bg-[#f5f4ff] hover:bg-[#ebe8ff] transition-colors"
+                >
+                  {Icons.download} Download {Icons.chevronDown}
+                </button>
+
+                {isDownloadMenuOpen && (
+                  <div className="absolute top-full right-0 mt-2 w-48 bg-white border border-slate-200 shadow-xl rounded-none py-2 flex flex-col z-50">
+                    <button
+                      onClick={handleDownloadPDF}
+                      className="text-left px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-[#5e4dfa] transition-colors rounded-none"
+                    >
+                      Download as PDF
+                    </button>
+                    <button
+                      onClick={handleDownloadDOCX}
+                      className="text-left px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-[#5e4dfa] transition-colors rounded-none"
+                    >
+                      Download as Word (.doc)
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <button
+                onClick={openSaveModal}
+                className="flex items-center gap-2 px-5 py-2 bg-[#5e4dfa] hover:bg-[#4f3feb] text-white rounded-none text-sm font-bold shadow-sm transition-all active:scale-95"
+              >
+                {Icons.save} Save Document
+              </button>
+            </div>
+          </div>
+
+          {/* EDITOR AREA */}
+          <div className="flex-1 overflow-y-auto p-4 md:p-8 flex justify-center custom-scrollbar relative bg-[#f3f4f6]">
+            {selectedDoc ? (
               <div
-                className="w-full bg-white shadow-2xl ring-1 ring-slate-900/5 sm:mx-auto transition-all duration-300 rounded-none"
+                className="bg-white shadow-lg ring-1 ring-slate-900/5 transition-all duration-300 w-full mb-10 rounded-none"
                 style={{ maxWidth: pageSize === "legal" ? "816px" : "794px" }}
               >
                 <Editor
@@ -328,7 +482,7 @@ function DocumentPreview() {
                   onEditorChange={handleEditorChange}
                   init={{
                     license_key: "gpl",
-                    height: pageSize === "legal" ? 1000 : 900,
+                    height: pageSize === "legal" ? 1200 : 1056,
                     menubar: false,
                     statusbar: false,
                     plugins: [
@@ -350,37 +504,39 @@ function DocumentPreview() {
                       "wordcount",
                     ],
                     toolbar:
-                      "undo redo | formatselect | bold italic underline | alignleft aligncenter alignright alignjustify | bullist numlist | table | removeformat",
+                      "fontfamily fontsize | bold italic underline | alignleft aligncenter alignright alignjustify | bullist numlist | table | removeformat",
+                    font_family_formats:
+                      "Lucida Bright='Lucida Bright', Georgia, serif; Andale Mono=andale mono,times; Arial=arial,helvetica,sans-serif; Arial Black=arial black,avant garde; Book Antiqua=book antiqua,palatino; Comic Sans MS=comic sans ms,sans-serif; Courier New=courier new,courier; Georgia=georgia,palatino; Helvetica=helvetica; Impact=impact,chicago; Symbol=symbol; Tahoma=tahoma,arial,helvetica,sans-serif; Terminal=terminal,monaco; Times New Roman=times new roman,times; Trebuchet MS=trebuchet ms,geneva; Verdana=verdana,geneva; Webdings=webdings; Wingdings=webdings,zapf dingbats",
                     content_style: `
                       body { 
-                        font-family: 'Times New Roman', Times, serif; 
+                        font-family: 'Lucida Bright', Georgia, serif; 
                         font-size: 12pt; 
                         line-height: 1.6;
-                        padding: 48px; 
-                        color: #000;
+                        padding: 48px 64px; 
+                        color: #1e293b;
                         background: #fff;
                       }
                       table { width: 100%; border-collapse: collapse; }
                       td, th { border: 1px solid black; padding: 5px; }
-                      @media (max-width: 600px) { body { padding: 20px; } }
+                      @media (max-width: 600px) { body { padding: 24px; } }
                     `,
                   }}
                 />
               </div>
-            </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center h-full text-slate-400">
-              <p className="text-lg font-medium">
-                Select a document to preview
-              </p>
-            </div>
-          )}
+            ) : (
+              <div className="flex flex-col items-center justify-center h-full text-slate-400">
+                <p className="text-lg font-medium">
+                  Select a document to preview
+                </p>
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* SAVE MODAL */}
+        {/* ================= SAVE MODAL ================= */}
         {isSaveModalOpen && (
           <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="bg-white w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 rounded-none">
+            <div className="bg-white w-full max-w-md shadow-2xl rounded-none overflow-hidden animate-in fade-in zoom-in-95 duration-200">
               <div className="p-6">
                 <h2 className="text-xl font-bold text-slate-800 mb-2">
                   Save Document Bundle
@@ -398,50 +554,20 @@ function DocumentPreview() {
                     type="text"
                     value={bundleName}
                     onChange={(e) => setBundleName(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all font-medium text-slate-800 rounded-none"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-none focus:outline-none focus:ring-2 focus:ring-[#5e4dfa] focus:border-[#5e4dfa] transition-all font-medium text-slate-800"
                     placeholder="Enter a name prefix for these files..."
                   />
                 </div>
 
                 {saveStatus === "success" && (
                   <div className="mb-4 p-3 bg-green-50 border border-green-200 text-green-700 text-sm font-medium flex items-center gap-2 rounded-none">
-                    <svg
-                      className="w-5 h-5"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="2"
-                        d="M5 13l4 4L19 7"
-                      ></path>
-                    </svg>
-                    All documents saved separately!
+                    {Icons.checkCircle} All documents saved separately!
                   </div>
                 )}
                 {saveStatus === "error" && (
                   <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-sm font-medium flex flex-col gap-1 rounded-none">
-                    <div className="flex items-center gap-2 font-bold">
-                      <svg
-                        className="w-5 h-5"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth="2"
-                          d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                        ></path>
-                      </svg>
-                      Failed to save
-                    </div>
-                    <span className="text-red-600 font-normal">
-                      {errorMessage}
-                    </span>
+                    <span className="font-bold">Failed to save</span>
+                    <span className="font-normal">{errorMessage}</span>
                   </div>
                 )}
 
@@ -449,42 +575,16 @@ function DocumentPreview() {
                   <button
                     onClick={() => setIsSaveModalOpen(false)}
                     disabled={isSaving}
-                    className="px-5 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-100 transition-colors disabled:opacity-50 rounded-none"
+                    className="px-5 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-100 rounded-none transition-colors disabled:opacity-50"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={handleSaveBundle}
                     disabled={isSaving || !bundleName.trim()}
-                    className="px-5 py-2.5 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 transition-colors shadow-sm disabled:opacity-50 flex items-center gap-2 rounded-none"
+                    className="px-5 py-2.5 text-sm font-bold text-white bg-[#5e4dfa] hover:bg-[#4f3feb] rounded-none transition-colors shadow-sm disabled:opacity-50 flex items-center gap-2"
                   >
-                    {isSaving ? (
-                      <>
-                        <svg
-                          className="animate-spin h-4 w-4 text-white"
-                          xmlns="http://www.w3.org/2000/svg"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                        >
-                          <circle
-                            className="opacity-25"
-                            cx="12"
-                            cy="12"
-                            r="10"
-                            stroke="currentColor"
-                            strokeWidth="4"
-                          ></circle>
-                          <path
-                            className="opacity-75"
-                            fill="currentColor"
-                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                          ></path>
-                        </svg>
-                        Saving Separate Files...
-                      </>
-                    ) : (
-                      "Save to My Work"
-                    )}
+                    {isSaving ? "Saving..." : "Save to My Work"}
                   </button>
                 </div>
               </div>
