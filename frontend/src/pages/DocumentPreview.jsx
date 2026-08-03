@@ -30,6 +30,7 @@ function DocumentPreview() {
   // UI States
   const [pageSize, setPageSize] = useState("a4");
   const [isDownloadMenuOpen, setIsDownloadMenuOpen] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false); // Mobile Sidebar State
 
   // Save Modal States
   const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
@@ -206,7 +207,7 @@ function DocumentPreview() {
     ),
     checkCircle: (
       <svg
-        className="w-4 h-4 text-green-500"
+        className="w-4 h-4 text-green-500 shrink-0"
         fill="currentColor"
         viewBox="0 0 20 20"
       >
@@ -249,7 +250,7 @@ function DocumentPreview() {
     ),
     download: (
       <svg
-        className="w-4 h-4"
+        className="w-4 h-4 shrink-0"
         fill="none"
         stroke="currentColor"
         viewBox="0 0 24 24"
@@ -264,7 +265,7 @@ function DocumentPreview() {
     ),
     share: (
       <svg
-        className="w-4 h-4"
+        className="w-4 h-4 shrink-0"
         fill="none"
         stroke="currentColor"
         viewBox="0 0 24 24"
@@ -279,7 +280,7 @@ function DocumentPreview() {
     ),
     save: (
       <svg
-        className="w-4 h-4"
+        className="w-4 h-4 shrink-0"
         fill="none"
         stroke="currentColor"
         viewBox="0 0 24 24"
@@ -294,7 +295,7 @@ function DocumentPreview() {
     ),
     chevronDown: (
       <svg
-        className="w-4 h-4"
+        className="w-4 h-4 shrink-0"
         fill="none"
         stroke="currentColor"
         viewBox="0 0 24 24"
@@ -304,6 +305,36 @@ function DocumentPreview() {
           strokeLinejoin="round"
           strokeWidth="2"
           d="M19 9l-7 7-7-7"
+        ></path>
+      </svg>
+    ),
+    menu: (
+      <svg
+        className="w-6 h-6 shrink-0"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M4 6h16M4 12h16M4 18h16"
+        ></path>
+      </svg>
+    ),
+    close: (
+      <svg
+        className="w-6 h-6 shrink-0"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M6 18L18 6M6 6l12 12"
         ></path>
       </svg>
     ),
@@ -320,24 +351,64 @@ function DocumentPreview() {
           .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
           .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 0px; }
           .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+          
+          /* Hide scrollbar for top action bar to keep it clean */
+          .hide-scrollbar::-webkit-scrollbar { display: none; }
+          .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         `}
       </style>
 
-      <div className="h-screen w-screen flex bg-[#f4f5f7] font-futura text-slate-800 overflow-hidden">
+      <div className="h-screen w-screen flex bg-[#f4f5f7] font-futura text-slate-800 overflow-hidden relative">
+        {/* ================= MOBILE HEADER ================= */}
+        <div className="md:hidden absolute top-0 left-0 right-0 h-16 bg-white shadow-sm flex items-center justify-between px-4 border-b border-slate-200 z-30 rounded-none">
+          <button
+            className="text-slate-600 hover:text-slate-900 focus:outline-none rounded-none"
+            onClick={() => setIsSidebarOpen(true)}
+          >
+            {Icons.menu}
+          </button>
+          <img
+            src={logo}
+            alt="Draftonaut"
+            className="h-8 object-contain cursor-pointer"
+            onClick={() => navigate("/")}
+          />
+          <div className="w-6"></div> {/* Empty spacer for perfect centering */}
+        </div>
+
+        {/* ================= MOBILE SIDEBAR OVERLAY ================= */}
+        {isSidebarOpen && (
+          <div
+            className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-40 md:hidden rounded-none"
+            onClick={() => setIsSidebarOpen(false)}
+          />
+        )}
+
         {/* ================= LEFT SIDEBAR ================= */}
-        <div className="w-65 bg-white border-r border-slate-200 flex flex-col shrink-0 z-20">
-          {/* LOGO */}
-          <div className="px-6 py-6 border-b border-slate-200 flex justify-center">
+        <div
+          className={`
+          fixed md:relative inset-y-0 left-0 w-70 md:w-65 bg-white border-r border-slate-200 flex flex-col shrink-0 z-50 transform transition-transform duration-300 ease-in-out rounded-none
+          ${isSidebarOpen ? "translate-x-0" : "-translate-x-full"} md:translate-x-0
+        `}
+        >
+          {/* LOGO & MOBILE CLOSE */}
+          <div className="px-6 py-5 md:py-6 border-b border-slate-200 flex justify-between md:justify-center items-center rounded-none">
             <img
               src={logo}
               alt="Draftonaut"
-              className="h-16 object-contain cursor-pointer"
+              className="h-8 md:h-10 object-contain cursor-pointer"
               onClick={() => navigate("/")}
             />
+            <button
+              className="md:hidden text-slate-500 hover:text-slate-800 focus:outline-none rounded-none"
+              onClick={() => setIsSidebarOpen(false)}
+            >
+              {Icons.close}
+            </button>
           </div>
 
           {/* NAVIGATION WRAPPER */}
-          <div className="flex-1 overflow-y-auto px-3 py-4 flex flex-col gap-1 custom-scrollbar">
+          <div className="flex-1 overflow-y-auto px-3 py-4 flex flex-col gap-1 custom-scrollbar rounded-none">
             <h3 className="px-3 text-xs font-bold text-slate-400 mb-2 mt-2 tracking-wider">
               DOCUMENTS
             </h3>
@@ -348,7 +419,10 @@ function DocumentPreview() {
               return (
                 <button
                   key={doc.title}
-                  onClick={() => setSelectedDoc(doc)}
+                  onClick={() => {
+                    setSelectedDoc(doc);
+                    setIsSidebarOpen(false); // Close drawer on mobile after selection
+                  }}
                   className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-none text-sm transition-colors text-left font-medium
                     ${isActive ? "bg-[#5e4dfa] text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}
                   `}
@@ -362,7 +436,7 @@ function DocumentPreview() {
 
           {/* USER PROFILE STUB */}
           <div className="p-4 border-t border-slate-200 flex items-center gap-3 hover:bg-slate-50 cursor-pointer transition-colors rounded-none">
-            <div className="w-9 h-9 rounded-full bg-[#5e4dfa] text-white flex items-center justify-center font-bold text-sm shrink-0">
+            <div className="w-9 h-9 rounded-none bg-[#5e4dfa] text-white flex items-center justify-center font-bold text-sm shrink-0">
               {auth.currentUser?.email
                 ? auth.currentUser.email.substring(0, 2).toUpperCase()
                 : "OP"}
@@ -374,7 +448,7 @@ function DocumentPreview() {
               <span className="text-xs text-slate-500">Free Plan</span>
             </div>
             <svg
-              className="w-4 h-4 text-slate-400"
+              className="w-4 h-4 text-slate-400 shrink-0"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -390,39 +464,41 @@ function DocumentPreview() {
         </div>
 
         {/* ================= MAIN WORKSPACE ================= */}
-        <div className="flex-1 flex flex-col min-w-0 bg-[#f9fafc]">
+        <div className="flex-1 flex flex-col min-w-0 bg-[#f9fafc] pt-16 md:pt-0 h-full rounded-none">
           {/* TOP ACTION BAR */}
-          <div className="h-18 bg-white border-b border-slate-200 px-6 flex items-center justify-between shrink-0 z-10">
+          <div className="bg-white border-b border-slate-200 px-4 md:px-6 py-3 md:py-0 md:h-18 flex flex-col xl:flex-row items-start xl:items-center justify-between shrink-0 z-10 gap-4 xl:gap-0 rounded-none">
             {/* Left: Title & Status */}
-            <div className="flex flex-col">
-              <div className="flex items-center gap-2">
-                {Icons.checkCircle}
-                <h1 className="text-lg font-bold text-slate-800">
+            <div className="flex flex-col w-full xl:w-auto">
+              <div className="flex items-start md:items-center gap-2">
+                <div className="mt-1 md:mt-0">{Icons.checkCircle}</div>
+                <h1 className="text-base md:text-lg font-bold text-slate-800 leading-tight pr-2">
                   {selectedDoc?.title || "Untitled Document"}
                 </h1>
               </div>
-              <span className="text-xs text-slate-400 ml-6">
+              <span className="text-[11px] md:text-xs text-slate-400 ml-6">
                 All changes saved
               </span>
             </div>
 
-            {/* Right: Actions */}
-            <div className="flex items-center gap-3">
-              <button className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-none transition-colors">
-                {Icons.undo}
-              </button>
-              <button className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-none transition-colors">
-                {Icons.redo}
-              </button>
+            {/* Right: Actions (Wraps on mobile perfectly) */}
+            <div className="flex items-center flex-wrap gap-2 md:gap-3 w-full xl:w-auto">
+              <div className="flex items-center gap-1">
+                <button className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-none transition-colors">
+                  {Icons.undo}
+                </button>
+                <button className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-none transition-colors">
+                  {Icons.redo}
+                </button>
+              </div>
 
-              <div className="w-px h-6 bg-slate-200 mx-1"></div>
+              <div className="w-px h-6 bg-slate-200 mx-1 hidden sm:block"></div>
 
               {/* Page Size Dropdown */}
-              <div className="relative">
+              <div className="relative shrink-0 grow sm:grow-0">
                 <select
                   value={pageSize}
                   onChange={(e) => setPageSize(e.target.value)}
-                  className="appearance-none pl-4 pr-8 py-2 border border-slate-200 rounded-none text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:border-[#5e4dfa] cursor-pointer transition-colors"
+                  className="w-full sm:w-auto appearance-none pl-3 md:pl-4 pr-8 py-2 md:py-2.5 border border-slate-200 rounded-none text-[13px] md:text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:border-[#5e4dfa] cursor-pointer transition-colors"
                 >
                   <option value="a4">A4 Size</option>
                   <option value="legal">Legal Size</option>
@@ -433,16 +509,19 @@ function DocumentPreview() {
               </div>
 
               {/* DOWNLOAD DROPDOWN BUTTON */}
-              <div className="relative" ref={downloadMenuRef}>
+              <div
+                className="relative shrink-0 grow sm:grow-0"
+                ref={downloadMenuRef}
+              >
                 <button
                   onClick={() => setIsDownloadMenuOpen(!isDownloadMenuOpen)}
-                  className="flex items-center gap-2 px-4 py-2 border border-[#5e4dfa] text-[#5e4dfa] rounded-none text-sm font-bold bg-[#f5f4ff] hover:bg-[#ebe8ff] transition-colors"
+                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-3 md:px-4 py-2 md:py-2.5 border border-[#5e4dfa] text-[#5e4dfa] rounded-none text-[13px] md:text-sm font-bold bg-[#f5f4ff] hover:bg-[#ebe8ff] transition-colors"
                 >
                   {Icons.download} Download {Icons.chevronDown}
                 </button>
 
                 {isDownloadMenuOpen && (
-                  <div className="absolute top-full right-0 mt-2 w-48 bg-white border border-slate-200 shadow-xl rounded-none py-2 flex flex-col z-50">
+                  <div className="absolute top-full right-0 left-0 sm:left-auto mt-2 w-full sm:w-48 bg-white border border-slate-200 shadow-xl rounded-none py-2 flex flex-col z-50">
                     <button
                       onClick={handleDownloadPDF}
                       className="text-left px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-[#5e4dfa] transition-colors rounded-none"
@@ -461,7 +540,7 @@ function DocumentPreview() {
 
               <button
                 onClick={openSaveModal}
-                className="flex items-center gap-2 px-5 py-2 bg-[#5e4dfa] hover:bg-[#4f3feb] text-white rounded-none text-sm font-bold shadow-sm transition-all active:scale-95"
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 md:px-5 py-2 md:py-2.5 bg-[#5e4dfa] hover:bg-[#4f3feb] text-white rounded-none text-[13px] md:text-sm font-bold shadow-sm transition-all active:scale-95 shrink-0"
               >
                 {Icons.save} Save Document
               </button>
@@ -469,7 +548,7 @@ function DocumentPreview() {
           </div>
 
           {/* EDITOR AREA */}
-          <div className="flex-1 overflow-y-auto p-4 md:p-8 flex justify-center custom-scrollbar relative bg-[#f3f4f6]">
+          <div className="flex-1 overflow-y-auto p-4 md:p-8 flex justify-center relative bg-[#f3f4f6] custom-scrollbar rounded-none">
             {selectedDoc ? (
               <div
                 className="bg-white shadow-lg ring-1 ring-slate-900/5 transition-all duration-300 w-full mb-10 rounded-none"
@@ -518,13 +597,17 @@ function DocumentPreview() {
                       }
                       table { width: 100%; border-collapse: collapse; }
                       td, th { border: 1px solid black; padding: 5px; }
-                      @media (max-width: 600px) { body { padding: 24px; } }
+                      
+                      /* Responsive padding for mobile */
+                      @media (max-width: 600px) { 
+                        body { padding: 24px 16px; } 
+                      }
                     `,
                   }}
                 />
               </div>
             ) : (
-              <div className="flex flex-col items-center justify-center h-full text-slate-400">
+              <div className="flex flex-col items-center justify-center h-full text-slate-400 rounded-none">
                 <p className="text-lg font-medium">
                   Select a document to preview
                 </p>
@@ -535,13 +618,13 @@ function DocumentPreview() {
 
         {/* ================= SAVE MODAL ================= */}
         {isSaveModalOpen && (
-          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 rounded-none">
             <div className="bg-white w-full max-w-md shadow-2xl rounded-none overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-              <div className="p-6">
-                <h2 className="text-xl font-bold text-slate-800 mb-2">
+              <div className="p-5 md:p-6">
+                <h2 className="text-lg md:text-xl font-bold text-slate-800 mb-2">
                   Save Document Bundle
                 </h2>
-                <p className="text-sm text-slate-500 mb-6">
+                <p className="text-xs md:text-sm text-slate-500 mb-6">
                   This will save each document in this bundle as a separate file
                   in "My Work".
                 </p>
@@ -554,7 +637,7 @@ function DocumentPreview() {
                     type="text"
                     value={bundleName}
                     onChange={(e) => setBundleName(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-none focus:outline-none focus:ring-2 focus:ring-[#5e4dfa] focus:border-[#5e4dfa] transition-all font-medium text-slate-800"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-none focus:outline-none focus:ring-2 focus:ring-[#5e4dfa] focus:border-[#5e4dfa] transition-all font-medium text-slate-800 text-sm md:text-base"
                     placeholder="Enter a name prefix for these files..."
                   />
                 </div>
@@ -571,18 +654,18 @@ function DocumentPreview() {
                   </div>
                 )}
 
-                <div className="flex justify-end gap-3">
+                <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 mt-8">
                   <button
                     onClick={() => setIsSaveModalOpen(false)}
                     disabled={isSaving}
-                    className="px-5 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-100 rounded-none transition-colors disabled:opacity-50"
+                    className="w-full sm:w-auto px-5 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-100 rounded-none transition-colors disabled:opacity-50"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={handleSaveBundle}
                     disabled={isSaving || !bundleName.trim()}
-                    className="px-5 py-2.5 text-sm font-bold text-white bg-[#5e4dfa] hover:bg-[#4f3feb] rounded-none transition-colors shadow-sm disabled:opacity-50 flex items-center gap-2"
+                    className="w-full sm:w-auto px-5 py-2.5 text-sm font-bold text-white bg-[#5e4dfa] hover:bg-[#4f3feb] rounded-none transition-colors shadow-sm disabled:opacity-50 flex justify-center items-center gap-2"
                   >
                     {isSaving ? "Saving..." : "Save to My Work"}
                   </button>
