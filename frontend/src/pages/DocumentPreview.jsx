@@ -370,7 +370,7 @@ function DocumentPreview() {
           <img
             src={logo}
             alt="Draftonaut"
-            className="h-8 object-contain cursor-pointer"
+            className="h-16 object-contain cursor-pointer"
             onClick={() => navigate("/")}
           />
           <div className="w-6"></div> {/* Empty spacer for perfect centering */}
@@ -396,7 +396,7 @@ function DocumentPreview() {
             <img
               src={logo}
               alt="Draftonaut"
-              className="h-8 md:h-10 object-contain cursor-pointer"
+              className="h-10 md:h-16 object-contain cursor-pointer"
               onClick={() => navigate("/")}
             />
             <button
@@ -436,14 +436,14 @@ function DocumentPreview() {
 
           {/* USER PROFILE STUB */}
           <div className="p-4 border-t border-slate-200 flex items-center gap-3 hover:bg-slate-50 cursor-pointer transition-colors rounded-none">
-            <div className="w-9 h-9 rounded-none bg-[#5e4dfa] text-white flex items-center justify-center font-bold text-sm shrink-0">
+            <div className="w-9 h-9 rounded-full bg-[#5e4dfa] text-white flex items-center justify-center font-bold text-sm shrink-0">
               {auth.currentUser?.email
                 ? auth.currentUser.email.substring(0, 2).toUpperCase()
                 : "OP"}
             </div>
             <div className="flex flex-col flex-1 min-w-0">
               <span className="text-sm font-bold text-slate-800 truncate">
-                {auth.currentUser?.email || "Om Patil"}
+                {auth.currentUser?.email || "User"}
               </span>
               <span className="text-xs text-slate-500">Free Plan</span>
             </div>
