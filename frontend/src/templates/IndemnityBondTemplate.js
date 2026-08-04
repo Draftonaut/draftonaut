@@ -19,9 +19,10 @@ export const indemnityBondTemplate = (data) => {
   const formatSellerDetails = (sellers, address) => {
     if (!sellers || sellers.length === 0) return "";
 
+    // Added white-space: nowrap to force names to stay on 1 line
     const details = sellers.map(
       (s) =>
-        `<strong>${s.title} ${s.name}</strong>, aged ${s.age || "___"} years, having (PAN NO. <strong>${s.pan || "__________"}</strong>)`,
+        `<strong style="white-space: nowrap; font-family: inherit; font-size: inherit;">${s.title} ${s.name}</strong>, aged ${s.age || "___"} years, having (PAN NO. <strong>${s.pan || "__________"}</strong>)`,
     );
 
     let formattedSellers = "";
@@ -55,6 +56,33 @@ export const indemnityBondTemplate = (data) => {
   const purchaserNames = data.purchaserNames || "______________________";
   const sellerNames = data.sellerNames || "______________________";
 
+  // --- FIXED: Reduced <br> tags to fix the huge gap while keeping signatures perfectly stacked ---
+  const renderStackedSignatures = (namesString) => {
+    if (!namesString || namesString === "______________________") {
+      return `
+        <br><br><br>
+        <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">___________________________</span><br>
+        <strong style="white-space: nowrap; font-family: inherit; font-size: inherit;">______________________</strong>
+      `;
+    }
+
+    // Splits multiple names using commas, 'and', or '&'
+    const names = namesString
+      .split(/,| and | & |&/i)
+      .map((n) => n.trim())
+      .filter((n) => n);
+
+    // Stacks them with their own signature line
+    return names
+      .map(
+        (n) => `
+        <br><br><br>
+        <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">___________________________</span><br>
+        <strong style="white-space: nowrap; font-family: inherit; font-size: inherit;">${n}</strong>`,
+      )
+      .join("");
+  };
+
   // 4. Fallback for Property Address
   const fullPropertyAddress =
     data.propertyAddress ||
@@ -62,13 +90,13 @@ export const indemnityBondTemplate = (data) => {
 
   // 5. The Template Literal (Exact Formatting & Alignment)
   return `
-    <div style="font-family: 'Times New Roman', Times, serif; font-size: 11pt; line-height: 1.8; max-width: 850px; margin: 0 auto; text-align: justify; color: #000; padding: 40px;">
+    <div style="font-family: 'Cambria', serif; font-size: 11pt; line-height: 1.8; max-width: 850px; margin: 0 auto; text-align: justify; color: #000; padding: 40px;">
         
         <h2 style="text-align: center; text-decoration: underline; font-weight: bold; font-size: 14pt; margin-bottom: 30px;">
             INDEMNITY BOND
         </h2>
 
-        <p style="margin-bottom: 20px; ">
+        <p style="margin-bottom: 20px;">
             THIS INDENTURE OF INDEMNITY BOND is executed, <strong>${data.placeOfExecution || "Navi Mumbai"}</strong> on this ___day of __________, 20___.
         </p>
 
@@ -81,11 +109,11 @@ export const indemnityBondTemplate = (data) => {
         </p>
 
         <p style="margin-bottom: 20px;">
-            <strong>AND WHEREAS</strong> ${s_PronounSubj} ${s_VerbBe} desirous of transferring the said premises, in favour of the intending ${p_Transferee}, <strong>${purchaserNames}</strong>, (hereinafter for the sake of brevity referred to as The said ${p_Noun})
+            <strong>AND WHEREAS</strong> ${s_PronounSubj} ${s_VerbBe} desirous of transferring the said premises, in favour of the intending ${p_Transferee}, <strong style="white-space: nowrap;">${purchaserNames}</strong>, (hereinafter for the sake of brevity referred to as The said ${p_Noun})
         </p>
 
         <p style="margin-bottom: 20px;">
-            <strong>AND WHEREAS</strong> ${s_PronounSubj} have not mortgaged/ sold/ the above said premises to anybody except <strong>${purchaserNames}</strong>
+            <strong>AND WHEREAS</strong> ${s_PronounSubj} have not mortgaged/ sold/ the above said premises to anybody except <strong style="white-space: nowrap;">${purchaserNames}</strong>
         </p>
 
         <p style="margin-bottom: 30px;">
@@ -112,13 +140,16 @@ export const indemnityBondTemplate = (data) => {
             In <strong>WITNESS WHEREOF</strong> ${s_PronounSubj} have set and subscribed ${s_PronounPoss} hands to this bond of indemnity on this _____ day of _______________, 20___.
         </p>
 
-        <div style="display: flex; justify-content: flex-end; margin-top: 60px;">
-            <div style="text-align: center; min-width: 300px;">
-                <p style="margin-bottom: 60px;"><strong>${s_Deponent}</strong></p>
-                <p>___________________________</p>
-                <p style="margin-top: 5px;"><strong>${sellerNames}</strong></p>
-            </div>
-        </div>
+        <!-- FIXED: DOCX-safe invisible table, strictly pinned to the right, fully stacked signatures inside -->
+        <table width="100%" cellpadding="0" cellspacing="0" style="margin-top: 60px; border: none; border-collapse: collapse;">
+          <tr>
+            <td width="50%" style="border: none;"></td>
+            <td width="50%" align="center" valign="top" style="border: none; text-align: center; font-family: inherit; font-size: inherit;">
+              <strong style="font-family: inherit; font-size: inherit;">${s_Deponent}</strong>
+              ${renderStackedSignatures(sellerNames)}
+            </td>
+          </tr>
+        </table>
 
     </div>
   `;

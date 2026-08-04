@@ -35,7 +35,7 @@ export const nocTemplate = (data) => {
     if (sellers.length === 0) return "<strong>(SELLER NAME)</strong>";
     let parts = sellers.map((s, i) => {
       const prefix = s.title ? `${s.title} ` : "";
-      const base = `${prefix}<strong>${s.name}</strong>`;
+      const base = `${prefix}<strong style="white-space: nowrap; font-family: inherit; font-size: inherit;">${s.name}</strong>`;
       return sellers.length === 1 ? base : `${i + 1})${base}`;
     });
     if (parts.length === 1) return parts[0];
@@ -56,7 +56,7 @@ export const nocTemplate = (data) => {
     if (sellers.length === 0) return "<strong>(SELLER NAME)</strong>, ";
     let parts = sellers.map((s, i) => {
       const prefix = s.title ? `${s.title} ` : "";
-      return `<strong>${sellers.length > 1 ? `${i + 1})` : ""}${prefix}${s.name}</strong>`;
+      return `<strong style="white-space: nowrap; font-family: inherit; font-size: inherit;">${sellers.length > 1 ? `${i + 1})` : ""}${prefix}${s.name}</strong>`;
     });
     return parts.join(",<br>") + ", <br>";
   };
@@ -65,7 +65,7 @@ export const nocTemplate = (data) => {
     if (purchasers.length === 0) return "<strong>(PURCHASER NAME)</strong>";
     let parts = purchasers.map((p, i) => {
       const prefix = p.title ? `${p.title} ` : "";
-      const base = `${prefix}<strong>${p.name}</strong>`;
+      const base = `${prefix}<strong style="white-space: nowrap; font-family: inherit; font-size: inherit;">${p.name}</strong>`;
       return purchasers.length === 1 ? base : `${i + 1})${base}`;
     });
     if (parts.length === 1) return parts[0];
@@ -74,22 +74,24 @@ export const nocTemplate = (data) => {
     return `${parts.join(", ")} & ${last}`;
   };
 
+  // --- FIXED: DOCX safe stacked signatures using <br> instead of flex divs ---
   const renderSellerSignatures = () => {
     if (sellers.length === 0) return "";
     return sellers
-      .map(
-        (s, i) => `
-      <div style="display: flex; flex-direction: column; margin-bottom: 8px;">
-        <span style="font-weight: bold; text-transform: uppercase;">${isMultiSeller ? `${i + 1}) ` : ""}${s.title ? s.title + " " : ""}${s.name}</span>
-      </div>
-    `,
-      )
+      .map((s, i) => {
+        const numbering = isMultiSeller ? `${i + 1}) ` : "";
+        const title = s.title ? `${s.title} ` : "";
+        return `
+          <br><br><br>
+          <strong style="white-space: nowrap; font-family: inherit; font-size: inherit; text-transform: uppercase;">${numbering}${title}${s.name}</strong>
+        `;
+      })
       .join("");
   };
 
   // Main HTML Template Generation
   return `
-    <div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.6; color: black;">
+    <div style="font-family: 'Cambria', serif; font-size: 11pt; line-height: 1.6; color: black;">
       
       <!-- ========================================================= -->
       <!-- DOCUMENT 1: SOCIETY NOC -->
@@ -118,12 +120,13 @@ export const nocTemplate = (data) => {
           This certificate is issued at the request of the above-mentioned ${sMember} for whatever lawful purpose it may serve.
         </p>
 
+        <!-- FIXED: Right column uses width: 1% and nowrap so long society names never wrap -->
         <table style="width: 100%; border: none; margin-top: 40px; border-collapse: collapse;">
           <tr>
-            <td style="width: 50%; border: none;"></td>
-            <td style="width: 50%; border: none; text-align: right;">
+            <td style="border: none;"></td>
+            <td style="border: none; text-align: right; white-space: nowrap; width: 1%; font-family: inherit; font-size: inherit;">
               <p style="margin-bottom: 60px;">Thanking you,</p>
-              <p style="font-weight: bold; text-transform: uppercase;">${data.societyName || "(SOCIETY NAME CHS LTD)"}</p>
+              <p style="font-weight: bold; text-transform: uppercase; white-space: nowrap;">${data.societyName || "(SOCIETY NAME CHS LTD)"}</p>
             </td>
           </tr>
         </table>
@@ -141,7 +144,7 @@ export const nocTemplate = (data) => {
         <table style="width: 100%; border: none; margin-bottom: 20px; border-collapse: collapse;">
           <tr>
             <td style="width: 50%; border: none;"></td>
-            <td style="width: 50%; vertical-align: top; border: none; padding: 0; text-align: left;">
+            <td style="width: 50%; vertical-align: top; border: none; padding: 0; text-align: left; font-family: inherit; font-size: inherit;">
               <div style="margin: 0; line-height: 1.5; word-wrap: break-word;">
                 ${formatSellersForRightBlock()}
                 <span style="white-space: normal;">${data.sellerAddress || data.commonAddress || data.propertyAddress || "(Property/Seller Address)"}</span>
@@ -187,13 +190,13 @@ export const nocTemplate = (data) => {
 
         <table style="width: 100%; border: none; margin-top: 40px; border-collapse: collapse;">
           <tr>
-            <td style="width: 50%; vertical-align: bottom; border: none;">
+            <td style="width: 50%; vertical-align: bottom; border: none; font-family: inherit; font-size: inherit;">
               <p style="margin: 0;">Thanking you,</p>
             </td>
-            <td style="width: 50%; vertical-align: bottom; border: none; text-align: right;">
-              <p style="margin-bottom: 40px;">Yours Faithfully,</p>
+            <td style="width: 50%; vertical-align: bottom; border: none; text-align: right; font-family: inherit; font-size: inherit;">
+              <p style="margin-bottom: 20px;">Yours faithfully,</p>
               ${renderSellerSignatures()}
-              <div style="font-weight: bold; margin-top: 8px;">(The ${capitalize(sOwner)})</div>
+              <div style="font-weight: bold; margin-top: 12px;">(The ${capitalize(sOwner)})</div>
             </td>
           </tr>
         </table>
@@ -211,7 +214,7 @@ export const nocTemplate = (data) => {
         <table style="width: 100%; border: none; margin-bottom: 20px; border-collapse: collapse;">
           <tr>
             <td style="width: 50%; border: none;"></td>
-            <td style="width: 50%; vertical-align: top; border: none; padding: 0; text-align: left;">
+            <td style="width: 50%; vertical-align: top; border: none; padding: 0; text-align: left; font-family: inherit; font-size: inherit;">
               <div style="margin: 0; line-height: 1.5; word-wrap: break-word;">
                 ${formatSellersForRightBlock()}
                 <span style="white-space: normal;">${data.sellerAddress || data.commonAddress || data.propertyAddress || "(Property/Seller Address)"}</span>
@@ -264,13 +267,13 @@ export const nocTemplate = (data) => {
 
         <table style="width: 100%; border: none; margin-top: 40px; border-collapse: collapse;">
           <tr>
-            <td style="width: 50%; vertical-align: bottom; border: none;">
+            <td style="width: 50%; vertical-align: bottom; border: none; font-family: inherit; font-size: inherit;">
               <p style="margin: 0;">Thanking you,</p>
             </td>
-            <td style="width: 50%; vertical-align: bottom; border: none; text-align: right;">
-              <p style="margin-bottom: 40px;">Yours faithfully,</p>
+            <td style="width: 50%; vertical-align: bottom; border: none; text-align: right; font-family: inherit; font-size: inherit;">
+              <p style="margin-bottom: 20px;">Yours faithfully,</p>
               ${renderSellerSignatures()}
-              <div style="font-weight: bold; margin-top: 8px;">(Members of the Society)</div>
+              <div style="font-weight: bold; margin-top: 12px;">(Members of the Society)</div>
             </td>
           </tr>
         </table>

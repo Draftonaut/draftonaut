@@ -30,7 +30,8 @@ export const affidavitLoanTemplate = (data) => {
 
     let parts = purchasers.map((p, i) => {
       const prefix = p.title ? `${p.title} ` : "";
-      const base = `${prefix}<strong>${p.name}</strong>, aged about <strong>${p.age}</strong> years, having (PAN NO. <strong>${p.pan}</strong>)`;
+      // Added nowrap to strictly force names to stay on 1 line inline
+      const base = `${prefix}<strong style="white-space: nowrap;">${p.name}</strong>, aged about <strong>${p.age}</strong> years, having (PAN NO. <strong>${p.pan}</strong>)`;
       return purchasers.length === 1 ? base : `${i + 1}) ${base}`;
     });
 
@@ -48,17 +49,19 @@ export const affidavitLoanTemplate = (data) => {
     return `${namesString}, ${adultText}, residing at <strong>${data.purchaserAddress || data.commonAddress || "(PURCHASER ADDRESS)"}</strong>`;
   };
 
+  // --- FIXED: DOCX safe stacked signatures using <br> instead of flex divs ---
   const renderSignatures = () => {
     if (purchasers.length === 0) return "";
     return purchasers
-      .map(
-        (p, i) => `
-      <div style="display: flex; flex-direction: column; margin-bottom: 8px;">
-        <span style="text-align: right;">_________________________</span>
-        <span style="font-weight: bold; text-align: right; text-transform: uppercase;">${isMultiPurchaser ? `${i + 1}) ` : ""}${p.title ? p.title + " " : ""}${p.name}</span>
-      </div>
-    `,
-      )
+      .map((p, i) => {
+        const numbering = isMultiPurchaser ? `${i + 1}) ` : "";
+        const title = p.title ? `${p.title} ` : "";
+        return `
+          <br><br><br>
+          <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">_________________________</span><br>
+          <strong style="white-space: nowrap; font-family: inherit; font-size: inherit; text-transform: uppercase;">${numbering}${title}${p.name}</strong>
+        `;
+      })
       .join("");
   };
 
@@ -70,7 +73,7 @@ export const affidavitLoanTemplate = (data) => {
 
   // Main HTML Template Generation
   return `
-    <div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.6; color: black; padding-top: 10px;">
+    <div style="font-family: 'Cambria', serif; font-size: 11pt; line-height: 1.6; color: black; padding-top: 10px;">
       
       <h1 style="text-align: center; font-weight: bold; font-size: 14pt; text-decoration: underline; margin-bottom: 40px; text-transform: uppercase;">
         AFFIDAVIT CUM UNDERTAKING
@@ -104,17 +107,18 @@ export const affidavitLoanTemplate = (data) => {
         </li>
       </ol>
 
+      <!-- FIXED: 50/50 invisible layout table, strictly pinned, inheriting font styles -->
       <table style="width: 100%; border: none; margin-top: 48px; border-collapse: collapse;">
         <tr>
-          <td style="width: 50%; border: none; vertical-align: bottom;">
+          <td style="width: 50%; border: none; vertical-align: top; text-align: left; font-family: inherit; font-size: inherit;">
             <p style="margin: 0;">Solemnly affirmed at <strong>${executionPlace}</strong> </p>
             <p style="margin: 0;">On this <strong>${executionDate}</strong> </p>
             <br><br><br>
             <p style="margin: 0;">Identified by me </p>
           </td>
-          <td style="width: 50%; border: none; vertical-align: bottom; text-align: right;">
-            ${renderSignatures()}
-            <div style="font-weight: bold; text-align: right; margin-top: 8px;">${deponentText} </div>
+          <td style="width: 50%; border: none; vertical-align: top; text-align: center; font-family: inherit; font-size: inherit;">
+            ${renderSignatures()}<br><br>
+            <strong>${deponentText}</strong>
           </td>
         </tr>
       </table>

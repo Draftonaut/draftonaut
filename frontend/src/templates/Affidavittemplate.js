@@ -90,36 +90,45 @@ export const affidavitTemplate = (data) => {
       ? `On this ${execDay} day of ${execMonth}, ${execYear}.`
       : "";
 
+  // --- FIXED: Helper to stack signatures one below the other if 2 or more ---
+  const renderStackedSignatures = (namesString) => {
+    if (!namesString) {
+      return `
+        <br><br><br>
+        <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">___________________________</span><br>
+        <strong style="white-space: nowrap; font-family: inherit; font-size: inherit;">______________________</strong>
+      `;
+    }
+
+    // Splits multiple names using commas, 'and', or '&'
+    const names = namesString
+      .split(/,| and | & |&/i)
+      .map((n) => n.trim())
+      .filter((n) => n);
+
+    // Stacks them with their own signature line (uses <br> for DOCX safety)
+    return names
+      .map(
+        (n) => `
+        <br><br><br>
+        <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">___________________________</span><br>
+        <strong style="white-space: nowrap; font-family: inherit; font-size: inherit;">${n}</strong>`,
+      )
+      .join("");
+  };
+
   return `
-    <div
-      style="
-        font-family: 'Times New Roman', Times, serif;
-        font-size: 11pt;
-        line-height: 1.8;
-        text-align: justify;
-        color: #000;
-      "
-    >
-      <div style="height: 70px;"></div>
-
-      <div
-        style="
-          text-align: center;
-          font-weight: bold;
-          text-transform: uppercase;
-          margin-bottom: 50px;
-        "
-      >
+    <div style="font-family: 'Cambria', serif; font-size: 11pt; line-height: 1.8; text-align: justify; color: #000; padding: 40px; max-width: 850px; margin: 0 auto;">
+      
+      <h2 style="text-align: center; font-weight: bold; text-transform: uppercase; margin-bottom: 50px; font-size: 14pt; text-decoration: underline;">
         AFFIDAVIT CUM UNDERTAKING FOR TRANSFER
-      </div>
+      </h2>
 
-      <div style="margin-bottom: 45px;">
+      <p style="margin-bottom: 45px;">
         <strong>${purchaserNames}</strong>, ${introText}, do hereby as follows.
-      </div>
+      </p>
 
-      <div style="height: 120px;"></div>
-
-      <div style="margin-bottom: 40px;">
+      <p style="margin-bottom: 40px; margin-top: 60px;">
         <strong>${propertyAddress}</strong>,
         (hereinafter called the said "<strong>Apartment</strong>"),
         is agreed to be leased or granted lease by
@@ -131,44 +140,24 @@ export const affidavitTemplate = (data) => {
         to <strong>${sellerNames}</strong>,
         original lessee for the purpose of residential.
         ${validUptoString}
-      </div>
+      </p>
 
-      <div style="height: 60px;"></div>
-
-      <div
-        style="
-          padding-left: 35px;
-          text-indent: -35px;
-          margin-bottom: 20px;
-        "
-      >
+      <p style="padding-left: 35px; text-indent: -35px; margin-bottom: 20px; margin-top: 40px;">
         1. That the Original Lessee has agreed to assign / sale the
         above described property in ${myOur} favour and accordingly
         ${iWeHave} agreed to accept the assignment or sale subject
         to the condition that the Corporation grants permission for
         such alienation or transfer.
-      </div>
+      </p>
 
-      <div
-        style="
-          padding-left: 35px;
-          text-indent: -35px;
-          margin-bottom: 20px;
-        "
-      >
+      <p style="padding-left: 35px; text-indent: -35px; margin-bottom: 20px;">
         2. ${iAmWeAre} aware about the terms and conditions of the
         lease granted in favour of the original lessee by the
         Corporation and ${iWe.toLowerCase()} hereby unconditionally
         agree to abide by these terms and conditions.
-      </div>
+      </p>
 
-      <div
-        style="
-          padding-left: 35px;
-          text-indent: -35px;
-          margin-bottom: 20px;
-        "
-      >
+      <p style="padding-left: 35px; text-indent: -35px; margin-bottom: 20px;">
         3. ${iAmWeAre} also aware that ${iWe.toLowerCase()} ${purchaserCount === 1 ? "am" : "are"}
         not entitled to transfer, sell, assign, mortgage,
         under-let or otherwise transfer wholly or partly the
@@ -177,27 +166,15 @@ export const affidavitTemplate = (data) => {
         any person to use wholly or partly the demise premises
         without obtaining the permission in writing from the
         Corporation.
-      </div>
+      </p>
 
-      <div
-        style="
-          padding-left: 35px;
-          text-indent: -35px;
-          margin-bottom: 20px;
-        "
-      >
+      <p style="padding-left: 35px; text-indent: -35px; margin-bottom: 20px;">
         4. ${iWe} also undertake the liability to remove at
         ${myOur} cost unauthorized construction if found to
         have been made by the transferor.
-      </div>
+      </p>
 
-      <div
-        style="
-          padding-left: 35px;
-          text-indent: -35px;
-          margin-bottom: 20px;
-        "
-      >
+      <p style="padding-left: 35px; text-indent: -35px; margin-bottom: 20px;">
         5. ${iWe} hereby declare that the transfer application
         has been duly signed by the original lessee. If there
         is any discrepancy appearing in the signature on the
@@ -210,73 +187,45 @@ export const affidavitTemplate = (data) => {
         Corporation due to this transfer in ${myOur} favour,
         ${purchaserCount === 1 ? "I shall" : "we shall"}
         indemnify or keep indemnified the Corporation.
-      </div>
+      </p>
 
-      <div
-        style="
-          padding-left: 35px;
-          text-indent: -35px;
-          margin-bottom: 20px;
-        "
-      >
+      <p style="padding-left: 35px; text-indent: -35px; margin-bottom: 20px;">
         6. ${iWe} also hereby undertake that whatever
         outstanding dues are payable by the original lessee,
         ${iWe} will pay the same without hesitation and
         also further undertake to pay the service charges,
         water charges or fees of the association as per the
         existing rules.
-      </div>
+      </p>
 
-      <div
-        style="
-          padding-left: 35px;
-          text-indent: -35px;
-          margin-bottom: 35px;
-        "
-      >
+      <p style="padding-left: 35px; text-indent: -35px; margin-bottom: 40px;">
         7. Failure on ${myOur} part or breach of any terms and
         conditions, the Corporation is entitled to evict
         ${meUs} from the said property or to initiate any action
         as per the conditions of lease.
-      </div>
+      </p>
 
-      <div style="margin-top: 50px;">
+      <div style="margin-top: 40px;">
         Solemnly affirmed at ${data?.placeOfExecution || "Navi Mumbai"}
         <br />
         ${dateLine}
       </div>
 
-      <div
-        style="
-          display: flex;
-          justify-content: space-between;
-          align-items: flex-end;
-          margin-top: 90px;
-        "
-      >
-        <div>
-          Identified by me.
-        </div>
+      <!-- FIXED: DOCX-safe invisible table, strictly pinned left/right, fully stacked signatures inside -->
+      <table width="100%" cellpadding="0" cellspacing="0" style="margin-top: 40px; border: none; border-collapse: collapse;">
+        <tr>
+          <td width="50%" align="left" valign="top" style="border: none; text-align: left; font-family: inherit; font-size: inherit;">
+            <br><br><br>
+            Identified by me.<br><br><br>
+            ___________________________
+          </td>
+          <td width="50%" align="center" valign="top" style="border: none; text-align: center; font-family: inherit; font-size: inherit;">
+            ${renderStackedSignatures(purchaserNames)}<br><br>
+            <strong>(${deponentDesignation})</strong>
+          </td>
+        </tr>
+      </table>
 
-        <div
-          style="
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            text-align: center;
-          "
-        >
-          <div style="margin-bottom: 70px;"></div>
-
-          <div style="font-weight: bold;">
-            ${purchaserNames}
-          </div>
-
-          <div style="margin-top: 8px;">
-            (${deponentDesignation})
-          </div>
-        </div>
-      </div>
     </div>
   `;
 };

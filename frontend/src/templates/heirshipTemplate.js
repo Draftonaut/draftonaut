@@ -29,13 +29,20 @@ export const heirshipTemplate = (data) => {
     return "all adults, Indian Inhabitants";
   };
 
-  // 3. Helper Functions for Formatting with BOLD tags
+  // 3. Helper Functions for Formatting with BOLD tags & PAN Logic
   const formatApplicantsWithPan = () => {
     if (!applicants || totalApplicants === 0) return "";
 
     let parts = applicants.map((p, i) => {
       const prefix = p.title ? `${p.title} ` : "";
-      const base = `${prefix}<strong>${p.fullName}</strong>, aged about <strong>${p.age}</strong> years, having (Pan No. <strong>${p.panCard}</strong>)`;
+
+      // SMART PAN LOGIC: Removes text entirely if PAN is empty
+      const panText =
+        p.panCard && p.panCard.trim() !== ""
+          ? `, having (Pan No. <strong>${p.panCard.toUpperCase()}</strong>)`
+          : "";
+
+      const base = `${prefix}<strong>${p.fullName}</strong>, aged about <strong>${p.age}</strong> years${panText}`;
       return totalApplicants === 1 ? base : `${i + 1}) ${base}`;
     });
 
@@ -71,14 +78,13 @@ export const heirshipTemplate = (data) => {
       .join("");
   };
 
-  // FIXED SIGNATURE RENDERER: Uses standard block divs so line never sits next to the name
+  // FIXED SIGNATURE RENDERER: Removed the messy ________ lines for a clean look
   const renderSignatures = () => {
     if (!applicants) return "";
     return applicants
       .map(
         (a, i) => `
       <div style="text-align: right; margin-bottom: 20px; clear: both;">
-        <div style="margin-bottom: 4px; font-family: monospace, sans-serif;">____________________________________</div>
         <div style="font-weight: bold; text-transform: uppercase;">
           ${isPluralApp ? `${i + 1}) ` : ""}${a.title ? a.title + " " : ""}${a.fullName}
         </div>
@@ -87,6 +93,15 @@ export const heirshipTemplate = (data) => {
       )
       .join("");
   };
+
+  // Authority Title Formatting
+  const authTitle = authority?.title ? `${authority.title} ` : "";
+  const authNameFull = `${authTitle}${authority?.fullName || "[Rep Name]"}`;
+
+  // SMART CIDCO LOGIC
+  const cidcoAppText = property?.hasCidcoApp
+    ? `, vide Application No. <strong>${property.cidcoAppNumber || "_____________"}</strong> dated <strong>${property.cidcoAppDate || "_______________"}</strong>`
+    : "";
 
   // 4. Conditional Authority Page Logic
   const authorityPageHTML = authority?.isGranted
@@ -101,7 +116,7 @@ export const heirshipTemplate = (data) => {
       </div>
 
       <p style="text-align: justify; margin-bottom: 16px;">
-        ${capitalize(app.subject)}, ${formatApplicantsWithPan()}, have applied for CIDCO Transfer by Legal Heirship of the said <strong>${property?.fullAddress || "[Property Address]"}</strong>, vide Application No. <strong>${property?.cidcoAppNumber || "_____________"}</strong> dated <strong>${property?.cidcoAppDate || "_______________"}</strong>.
+        ${capitalize(app.subject)}, ${formatApplicantsWithPan()}, have applied for CIDCO Transfer by Legal Heirship of the said <strong>${property?.fullAddress || "[Property Address]"}</strong>${cidcoAppText}.
       </p>
 
       <p style="text-align: justify; margin-bottom: 16px;">
@@ -109,15 +124,14 @@ export const heirshipTemplate = (data) => {
       </p>
 
       <p style="text-align: justify; margin-bottom: 40px;">
-        Therefore, ${capitalize(app.subject)} hereby authorize <strong>${authority.fullName || "[Rep Name]"}</strong>, residing at <strong>${authority.address || "[Rep Address]"}</strong>, Mobile No. <strong>${authority.mobileNumber || "[Mobile]"}</strong>, to represent ${app.object} before CIDCO for the said matter, to submit applications/documents, to provide necessary information/clarifications, and to receive the Transfer by Legal Heirship Order along with all other relevant papers on ${app.possessive} behalf.
+        Therefore, ${capitalize(app.subject)} hereby authorize <strong>${authNameFull}</strong>, residing at <strong>${authority.address || "[Rep Address]"}</strong>, Mobile No. <strong>${authority.mobileNumber || "[Mobile]"}</strong>, to represent ${app.object} before CIDCO for the said matter, to submit applications/documents, to provide necessary information/clarifications, and to receive the Transfer by Legal Heirship Order along with all other relevant papers on ${app.possessive} behalf.
       </p>
 
       <table style="width: 100%; border: none; margin-top: 80px;">
         <tr>
           <td style="width: 45%; border: none; vertical-align: bottom; text-align: center;">
-             <div style="margin-bottom: 8px;">____________________________________</div>
              <div style="font-weight: bold;">Specimen Signature of Authorized Person</div>
-             <div style="font-weight: bold;">(<strong>${authority.fullName || "[Rep Name]"}</strong>)</div>
+             <div style="font-weight: bold;">(<strong>${authNameFull}</strong>)</div>
           </td>
           <td style="width: 55%; border: none; vertical-align: bottom; text-align: right;">
              ${renderSignatures()}

@@ -177,6 +177,7 @@ function NewHeirship() {
 
   const [property, setProperty] = useState({
     fullAddress: "",
+    hasCidcoApp: false, // New Boolean for CIDCO Toggle
     cidcoAppNumber: "",
     cidcoAppDate: "",
   });
@@ -190,6 +191,7 @@ function NewHeirship() {
 
   const [authority, setAuthority] = useState({
     isGranted: false,
+    title: "", // New Title Field
     fullName: "",
     address: "",
     mobileNumber: "",
@@ -215,6 +217,7 @@ function NewHeirship() {
 
   const handleObjectChange = (e, state, setState) =>
     setState({ ...state, [e.target.name]: e.target.value });
+
   const handleArrayChange = (index, e, state, setState) => {
     const updatedArray = state.map((item, i) =>
       i === index ? { ...item, [e.target.name]: e.target.value } : item,
@@ -625,27 +628,66 @@ function NewHeirship() {
                 <h3 className="text-sm font-bold text-slate-800 mb-4">
                   CIDCO Application Reference
                 </h3>
-                <div className="grid md:grid-cols-2 gap-4">
-                  <InputField
-                    label="CIDCO Application No."
-                    name="cidcoAppNumber"
-                    value={property.cidcoAppNumber}
-                    onChange={(e) =>
-                      handleObjectChange(e, property, setProperty)
-                    }
-                    placeholder="e.g., APP-12345"
-                  />
-                  <InputField
-                    label="CIDCO App Date"
-                    type="date"
-                    name="cidcoAppDate"
-                    value={property.cidcoAppDate}
-                    onChange={(e) =>
-                      handleObjectChange(e, property, setProperty)
-                    }
-                    dateDisplayFormat="legal"
-                  />
+
+                <div className="flex gap-6 mb-6">
+                  <label className="flex items-center gap-2 cursor-pointer group">
+                    <input
+                      type="radio"
+                      name="cidcoToggle"
+                      checked={property.hasCidcoApp === true}
+                      onChange={() =>
+                        setProperty({ ...property, hasCidcoApp: true })
+                      }
+                      className="w-4 h-4 accent-[#0269ff] cursor-pointer"
+                    />
+                    <span className="text-sm text-slate-700 font-semibold group-hover:text-[#0269ff] transition-colors">
+                      Yes, I have an application
+                    </span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer group">
+                    <input
+                      type="radio"
+                      name="cidcoToggle"
+                      checked={property.hasCidcoApp === false}
+                      onChange={() =>
+                        setProperty({
+                          ...property,
+                          hasCidcoApp: false,
+                          cidcoAppNumber: "",
+                          cidcoAppDate: "",
+                        })
+                      }
+                      className="w-4 h-4 accent-[#0269ff] cursor-pointer"
+                    />
+                    <span className="text-sm text-slate-700 font-semibold group-hover:text-[#0269ff] transition-colors">
+                      No application yet
+                    </span>
+                  </label>
                 </div>
+
+                {property.hasCidcoApp && (
+                  <div className="grid md:grid-cols-2 gap-4 animate-fade-in">
+                    <InputField
+                      label="CIDCO Application No."
+                      name="cidcoAppNumber"
+                      value={property.cidcoAppNumber}
+                      onChange={(e) =>
+                        handleObjectChange(e, property, setProperty)
+                      }
+                      placeholder="e.g., APP-12345"
+                    />
+                    <InputField
+                      label="CIDCO App Date"
+                      type="date"
+                      name="cidcoAppDate"
+                      value={property.cidcoAppDate}
+                      onChange={(e) =>
+                        handleObjectChange(e, property, setProperty)
+                      }
+                      dateDisplayFormat="legal"
+                    />
+                  </div>
+                )}
               </div>
             </div>
           </section>
@@ -670,10 +712,11 @@ function NewHeirship() {
               />
               <InputField
                 label="Exhibit No."
+                type="number"
                 name="exhibitNumber"
                 value={court.exhibitNumber}
                 onChange={(e) => handleObjectChange(e, court, setCourt)}
-                placeholder="e.g., Exh. A"
+                placeholder="e.g., 12"
               />
             </div>
           </section>
@@ -748,6 +791,7 @@ function NewHeirship() {
                       setAuthority({
                         ...authority,
                         isGranted: false,
+                        title: "",
                         fullName: "",
                         address: "",
                         mobileNumber: "",
@@ -763,16 +807,29 @@ function NewHeirship() {
 
               {authority.isGranted && (
                 <div className="grid md:grid-cols-2 gap-4 md:gap-5 pt-4 border-t border-slate-200 animate-fade-in">
-                  <InputField
-                    label="Full Name of Representative"
-                    name="fullName"
-                    value={authority.fullName}
-                    onChange={(e) =>
-                      handleObjectChange(e, authority, setAuthority)
-                    }
-                    placeholder="e.g., Michael Smith"
-                    className="md:col-span-2"
-                  />
+                  <div className="flex gap-3 md:col-span-2">
+                    <SelectField
+                      label="Title"
+                      name="title"
+                      value={authority.title}
+                      onChange={(e) =>
+                        handleObjectChange(e, authority, setAuthority)
+                      }
+                      options={["Shri", "Smt.", "Mr.", "Mrs.", "Ms."]}
+                      className="w-[30%]"
+                    />
+                    <InputField
+                      label="Full Name of Representative"
+                      name="fullName"
+                      value={authority.fullName}
+                      onChange={(e) =>
+                        handleObjectChange(e, authority, setAuthority)
+                      }
+                      placeholder="e.g., Michael Smith"
+                      className="w-[70%]"
+                    />
+                  </div>
+
                   <InputField
                     label="Residential Address"
                     name="address"

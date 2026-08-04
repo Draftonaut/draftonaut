@@ -18,7 +18,8 @@ export const consentLetterTemplate = (data) => {
 
     let parts = data.purchasers.map((p, i) => {
       const prefix = p.title ? `${p.title} ` : "";
-      const base = `${prefix}<strong>${p.name}</strong>, aged about <strong>${p.age}</strong> years, having (Pan No. <strong>${p.pan}</strong>)`;
+      // Added nowrap to prevent name breaking inline
+      const base = `${prefix}<strong style="white-space: nowrap;">${p.name}</strong>, aged about <strong>${p.age}</strong> years, having (Pan No. <strong>${p.pan}</strong>)`;
       return data.purchasers.length === 1 ? base : `${i + 1}) ${base}`;
     });
 
@@ -39,54 +40,56 @@ export const consentLetterTemplate = (data) => {
     return `${namesString}, ${adultText}, residing at <strong>${data.purchaserAddress || data.commonAddress || "(PURCHASER ADDRESS)"}</strong>`;
   };
 
+  // --- FIXED: DOCX safe stacked signatures using <br> instead of flex divs ---
   const renderSellerSignatures = () => {
-    if (!data.sellers) return "";
+    if (!data.sellers || data.sellers.length === 0) return "";
     return data.sellers
-      .map(
-        (s, i) => `
-      <div style="display: flex; flex-direction: column; margin-bottom: 8px;">
-        <span style="text-align: left;">_________________________</span>
-        <span style="font-weight: bold; text-align: left; text-transform: uppercase;">${isMultiSeller ? `${i + 1}) ` : ""}${s.title ? s.title + " " : ""}${s.name}</span>
-      </div>
-    `,
-      )
-      .join("");
+      .map((s, i) => {
+        const numbering = isMultiSeller ? `${i + 1}) ` : "";
+        const title = s.title ? `${s.title} ` : "";
+        return `
+          <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">_________________________</span><br>
+          <strong style="white-space: nowrap; font-family: inherit; font-size: inherit; text-transform: uppercase;">${numbering}${title}${s.name}</strong>
+        `;
+      })
+      .join("<br><br><br>");
   };
 
+  // --- FIXED: DOCX safe stacked signatures using <br> instead of flex divs ---
   const renderPurchaserSignatures = () => {
-    if (!data.purchasers) return "";
+    if (!data.purchasers || data.purchasers.length === 0) return "";
     return data.purchasers
-      .map(
-        (p, i) => `
-      <div style="display: flex; flex-direction: column; margin-bottom: 8px;">
-        <span style="text-align: right;">_________________________</span>
-        <span style="font-weight: bold; text-align: right; text-transform: uppercase;">${isMultiPurchaser ? `${i + 1}) ` : ""}${p.title ? p.title + " " : ""}${p.name}</span>
-      </div>
-    `,
-      )
-      .join("");
+      .map((p, i) => {
+        const numbering = isMultiPurchaser ? `${i + 1}) ` : "";
+        const title = p.title ? `${p.title} ` : "";
+        return `
+          <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">_________________________</span><br>
+          <strong style="white-space: nowrap; font-family: inherit; font-size: inherit; text-transform: uppercase;">${numbering}${title}${p.name}</strong>
+        `;
+      })
+      .join("<br><br><br>");
   };
 
   // Main HTML Template Generation
   return `
-    <div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.6; color: black; padding-top: 10px;">
+    <div style="font-family: 'Cambria', serif; font-size: 11pt; line-height: 1.6; color: black; padding-top: 10px;">
       
-      <!-- Top Right Address Block (Perfectly aligned with straight left edge) -->
+      <!-- Top Right Address Block (Perfectly aligned with straight left edge, cursor-safe) -->
       <table style="width: 100%; border: none; margin-bottom: 20px; border-collapse: collapse;">
         <tr>
-          <td style="width: 45%; border: none;"></td>
-          <td style="width: 55%; border: none; text-align: left; vertical-align: top;">
-            <p style="margin: 0; font-weight: bold;">${purchaserName}</p>
-            <p style="margin: 0; white-space: pre-wrap;">${data.purchaserAddress || data.commonAddress || "(PURCHASER ADDRESS)"}</p>
+          <td style="width: 50%; border: none;"></td>
+          <td style="width: 50%; border: none; text-align: left; vertical-align: top; font-family: inherit; font-size: inherit;">
+            <strong>${purchaserName}</strong><br>
+            <div style="white-space: pre-wrap; margin: 0; padding: 0;">${data.purchaserAddress || data.commonAddress || "(PURCHASER ADDRESS)"}</div>
           </td>
         </tr>
       </table>
 
       <div style="margin-bottom: 20px;">
-        <p style="margin: 0;">To,</p>
-        <p style="margin: 0;">The Assistant Estate Officer,</p>
-        <p style="margin: 0;">CIDCO Ltd., Koparkhairane,</p>
-        <p style="margin: 0;">Navi Mumbai.</p>
+        To,<br>
+        The Assistant Estate Officer,<br>
+        CIDCO Ltd., Koparkhairane,<br>
+        Navi Mumbai.
       </div>
 
       <!-- Subject Line -->
@@ -118,16 +121,16 @@ export const consentLetterTemplate = (data) => {
 
       <p style="margin-bottom: 60px;">Thanking you.</p>
 
-      <!-- Signatures Table -->
+      <!-- Signatures Table (DOCX-safe alignment) -->
       <table style="width: 100%; border: none; margin-top: 40px; border-collapse: collapse;">
         <tr>
-          <td style="width: 50%; vertical-align: bottom; border: none; padding: 0; text-align: left;">
-            ${renderSellerSignatures()}
-            <div style="font-weight: bold; margin-top: 8px;">Seller${isMultiSeller ? "s" : ""}</div>
+          <td style="width: 50%; vertical-align: bottom; border: none; padding: 0; text-align: left; font-family: inherit; font-size: inherit;">
+            ${renderSellerSignatures()}<br><br>
+            <strong>Seller${isMultiSeller ? "s" : ""}</strong>
           </td>
-          <td style="width: 50%; vertical-align: bottom; border: none; padding: 0; text-align: right;">
-            ${renderPurchaserSignatures()}
-            <div style="font-weight: bold; margin-top: 8px; text-align: right;">Purchaser${isMultiPurchaser ? "s" : ""}</div>
+          <td style="width: 50%; vertical-align: bottom; border: none; padding: 0; text-align: right; font-family: inherit; font-size: inherit;">
+            ${renderPurchaserSignatures()}<br><br>
+            <strong>Purchaser${isMultiPurchaser ? "s" : ""}</strong>
           </td>
         </tr>
       </table>

@@ -14,9 +14,10 @@ export const declarationTemplate = (data) => {
     if (!sellers || sellers.length === 0) return "";
 
     // Step A: Format Name, Age, and PAN with numbering
+    // Added white-space: nowrap to the strong tag so the name NEVER breaks into 2 lines
     const details = sellers.map((s, index) => {
       const prefix = sellers.length > 1 ? `${index + 1}) ` : "";
-      return `${prefix}<strong>${s.title} ${s.name}</strong>, aged ${s.age || "___"} years, having (PAN NO. <strong>${s.pan || "__________"}</strong>)`;
+      return `${prefix}<strong style="white-space: nowrap; font-family: inherit; font-size: inherit;">${s.title} ${s.name}</strong>, aged ${s.age || "___"} years, having (PAN NO. <strong>${s.pan || "__________"}</strong>)`;
     });
 
     // Step B: Join the sellers properly with "AND"
@@ -51,19 +52,22 @@ export const declarationTemplate = (data) => {
     return `${s_PronounSubj} ${formattedSellers}, ${inhabitantGrammar}, ${finalAddress}`;
   };
 
-  // 3. Helper Function for Numbered Signature Block
+  // 3. Helper Function for Numbered Signature Block (DOCX Safe: No Divs/Paragraphs)
   const formatSignatureNames = (sellers) => {
-    if (!sellers || sellers.length === 0) return "___________________________";
-    if (sellers.length === 1)
-      return `<strong>${sellers[0].title} ${sellers[0].name}</strong>`;
+    if (!sellers || sellers.length === 0)
+      return "<span>___________________________</span>";
 
-    // Create stacked numbered signatures for multiple sellers
+    // Added white-space: nowrap directly to the name elements to strictly force 1 line
+    if (sellers.length === 1)
+      return `<strong style="white-space: nowrap; font-family: inherit; font-size: inherit;">${sellers[0].title} ${sellers[0].name}</strong>`;
+
+    // Create stacked numbered signatures for multiple sellers using break tags
     return sellers
       .map(
         (s, i) =>
-          `<div style="margin-bottom: 5px;">${i + 1}) <strong>${s.title} ${s.name}</strong></div>`,
+          `<span style="white-space: nowrap; font-family: inherit; font-size: inherit;">${i + 1}) <strong>${s.title} ${s.name}</strong></span>`,
       )
-      .join("");
+      .join("<br><br>");
   };
 
   // 4. Extract pre-formatted names
@@ -76,7 +80,7 @@ export const declarationTemplate = (data) => {
 
   // 6. The Template Literal (Exact Formatting & Alignment)
   return `
-    <div style="font-family: 'Times New Roman', Times, serif; font-size: 11pt; line-height: 1.8; max-width: 850px; margin: 0 auto; text-align: justify; color: #000; padding: 40px;">
+    <div style="font-family: 'Cambria', serif; font-size: 11pt; line-height: 1.8; max-width: 850px; margin: 0 auto; text-align: justify; color: #000; padding: 40px;">
         
         <h2 style="text-align: center; text-decoration: underline; font-weight: bold; font-size: 14pt; margin-bottom: 30px;">
             AFFIDAVIT CUM DECLARATION
@@ -87,7 +91,7 @@ export const declarationTemplate = (data) => {
         </p>
 
         <p style="margin-bottom: 20px;">
-            ${s_PronounSubj} have sale the in <strong>${fullPropertyAddress}</strong> (hereinafter called the "said Flat"), to <strong>${purchaserNames}</strong>, vide an agreement for sale dated _____ day of _______________, 20___.
+            ${s_PronounSubj} have sale the in <strong>${fullPropertyAddress}</strong> (hereinafter called the "said Flat"), to <strong style="white-space: nowrap;">${purchaserNames}</strong>, vide an agreement for sale dated _____ day of _______________, 20___.
         </p>
 
         <p style="margin-bottom: 20px;">
@@ -111,17 +115,19 @@ export const declarationTemplate = (data) => {
             <p style="margin: 0;">On this _____ day of _______________, 20___.</p>
         </div>
 
-        <div style="display: flex; justify-content: space-between; margin-top: 20px;">
-            <div style="width: 45%;">
-                <p><strong>Identified by ${s_PronounObj}</strong></p>
-                <br><br>
-                <p>___________________________</p>
-            </div>
-            <div style="text-align: left; min-width: 250px;">
-                ${formatSignatureNames(data.sellers)}
-                <p style="margin-top: 15px; font-weight: bold;">${s_Deponent}</p>
-            </div>
-        </div>
+        <!-- FIXED: Right-aligned signature table -->
+        <table width="100%" cellpadding="0" cellspacing="0" style="margin-top: 20px; border: none; border-collapse: collapse;">
+          <tr>
+            <td width="50%" align="left" valign="top" style="border: none; text-align: left; font-family: inherit; font-size: inherit;">
+              <strong>Identified by ${s_PronounObj}</strong><br><br><br>
+              ___________________________
+            </td>
+            <td width="50%" align="right" valign="top" style="border: none; text-align: right; font-family: inherit; font-size: inherit;">
+              ${formatSignatureNames(data.sellers)}<br><br>
+              <strong>${s_Deponent}</strong>
+            </td>
+          </tr>
+        </table>
 
     </div>
   `;
