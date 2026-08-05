@@ -19,91 +19,79 @@ function AllDocuments() {
   const navigate = useNavigate();
   const [selectedDocs, setSelectedDocs] = useState([]);
   const [showError, setShowError] = useState(false);
-  const [searchQuery, setSearchQuery] = useState(""); // <-- Search State added
+  const [searchQuery, setSearchQuery] = useState("");
 
   const availableDocuments = [
     {
       id: "Agreement for Sale",
       title: "Agreement for Sale",
       type: "standalone",
-      publisher: "draftonaut",
       image: agreementForSaleImg,
     },
     {
       id: "MOU",
       title: "Memorandum of Understanding",
       type: "standalone",
-      publisher: "draftonaut",
       image: mouImg,
     },
     {
       id: "Gift Deed",
       title: "Gift Deed",
-      type: "standalone",
-      publisher: "draftonaut",
+      type: "giftDeed", // Separate section type
       image: giftDeedImg,
     },
     {
       id: "Heirship",
       title: "Heirship (CIDCO Transfer)",
       type: "standalone",
-      publisher: "draftonaut",
       image: heirshipImg,
     },
     {
       id: "Declaration",
       title: "Declaration Template",
       type: "groupable",
-      publisher: "draftonaut",
       image: declarationImg,
     },
     {
       id: "Indemnity Bond",
       title: "Indemnity Bond Template",
       type: "groupable",
-      publisher: "draftonaut",
       image: indemnityBondImg,
     },
     {
       id: "Common Form",
       title: "Common Legal Form",
       type: "groupable",
-      publisher: "draftonaut",
       image: commonFormImg,
     },
     {
       id: "Affidavit",
       title: "Affidavit Template",
       type: "groupable",
-      publisher: "draftonaut",
       image: affidavitImg,
     },
     {
       id: "Annexure A",
       title: "Annexure A",
       type: "groupable",
-      publisher: "draftonaut",
       image: commonFormImg,
     },
     {
       id: "Affidavit Cum Undertaking Loan",
       title: "Affidavit Cum Undertaking (Loan)",
       type: "groupable",
-      publisher: "draftonaut",
       image: affidavitImg,
     },
     {
       id: "Consent Letter CIDCO",
       title: "Consent Letter (CIDCO Transfer)",
       type: "groupable",
-      publisher: "draftonaut",
       image: declarationImg,
     },
     {
       id: "NOC",
       title: "No Objection Certificate (NOC)",
       type: "groupable",
-      publisher: "draftonaut",
       image: indemnityBondImg,
     },
   ];
@@ -124,7 +112,10 @@ function AllDocuments() {
 
     const selectedDocObj = availableDocuments.find((d) => d.id === docId);
 
-    if (selectedDocObj.type === "standalone") {
+    if (
+      selectedDocObj.type === "standalone" ||
+      selectedDocObj.type === "giftDeed"
+    ) {
       if (selectedDocs.includes(docId)) {
         setSelectedDocs([]);
       } else {
@@ -284,7 +275,7 @@ function AllDocuments() {
               more time growing your business. Leave the drafting to Draftonaut.
             </p>
 
-            {/* ---> SMART SEARCH BAR <--- */}
+            {/* SMART SEARCH BAR */}
             <div className="relative mb-8">
               <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
                 <svg
@@ -292,7 +283,6 @@ function AllDocuments() {
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
-                  xmlns="http://www.w3.org/2000/svg"
                 >
                   <path
                     strokeLinecap="round"
@@ -331,11 +321,11 @@ function AllDocuments() {
               )}
             </div>
 
-            {/* STANDALONE DOCUMENTS GRID */}
+            {/* STANDALONE AGREEMENTS GRID */}
             {filteredDocuments.filter((doc) => doc.type === "standalone")
               .length > 0 && (
               <div className="mb-8">
-                <h2 className="text-xs sm:text-sm font-bold text-slate-400 uppercase tracking-wider mb-4">
+                <h2 className="text-xs sm:text-sm font-bold text-[#7869F0] uppercase tracking-wider mb-4">
                   Standalone Agreements
                 </h2>
 
@@ -387,10 +377,11 @@ function AllDocuments() {
                           </div>
 
                           <p className="text-[10px] sm:text-xs text-slate-500 mb-0.5 truncate">
-                            Published by{" "}
-                            <span className="text-blue-600">
-                              {doc.publisher}
-                            </span>
+                            Standard{" "}
+                            <span className="text-blue-600 font-medium">
+                              CIDCO
+                            </span>{" "}
+                            Template
                           </p>
                           <h3 className="font-semibold text-xs sm:text-sm text-slate-900 leading-snug pr-2">
                             {doc.title}
@@ -407,10 +398,10 @@ function AllDocuments() {
               <>
                 <div className="w-full h-px bg-slate-200 mb-8"></div>
 
-                {/* DOCUMENTS GRID */}
+                {/* BUNDLE DOCUMENTS GRID */}
                 <div className="mb-6">
                   <div className="flex justify-between items-end mb-4">
-                    <h2 className="text-xs sm:text-sm font-bold text-slate-400 uppercase tracking-wider">
+                    <h2 className="text-xs sm:text-sm font-bold text-[#7869f0] uppercase tracking-wider">
                       Bundle Documents
                     </h2>
                     <label className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-blue-600 cursor-pointer hover:text-blue-700">
@@ -477,10 +468,11 @@ function AllDocuments() {
                             </div>
 
                             <p className="text-[10px] sm:text-xs text-slate-500 mb-0.5 truncate">
-                              Published by{" "}
-                              <span className="text-blue-600">
-                                {doc.publisher}
-                              </span>
+                              Standard{" "}
+                              <span className="text-blue-600 font-medium">
+                                CIDCO
+                              </span>{" "}
+                              Template
                             </p>
                             <h3 className="font-semibold text-xs sm:text-sm text-slate-900 leading-snug pr-2">
                               {doc.title}
@@ -491,6 +483,80 @@ function AllDocuments() {
                   </div>
                 </div>
               </>
+            )}
+
+            <div className="w-full h-px bg-slate-200 mb-8"></div>
+
+            {/* GIFT DEED SECTION */}
+            {filteredDocuments.filter((doc) => doc.type === "giftDeed").length >
+              0 && (
+              <div className="mb-8">
+                <h2 className="text-xs sm:text-sm font-bold text-[#7869f0] uppercase tracking-wider mb-4">
+                  Gift Deed Template
+                </h2>
+
+                <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                  {filteredDocuments
+                    .filter((doc) => doc.type === "giftDeed")
+                    .map((doc) => {
+                      const isSelected = selectedDocs.includes(doc.id);
+                      return (
+                        <div
+                          key={doc.id}
+                          onClick={() => handleChange(doc.id)}
+                          className={`cursor-pointer group flex flex-col transition-all ${
+                            isSelected
+                              ? "opacity-100"
+                              : "opacity-90 hover:opacity-100"
+                          }`}
+                        >
+                          <div
+                            className={`relative bg-white aspect-3/4 mb-2.5 rounded-lg border flex flex-col shadow-sm transition-all overflow-hidden ${
+                              isSelected
+                                ? "border-blue-600 ring-2 ring-blue-600 ring-offset-2"
+                                : "border-slate-200 group-hover:border-slate-300 group-hover:shadow-md"
+                            }`}
+                          >
+                            <img
+                              src={doc.image}
+                              alt={doc.title}
+                              className="w-full h-full object-cover object-top"
+                            />
+
+                            {isSelected && (
+                              <div className="absolute bottom-2 right-2 bg-blue-600 text-white rounded-full p-1 shadow-md">
+                                <svg
+                                  className="w-3.5 h-3.5"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth="3"
+                                    d="M5 13l4 4L19 7"
+                                  ></path>
+                                </svg>
+                              </div>
+                            )}
+                          </div>
+
+                          <p className="text-[10px] sm:text-xs text-slate-500 mb-0.5 truncate">
+                            Standard{" "}
+                            <span className="text-blue-600 font-medium">
+                              CIDCO
+                            </span>{" "}
+                            Template
+                          </p>
+                          <h3 className="font-semibold text-xs sm:text-sm text-slate-900 leading-snug pr-2">
+                            {doc.title}
+                          </h3>
+                        </div>
+                      );
+                    })}
+                </div>
+              </div>
             )}
 
             {/* No Results Message */}
