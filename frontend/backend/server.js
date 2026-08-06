@@ -6,7 +6,7 @@ const multer = require("multer");
 const fs = require("fs");
 const pdfParse = require("pdf-parse");
 const mammoth = require("mammoth");
-const WordExtractor = require("word-extractor"); // NEW: Added for legacy .doc files
+const WordExtractor = require("word-extractor");
 const Tesseract = require("tesseract.js");
 const OpenAI = require("openai");
 const mongoose = require("mongoose");
@@ -114,7 +114,6 @@ app.post("/upload", upload.single("document"), async (req, res) => {
         });
       }
     } else if (mimeType === "application/msword") {
-      // NEW: Handle legacy .doc safely
       const extractor = new WordExtractor();
       const extracted = await extractor.extract(filePath);
       extractedText = extracted.getBody().trim();
@@ -208,7 +207,6 @@ app.post("/api/extract", upload.single("document"), async (req, res) => {
         },
       ];
     } else if (mimeType === "application/msword") {
-      // NEW: Handle legacy .doc safely
       const extractor = new WordExtractor();
       const extracted = await extractor.extract(filePath);
       const text = extracted.getBody().trim();
@@ -585,6 +583,88 @@ ${pdfText}
     res.status(500).json({
       success: false,
       message: error.message,
+    });
+  }
+});
+
+// =========================
+// NEW: EXTRACT PAN CARD DETAILS
+// =========================
+app.post("/extract-pan", upload.single("image"), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res
+        .status(400)
+        .json({ success: false, message: "No image uploaded." });
+    }
+
+    const mimeType = req.file.mimetype;
+    const filePath = req.file.path;
+
+    // Validate that the uploaded file is an image
+    if (!mimeType.startsWith("image/")) {
+      fs.unlinkSync(filePath);
+      return res.status(400).json({
+        success: false,
+        message: "Unsupported file type. Please upload a valid image file.",
+      });
+    }
+
+    // Convert the image to base64 so OpenAI can read it
+    const base64Image = fs.readFileSync(filePath).toString("base64");
+
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      response_format: { type: "json_object" },
+      messages: [
+        {
+          role: "system",
+          content: `You are a highly precise OCR data extractor for Indian PAN cards. 
+          
+          CRITICAL INSTRUCTIONS:
+          Return a STRICT JSON object mapping EXACTLY to these keys:
+          {
+            "extractedName": "", // Full name of the PAN card holder.
+            "dateOfBirth": "",   // MUST be formatted strictly as DD/MM/YYYY.
+            "panNumber": "",     // The 10-character alphanumeric PAN number.
+            "gender": ""         // Guess based on the name/photo. Return ONLY "MALE" or "FEMALE".
+          }
+          If a specific value is not found, leave the string empty (""). Only return valid JSON.`,
+        },
+        {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: "Extract the details from this PAN card image.",
+            },
+            {
+              type: "image_url",
+              image_url: { url: `data:${mimeType};base64,${base64Image}` },
+            },
+          ],
+        },
+      ],
+      temperature: 0.1, // Keep it low for high precision
+    });
+
+    // Delete the temporary image file from the server
+    fs.unlinkSync(filePath);
+
+    // Parse OpenAI's response and send it back to the React frontend
+    const extractedData = JSON.parse(response.choices[0].message.content);
+    res.json(extractedData);
+  } catch (error) {
+    console.error("PAN Extraction API Error:", error);
+
+    // Clean up file if an error occurs
+    if (req.file && fs.existsSync(req.file.path)) {
+      fs.unlinkSync(req.file.path);
+    }
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to process PAN card image.",
     });
   }
 });

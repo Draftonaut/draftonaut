@@ -1,7 +1,65 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import logo from "../assets/logoblue.png";
 import bgImage from "../assets/formbg.webp";
+import camBg from "../assets/background.webp";
+
+// =========================================================================
+// REAL AI OCR INTEGRATION (LOCAL DEVELOPMENT)
+// =========================================================================
+const extractPanDataWithAI = async (file) => {
+  const formData = new FormData();
+  formData.append("image", file);
+
+  try {
+    const response = await fetch(
+      "https://draftonaut.onrender.com/extract-pan",
+      {
+        method: "POST",
+        body: formData,
+      },
+    );
+
+    if (!response.ok) {
+      throw new Error(`Server Error: ${response.status}`);
+    }
+
+    const apiData = await response.json();
+    console.log("Success! Data received from API:", apiData);
+
+    return {
+      fullName: apiData.extractedName || "",
+      dob: apiData.dateOfBirth || "",
+      panNumber: apiData.panNumber || "",
+      gender: apiData.gender || "",
+    };
+  } catch (error) {
+    console.error("AI Extraction Error:", error);
+    throw error;
+  }
+};
+
+const calculateAgeFromDOB = (dobString) => {
+  if (!dobString) return "";
+  const parts = dobString.split("/");
+  if (parts.length !== 3) return "";
+  const birthDate = new Date(parts[2], parts[1] - 1, parts[0]);
+  const today = new Date();
+  let age = today.getFullYear() - birthDate.getFullYear();
+  const m = today.getMonth() - birthDate.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+    age--;
+  }
+  return age.toString();
+};
+
+const guessTitleFromGender = (gender) => {
+  if (!gender) return "Mr.";
+  const g = gender.toUpperCase();
+  if (g === "MALE" || g === "M") return "Mr.";
+  if (g === "FEMALE" || g === "F") return "Mrs.";
+  return "Mr.";
+};
 
 // =========================================================================
 // UNIVERSAL DATE FORMATTER ENGINES
@@ -34,7 +92,7 @@ const formatPaymentDate = (dateString) => {
   if (!dateString) return "";
   const [year, month, day] = dateString.split("-");
   if (!year || !month || !day) return dateString;
-  return `${day}.${month}.${year}`; // e.g. 29.08.2026
+  return `${day}.${month}.${year}`;
 };
 
 // =========================================================================
@@ -42,7 +100,7 @@ const formatPaymentDate = (dateString) => {
 // =========================================================================
 const formatIndianComma = (value) => {
   if (!value) return "";
-  const num = value.toString().replace(/\D/g, ""); // Keep only digits
+  const num = value.toString().replace(/\D/g, "");
   if (!num) return "";
   return Number(num).toLocaleString("en-IN");
 };
@@ -135,11 +193,8 @@ const InputField = ({
   isPaymentDate = false,
 }) => {
   const [isFocused, setIsFocused] = useState(false);
-
-  // Dynamically switch type for dates to display the formatted string when blurred
   const actualType = type === "date" ? (isFocused ? "date" : "text") : type;
 
-  // Determine what to display inside the input
   let displayValue = value || "";
   if (type === "date" && !isFocused && value) {
     if (isPaymentDate) {
@@ -228,43 +283,35 @@ const SelectField = ({
 function MouInputForm() {
   const navigate = useNavigate();
 
-  // 1. Execution
+  // --- State for Forms ---
+  const [isUploading, setIsUploading] = useState({ type: null, index: null });
   const [execution, setExecution] = useState({ place: "", date: "" });
-
-  // 2. Sellers
   const [sellers, setSellers] = useState([
     { title: "", fullName: "", age: "", panCard: "" },
   ]);
   const [sellerAddress, setSellerAddress] = useState("");
-
-  // 3. Purchasers
   const [purchasers, setPurchasers] = useState([
     { title: "", fullName: "", age: "", panCard: "" },
   ]);
   const [purchaserAddress, setPurchaserAddress] = useState("");
-
-  // 4. Property
   const [property, setProperty] = useState({
     flatNo: "",
     societyName: "",
-    societySuffix: "CHS LTD", // Default dropdown selection
+    societySuffix: "CHS LTD",
     fullAddress: "",
   });
 
-  // 5. Financials (Single Inputs)
   const [financials, setFinancials] = useState({
     totalConsideration: "",
     totalConsiderationWords: "",
     regConsideration: "",
     regConsiderationWords: "",
-    // Token
     tokenAmount: "",
     tokenAmountWords: "",
     tokenMode: "Cheque",
     chequeNo: "",
     chequeDate: "",
     bankName: "",
-    // Full & Final Payment
     fullFinalAmount: "",
     fullFinalAmountWords: "",
     fullFinalMode: "Cheque",
@@ -272,7 +319,6 @@ function MouInputForm() {
     fullFinalBank: "",
     fullFinalDate: "",
     fullFinalTiming: "After Execution",
-    // Loan & TDS
     loanBalanceAmount: "",
     loanBalanceAmountWords: "",
     loanTimeframeDays: "",
@@ -280,17 +326,14 @@ function MouInputForm() {
     tdsAmountWords: "",
   });
 
-  // 5.1 Dynamic Arrays for Part & Cash Payments
   const [partPayments, setPartPayments] = useState([]);
   const [cashPayments, setCashPayments] = useState([]);
 
-  // UI Toggles for Add Buttons
   const [showToken, setShowToken] = useState(false);
   const [showFullFinal, setShowFullFinal] = useState(false);
   const [showLoan, setShowLoan] = useState(false);
   const [showBrokerage, setShowBrokerage] = useState(false);
 
-  // 6. Mortgage
   const [mortgage, setMortgage] = useState({
     isMortgaged: false,
     bankName: "",
@@ -298,22 +341,28 @@ function MouInputForm() {
     outstandingAmount: "",
     outstandingWords: "",
   });
-
-  // 7. Brokerage & Deadline
   const [brokerage, setBrokerage] = useState({
-    completionTimeframeDays: "", // Updated to accept Days instead of fixed Date
+    completionTimeframeDays: "",
     sellerBrokerName: "",
     sellerBrokerPercent: "",
     purchaserBrokerName: "",
     purchaserBrokerPercent: "",
   });
 
-  // --- Automatic Calculations & Logic ---
+  // --- PC WEBCAM STATE & REFS ---
+  const videoRef = useRef(null);
+  const canvasRef = useRef(null);
+  const [cameraState, setCameraState] = useState({
+    isOpen: false,
+    type: null,
+    index: null,
+    stream: null,
+  });
+
   const regConsiderationNum =
     Number(financials.regConsideration.replace(/,/g, "")) || 0;
   const showTDS = regConsiderationNum >= 5000000;
 
-  // Dropdown Options arrays
   const executionPlaces = [
     "Vashi, Navi Mumbai",
     "Nerul, Navi Mumbai",
@@ -336,7 +385,6 @@ function MouInputForm() {
     "Ulwe, Navi Mumbai",
     "Dronagiri, Navi Mumbai",
   ];
-
   const loanBankOptions = [
     "HDFC Bank",
     "ICICI Bank",
@@ -352,16 +400,128 @@ function MouInputForm() {
   const paymentModeOptions = ["Cheque", "RTGS", "NEFT", "UPI", "Cash"];
   const timingOptions = ["Before Execution", "After Execution"];
 
-  // --- Handlers ---
-  const handleObjectChange = (e, state, setState) => {
-    setState({ ...state, [e.target.name]: e.target.value });
+  // =========================================================================
+  // CAMERA HANDLERS (PC SUPPORT)
+  // =========================================================================
+
+  useEffect(() => {
+    return () => {
+      if (cameraState.stream) {
+        cameraState.stream.getTracks().forEach((track) => track.stop());
+      }
+    };
+  }, [cameraState.stream]);
+
+  useEffect(() => {
+    if (cameraState.isOpen && videoRef.current && cameraState.stream) {
+      videoRef.current.srcObject = cameraState.stream;
+    }
+  }, [cameraState.isOpen, cameraState.stream]);
+
+  const openCamera = async (index, type) => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment" },
+      });
+      setCameraState({ isOpen: true, type, index, stream });
+    } catch (err) {
+      console.error("Camera access error:", err);
+      alert(
+        "Could not access the camera. Please ensure you have granted permission in your browser.",
+      );
+    }
   };
 
+  const closeCamera = () => {
+    if (cameraState.stream) {
+      cameraState.stream.getTracks().forEach((track) => track.stop());
+    }
+    setCameraState({ isOpen: false, type: null, index: null, stream: null });
+  };
+
+  const capturePhoto = () => {
+    if (videoRef.current && canvasRef.current) {
+      const video = videoRef.current;
+      const canvas = canvasRef.current;
+
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) {
+            alert("Failed to capture image.");
+            return;
+          }
+          const file = new File([blob], "webcam-capture.jpg", {
+            type: "image/jpeg",
+          });
+
+          processExtractedPanData(file, cameraState.index, cameraState.type);
+          closeCamera();
+        },
+        "image/jpeg",
+        0.95,
+      );
+    }
+  };
+
+  const processExtractedPanData = async (file, index, type) => {
+    if (!file) return;
+
+    setIsUploading({ type, index });
+
+    try {
+      const extractedData = await extractPanDataWithAI(file);
+      const calculatedAge = calculateAgeFromDOB(extractedData.dob);
+      const guessedTitle = guessTitleFromGender(extractedData.gender);
+
+      if (type === "seller") {
+        const updatedSellers = [...sellers];
+        updatedSellers[index] = {
+          ...updatedSellers[index],
+          title: guessedTitle || updatedSellers[index].title,
+          fullName: extractedData.fullName || updatedSellers[index].fullName,
+          age: calculatedAge || updatedSellers[index].age,
+          panCard: extractedData.panNumber || updatedSellers[index].panCard,
+        };
+        setSellers(updatedSellers);
+      } else {
+        const updatedPurchasers = [...purchasers];
+        updatedPurchasers[index] = {
+          ...updatedPurchasers[index],
+          title: guessedTitle || updatedPurchasers[index].title,
+          fullName: extractedData.fullName || updatedPurchasers[index].fullName,
+          age: calculatedAge || updatedPurchasers[index].age,
+          panCard: extractedData.panNumber || updatedPurchasers[index].panCard,
+        };
+        setPurchasers(updatedPurchasers);
+      }
+    } catch (error) {
+      console.error("OCR Extraction failed:", error);
+      alert(
+        "Failed to extract details from the provided PAN card. Please check your API.",
+      );
+    } finally {
+      setIsUploading({ type: null, index: null });
+    }
+  };
+
+  const handlePanUpload = (event, index, type) => {
+    const file = event.target.files[0];
+    processExtractedPanData(file, index, type);
+    event.target.value = null;
+  };
+
+  const handleObjectChange = (e, state, setState) =>
+    setState({ ...state, [e.target.name]: e.target.value });
   const handleArrayChange = (index, e, state, setState) => {
-    const updatedArray = state.map((item, i) => {
-      if (i === index) return { ...item, [e.target.name]: e.target.value };
-      return item;
-    });
+    const updatedArray = state.map((item, i) =>
+      i === index ? { ...item, [e.target.name]: e.target.value } : item,
+    );
     setState(updatedArray);
   };
 
@@ -382,14 +542,13 @@ function MouInputForm() {
 
     let cleanValue = value;
     if (amountFields.includes(name)) {
-      cleanValue = value.replace(/,/g, ""); // Strip commas for calculation
-      if (cleanValue && isNaN(cleanValue)) return; // Prevent non-numeric typing
-      value = formatIndianComma(cleanValue); // Re-format with commas
+      cleanValue = value.replace(/,/g, "");
+      if (cleanValue && isNaN(cleanValue)) return;
+      value = formatIndianComma(cleanValue);
     }
 
     let updatedFinancials = { ...financials, [name]: value };
 
-    // TDS Calculation
     if (name === "regConsideration") {
       const tempReg = Number(cleanValue);
       if (tempReg >= 5000000) {
@@ -408,7 +567,6 @@ function MouInputForm() {
     setFinancials(updatedFinancials);
   };
 
-  // Dynamic Handlers for Part Payments & Cash Payments (Includes Timing & Words)
   const addPartPayment = () =>
     setPartPayments([
       ...partPayments,
@@ -424,18 +582,15 @@ function MouInputForm() {
     ]);
   const removePartPayment = (index) =>
     setPartPayments(partPayments.filter((_, i) => i !== index));
-
   const handlePartPaymentChange = (index, e) => {
     let { name, value } = e.target;
     const updated = [...partPayments];
-
     if (name === "amount") {
       const rawValue = value.replace(/,/g, "");
-      if (rawValue && isNaN(rawValue)) return; // Ignore non-numeric
+      if (rawValue && isNaN(rawValue)) return;
       value = formatIndianComma(rawValue);
       updated[index].amountWords = convertNumberToWords(rawValue);
     }
-
     updated[index][name] = value;
     setPartPayments(updated);
   };
@@ -447,18 +602,15 @@ function MouInputForm() {
     ]);
   const removeCashPayment = (index) =>
     setCashPayments(cashPayments.filter((_, i) => i !== index));
-
   const handleCashPaymentChange = (index, e) => {
     let { name, value } = e.target;
     const updated = [...cashPayments];
-
     if (name === "amount") {
       const rawValue = value.replace(/,/g, "");
-      if (rawValue && isNaN(rawValue)) return; // Ignore non-numeric
+      if (rawValue && isNaN(rawValue)) return;
       value = formatIndianComma(rawValue);
       updated[index].amountWords = convertNumberToWords(rawValue);
     }
-
     updated[index][name] = value;
     setCashPayments(updated);
   };
@@ -466,14 +618,12 @@ function MouInputForm() {
   const handleMortgageChange = (e) => {
     let { name, value } = e.target;
     const updatedMortgage = { ...mortgage };
-
     if (name === "outstandingAmount") {
       const rawValue = value.replace(/,/g, "");
       if (rawValue && isNaN(rawValue)) return;
       value = formatIndianComma(rawValue);
       updatedMortgage.outstandingWords = convertNumberToWords(rawValue);
     }
-
     updatedMortgage[name] = value;
     setMortgage(updatedMortgage);
   };
@@ -496,19 +646,17 @@ function MouInputForm() {
 
     const formattedPartPayments = partPayments.map((p) => ({
       ...p,
-      formattedDate: formatPaymentDate(p.date), // Ensures 29.08.2026 format
+      formattedDate: formatPaymentDate(p.date),
     }));
     const formattedCashPayments = cashPayments.map((c) => ({
       ...c,
       formattedDate: formatPaymentDate(c.date),
     }));
 
-    // Merge Society Name & Suffix for output
     const finalSocietyName = property.societySuffix
       ? `${property.societyName} ${property.societySuffix}`.trim()
       : property.societyName;
 
-    // Smart calculation of the Completion Deadline Date
     let computedDeadlineDateString = "";
     if (execution.date && brokerage.completionTimeframeDays) {
       const parsedDays = parseInt(brokerage.completionTimeframeDays, 10);
@@ -516,19 +664,14 @@ function MouInputForm() {
         const [y, m, d] = execution.date.split("-");
         const dateObj = new Date(y, parseInt(m) - 1, d);
         dateObj.setDate(dateObj.getDate() + parsedDays);
-        const outYear = dateObj.getFullYear();
-        const outMonthStr = (dateObj.getMonth() + 1)
-          .toString()
-          .padStart(2, "0");
-        const outDayStr = dateObj.getDate().toString().padStart(2, "0");
-        computedDeadlineDateString = `${outYear}-${outMonthStr}-${outDayStr}`;
+        computedDeadlineDateString = `${dateObj.getFullYear()}-${(dateObj.getMonth() + 1).toString().padStart(2, "0")}-${dateObj.getDate().toString().padStart(2, "0")}`;
       }
     }
 
     const finalData = {
       execution: {
         place: execution.place,
-        date: formatLegalDate(execution.date), // Keeps 23rd day of July 2026 format
+        date: formatLegalDate(execution.date),
       },
       sellers,
       sellerAddress,
@@ -536,7 +679,7 @@ function MouInputForm() {
       purchaserAddress,
       property: {
         ...property,
-        societyName: finalSocietyName, // Save merged name for MOU
+        societyName: finalSocietyName,
         totalConsideration: financials.totalConsideration,
       },
       financials: {
@@ -550,7 +693,7 @@ function MouInputForm() {
       brokerage: {
         ...brokerage,
         showBrokerage,
-        formattedDeadline: formatLegalDate(computedDeadlineDateString), // Emits "24th day of July 2026"
+        formattedDeadline: formatLegalDate(computedDeadlineDateString),
       },
       grammar: {
         sellerTitle,
@@ -616,7 +759,7 @@ function MouInputForm() {
               <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <span className="w-6 h-6 bg-[#0269ff] text-white flex items-center justify-center text-xs rounded-none">
                   1
-                </span>
+                </span>{" "}
                 Execution Details
               </h2>
             </div>
@@ -645,7 +788,7 @@ function MouInputForm() {
               <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <span className="w-6 h-6 bg-[#0269ff] text-white flex items-center justify-center text-xs rounded-none">
                   2
-                </span>
+                </span>{" "}
                 Transferor(s) / Seller(s)
               </h2>
             </div>
@@ -662,19 +805,129 @@ function MouInputForm() {
               {sellers.map((seller, index) => (
                 <div
                   key={`seller-${index}`}
-                  className="relative p-5 md:p-6 bg-white border border-slate-200 shadow-sm transition hover:border-blue-200 rounded-none"
+                  className="p-5 md:p-6 bg-white border border-slate-200 shadow-sm transition hover:border-blue-200 rounded-none"
                 >
-                  {sellers.length > 1 && (
-                    <button
-                      onClick={() => removeField(index, sellers, setSellers)}
-                      className="absolute top-4 right-4 text-[10px] bg-red-50 text-red-600 px-2 py-1 hover:bg-red-100 font-bold uppercase tracking-wider transition rounded-none"
-                    >
-                      Remove
-                    </button>
-                  )}
-                  <h3 className="text-xs font-bold text-[#0269ff] mb-4 uppercase tracking-wider">
-                    Seller #{index + 1}
-                  </h3>
+                  {/* Title & Action Buttons Row */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                    <h3 className="text-xs font-bold text-[#0269ff] uppercase tracking-wider">
+                      Seller #{index + 1}
+                    </h3>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex gap-1.5">
+                        {/* PC File Upload Button */}
+                        <div className="relative inline-block overflow-hidden">
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) =>
+                              handlePanUpload(e, index, "seller")
+                            }
+                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                            title="Upload PAN Card Image"
+                          />
+                          <button
+                            type="button"
+                            className="flex items-center gap-2 px-3 py-1.5 bg-blue-50 text-[#0269ff] text-[10px] font-bold uppercase tracking-wider border border-blue-100 hover:bg-blue-100 transition whitespace-nowrap"
+                            disabled={
+                              isUploading.type === "seller" &&
+                              isUploading.index === index
+                            }
+                          >
+                            {isUploading.type === "seller" &&
+                            isUploading.index === index ? (
+                              <>
+                                <svg
+                                  className="animate-spin h-3.5 w-3.5"
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <circle
+                                    className="opacity-25"
+                                    cx="12"
+                                    cy="12"
+                                    r="10"
+                                    stroke="currentColor"
+                                    strokeWidth="4"
+                                  ></circle>
+                                  <path
+                                    className="opacity-75"
+                                    fill="currentColor"
+                                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                  ></path>
+                                </svg>
+                                Extracting...
+                              </>
+                            ) : (
+                              <>
+                                <svg
+                                  className="w-3.5 h-3.5"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth="2"
+                                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
+                                  ></path>
+                                </svg>
+                                Upload
+                              </>
+                            )}
+                          </button>
+                        </div>
+
+                        {/* PC Custom Camera Modal Button */}
+                        <button
+                          type="button"
+                          onClick={() => openCamera(index, "seller")}
+                          className="flex items-center gap-2 px-3 py-1.5 bg-slate-100 text-slate-700 text-[10px] font-bold uppercase tracking-wider border border-slate-200 hover:bg-slate-200 transition whitespace-nowrap"
+                          disabled={
+                            isUploading.type === "seller" &&
+                            isUploading.index === index
+                          }
+                        >
+                          <svg
+                            className="w-3.5 h-3.5"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth="2"
+                              d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
+                            ></path>
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth="2"
+                              d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"
+                            ></path>
+                          </svg>
+                          Camera
+                        </button>
+                      </div>
+
+                      {/* Remove Button */}
+                      {sellers.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            removeField(index, sellers, setSellers)
+                          }
+                          className="text-[10px] bg-red-50 text-red-600 px-3 py-1.5 border border-red-100 hover:bg-red-100 font-bold uppercase tracking-wider transition rounded-none"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
                   <div className="grid md:grid-cols-2 gap-4 md:gap-5">
                     <div className="flex gap-3">
                       <SelectField
@@ -746,7 +999,7 @@ function MouInputForm() {
               <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <span className="w-6 h-6 bg-[#0269ff] text-white flex items-center justify-center text-xs rounded-none">
                   3
-                </span>
+                </span>{" "}
                 Transferee(s) / Purchaser(s)
               </h2>
             </div>
@@ -763,21 +1016,129 @@ function MouInputForm() {
               {purchasers.map((purchaser, index) => (
                 <div
                   key={`purchaser-${index}`}
-                  className="relative p-5 md:p-6 bg-white border border-slate-200 shadow-sm transition hover:border-blue-200 rounded-none"
+                  className="p-5 md:p-6 bg-white border border-slate-200 shadow-sm transition hover:border-blue-200 rounded-none"
                 >
-                  {purchasers.length > 1 && (
-                    <button
-                      onClick={() =>
-                        removeField(index, purchasers, setPurchasers)
-                      }
-                      className="absolute top-4 right-4 text-[10px] bg-red-50 text-red-600 px-2 py-1 hover:bg-red-100 font-bold uppercase tracking-wider transition rounded-none"
-                    >
-                      Remove
-                    </button>
-                  )}
-                  <h3 className="text-xs font-bold text-[#0269ff] mb-4 uppercase tracking-wider">
-                    Purchaser #{index + 1}
-                  </h3>
+                  {/* Title & Action Buttons Row */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                    <h3 className="text-xs font-bold text-[#0269ff] uppercase tracking-wider">
+                      Purchaser #{index + 1}
+                    </h3>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex gap-1.5">
+                        {/* PC File Upload Button */}
+                        <div className="relative inline-block overflow-hidden">
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) =>
+                              handlePanUpload(e, index, "purchaser")
+                            }
+                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                            title="Upload PAN Card Image"
+                          />
+                          <button
+                            type="button"
+                            className="flex items-center gap-2 px-3 py-1.5 bg-blue-50 text-[#0269ff] text-[10px] font-bold uppercase tracking-wider border border-blue-100 hover:bg-blue-100 transition whitespace-nowrap"
+                            disabled={
+                              isUploading.type === "purchaser" &&
+                              isUploading.index === index
+                            }
+                          >
+                            {isUploading.type === "purchaser" &&
+                            isUploading.index === index ? (
+                              <>
+                                <svg
+                                  className="animate-spin h-3.5 w-3.5"
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <circle
+                                    className="opacity-25"
+                                    cx="12"
+                                    cy="12"
+                                    r="10"
+                                    stroke="currentColor"
+                                    strokeWidth="4"
+                                  ></circle>
+                                  <path
+                                    className="opacity-75"
+                                    fill="currentColor"
+                                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                  ></path>
+                                </svg>
+                                Extracting...
+                              </>
+                            ) : (
+                              <>
+                                <svg
+                                  className="w-3.5 h-3.5"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth="2"
+                                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
+                                  ></path>
+                                </svg>
+                                Upload
+                              </>
+                            )}
+                          </button>
+                        </div>
+
+                        {/* PC Custom Camera Modal Button */}
+                        <button
+                          type="button"
+                          onClick={() => openCamera(index, "purchaser")}
+                          className="flex items-center gap-2 px-3 py-1.5 bg-slate-100 text-slate-700 text-[10px] font-bold uppercase tracking-wider border border-slate-200 hover:bg-slate-200 transition whitespace-nowrap"
+                          disabled={
+                            isUploading.type === "purchaser" &&
+                            isUploading.index === index
+                          }
+                        >
+                          <svg
+                            className="w-3.5 h-3.5"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth="2"
+                              d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
+                            ></path>
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth="2"
+                              d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"
+                            ></path>
+                          </svg>
+                          Camera
+                        </button>
+                      </div>
+
+                      {/* Remove Button */}
+                      {purchasers.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            removeField(index, purchasers, setPurchasers)
+                          }
+                          className="text-[10px] bg-red-50 text-red-600 px-3 py-1.5 border border-red-100 hover:bg-red-100 font-bold uppercase tracking-wider transition rounded-none"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
                   <div className="grid md:grid-cols-2 gap-4 md:gap-5">
                     <div className="flex gap-3">
                       <SelectField
@@ -849,7 +1210,7 @@ function MouInputForm() {
               <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <span className="w-6 h-6 bg-[#0269ff] text-white flex items-center justify-center text-xs rounded-none">
                   4
-                </span>
+                </span>{" "}
                 Property Details
               </h2>
             </div>
@@ -862,7 +1223,6 @@ function MouInputForm() {
                 placeholder="e.g. A-101"
               />
 
-              {/* Merged Society Name + Suffix Dropdown */}
               <div>
                 <label className="block mb-1.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                   Society / Building Name
@@ -912,7 +1272,7 @@ function MouInputForm() {
               <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <span className="w-6 h-6 bg-[#0269ff] text-white flex items-center justify-center text-xs rounded-none">
                   5
-                </span>
+                </span>{" "}
                 Financial Overview
               </h2>
             </div>
@@ -1124,7 +1484,6 @@ function MouInputForm() {
                       >
                         Remove
                       </button>
-
                       <div className="mb-4">
                         <SelectField
                           label="Payment Timing"
@@ -1135,7 +1494,6 @@ function MouInputForm() {
                           className="w-full md:w-1/2"
                         />
                       </div>
-
                       <div className="grid md:grid-cols-2 gap-4 mb-4">
                         <InputField
                           label="Amount (Rs.)"
@@ -1221,7 +1579,6 @@ function MouInputForm() {
                   <h3 className="text-xs font-bold text-[#0269ff] mb-4 uppercase tracking-wider">
                     Full & Final Payment
                   </h3>
-
                   <div className="mb-4">
                     <SelectField
                       label="Payment Timing"
@@ -1232,7 +1589,6 @@ function MouInputForm() {
                       className="w-full md:w-1/2"
                     />
                   </div>
-
                   <div className="grid md:grid-cols-2 gap-4 mb-4">
                     <InputField
                       label="Amount (Rs.)"
@@ -1304,7 +1660,6 @@ function MouInputForm() {
                       >
                         Remove
                       </button>
-
                       <SelectField
                         label="Payment Timing"
                         name="timing"
@@ -1402,7 +1757,7 @@ function MouInputForm() {
               <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <span className="w-6 h-6 bg-[#0269ff] text-white flex items-center justify-center text-xs rounded-none">
                   6
-                </span>
+                </span>{" "}
                 Mortgage Status
               </h2>
             </div>
@@ -1484,7 +1839,7 @@ function MouInputForm() {
               <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <span className="w-6 h-6 bg-[#0269ff] text-white flex items-center justify-center text-xs rounded-none">
                   7
-                </span>
+                </span>{" "}
                 Completion Deadline & Brokerage
               </h2>
               {!showBrokerage && (
@@ -1522,22 +1877,14 @@ function MouInputForm() {
                           const [y, m, d] = execution.date.split("-");
                           const dateObj = new Date(y, parseInt(m) - 1, d);
                           dateObj.setDate(dateObj.getDate() + parsedDays);
-                          const outYear = dateObj.getFullYear();
-                          const outMonthStr = (dateObj.getMonth() + 1)
-                            .toString()
-                            .padStart(2, "0");
-                          const outDayStr = dateObj
-                            .getDate()
-                            .toString()
-                            .padStart(2, "0");
                           return formatLegalDate(
-                            `${outYear}-${outMonthStr}-${outDayStr}`,
+                            `${dateObj.getFullYear()}-${(dateObj.getMonth() + 1).toString().padStart(2, "0")}-${dateObj.getDate().toString().padStart(2, "0")}`,
                           );
                         })()
                       : ""
                   }
                   readOnly
-                  placeholder="Last date of Transactions "
+                  placeholder="Last date of Transactions"
                   className="bg-slate-50"
                 />
               </div>
@@ -1643,6 +1990,94 @@ function MouInputForm() {
           </div>
         </div>
       </div>
+
+      {/* ========================================================================= */}
+      {/* COMPACT, STACKED CAMERA MODAL (PAN CARD RATIO) */}
+      {/* ========================================================================= */}
+      {cameraState.isOpen && (
+        <div
+          className="fixed inset-0 z-100 flex items-center justify-start p-4 sm:p-8 md:pl-16 lg:pl-24 animate-fade-in"
+          style={{
+            backgroundImage: `url(${camBg})`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+            fontFamily: "Futura PT, Futura, sans-serif",
+          }}
+        >
+          {/* Light overlay so the background image remains very clear */}
+          <div className="absolute inset-0  pointer-events-none"></div>
+
+          {/* Compact Vertical Modal */}
+          <div className=" w-full max-w-sm flex flex-col relative z-10 rounded-none  p-6">
+            {/* Header Text */}
+            <div className="text-center mb-4">
+              <h3 className="text-3xl font-bold text-white tracking-tight">
+                Scan PAN Card
+              </h3>
+              <p className="text-xs text-white mt-1 uppercase  tracking-widest">
+                Align card inside the frame
+              </p>
+            </div>
+
+            {/* Camera View (Exactly standard ID Card Ratio -> aspect-[8/5]) */}
+            <div className="w-full bg-black relative flex items-center justify-center aspect-8/5 overflow-hidden mb-4 border border-slate-200 shadow-inner">
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                className="absolute inset-0 w-full h-full object-cover"
+              ></video>
+
+              {/* Crisp Target Outline */}
+              <div className="absolute inset-4 pointer-events-none border-[3px] border-[#0269ff] shadow-[0_0_0_9999px_rgba(0,0,0,0.5)] z-20"></div>
+            </div>
+
+            {/* Buttons Row: Capture Button + Smaller Circular X Button side-by-side */}
+            <div className="flex items-center gap-3 w-full">
+              <button
+                onClick={capturePhoto}
+                className="flex-1 flex items-center justify-center gap-3 px-6 py-4 bg-[#0269ff] text-white font-bold uppercase tracking-widest rounded-full hover:bg-blue-700 transition shadow-none border-2 border-[#0269ff] hover:border-blue-700"
+              >
+                <svg
+                  className="w-5 h-5 shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2.5"
+                    d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
+                  ></path>
+                  <circle cx="12" cy="13" r="3" strokeWidth="2.5"></circle>
+                </svg>
+                Capture Image
+              </button>
+
+              <button
+                onClick={closeCamera}
+                className="w-12 h-12 shrink-0 bg-red-600 text-white rounded-full flex items-center justify-center hover:bg-red-700 transition shadow-lg cursor-pointer"
+              >
+                <svg
+                  className="w-6 h-6"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2.5}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+              </button>
+            </div>
+          </div>
+          <canvas ref={canvasRef} className="hidden"></canvas>
+        </div>
+      )}
 
       <style jsx="true">{`
         .custom-scrollbar::-webkit-scrollbar {
