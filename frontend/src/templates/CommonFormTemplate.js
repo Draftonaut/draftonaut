@@ -243,11 +243,17 @@ export const commonFormTemplate = (data) => {
       <div style="padding-top: 10px;">
         
         <h2 style="text-align: center; text-decoration: underline; font-size: 11pt; margin: 30px 0;">TO WHOMSOEVER IT MAY CONCERN</h2>
+
+        <h2 style="text-align: center; text-decoration: underline; font-size: 11pt; margin: 0 0 20px 0;">NO OBJECTION CERTIFICATE</h2>
+
+        <p style="text-align: justify; margin: 0 0 10px 0;">This is to certify that <strong>${sellerName}</strong>, ${sIsAre} the bona fide ${sMember} of our Society and the ${sOwner} of <strong>${data.propertyAddress || "(Full Property Address)"}</strong>, in the Society's building known as <strong>${safeSocietyName}</strong>.</p>
         
-        <p style="text-align: justify; margin: 0 0 10px 0;">This is to certify that <strong>${sellerName}</strong>, ${sIsAre} bonafide ${sMember} of our society and ${sOwner} <strong>${data.propertyAddress || "(Full Address name)"}</strong> ${sTheyHeShe} ${sHasHave} cleared all the dues, charges and taxes Inclusive of Maintenance charges and share transfer charges till date of this No Objection Certificate.</p>
+        <p style="text-align: justify; margin: 0 0 10px 0;">This is further to certify that ${sTheyHeShe} ${sHasHave} cleared all outstanding dues, including maintenance charges, share transfer charges, and all other applicable Society charges and taxes, up to the date of issuance of this No Objection Certificate.</p>
+
+        <p style="text-align: justify; margin: 0 0 10px 0;">The Society has <strong>no objection</strong> to the sale/transfer of the aforesaid flat in favour of <strong>${purchaserName}</strong>, subject to the rules and regulations of <strong>CIDCO</strong> and the Bye-laws, Rules, and Regulations of the Society.</p>
         
-        <p style="text-align: justify; margin: 0 0 10px 0;">The Society have No Objection to Sale/ Transfer aforesaid Flat in Favour of <strong>${purchaserName}</strong>, Subject to Cidco Rule and Regulations as well as Society Rule.</p>
-        
+        <p style="text-align: justify; margin: 0 0 10px 0;">This certificate is issued at the request of the above-mentioned ${sMemberLabel} for whatever lawful purpose it may serve.</p>
+
         <div style="margin-top: 40px;">
           <p style="margin: 0 0 10px 0;">Thanking you,</p>
           <table width="100%" cellpadding="0" cellspacing="0" style="margin-top: 40px; border: none; border-collapse: collapse;">
@@ -312,19 +318,20 @@ export const commonFormTemplate = (data) => {
           <p style="margin: 0; text-align: left; white-space: pre-wrap;">${data.buildingAddress || data.propertyAddress || "(Building Address)"}</p>
         </div>
         
-        <p style="margin: 20px 0; text-align: justify;"><strong>SUB : Resignation as a ${capitalize(sMember)} of the Society and SALE NOC to the New owner.</strong></p>
+        <p style="margin: 20px 0; text-align: justify;"><strong>Sub: Issue of No Objection Certificate for selling ${data.propertyAddress || "(Full Property Address)"}.</strong></p>
         
-        <p style="text-align: justify; margin: 0 0 10px 0;">${sProSubj} <strong>${sellerName}</strong>, the bonafide ${sMember} of society holding <strong>${data.propertyAddress || "(Full Address name)"}</strong>.</p>
+        <p style="text-align: left; margin: 0 0 10px 0;">Dear Sir,</p>
         
-        <p style="text-align: justify; margin: 0 0 10px 0;">${sProSubj} ${sAmAre} not able to continue as a ${sMember} of your society, so ${sProSubj} have decided to sell ${sProPoss} <strong>${data.propertyAddress || "(Full Address name)"}</strong> to <strong>${purchaserName}</strong> for proper consideration.</p>
+        <p style="text-align: justify; margin: 0 0 10px 0;">${sProSubj}, <strong>${sellerName}</strong>, the undersigned ${sOwner} of the subject flat, would like to inform you that ${sProSubj} ${sAmAre} selling ${sProPoss} subject flat to the ${pLabel.toLowerCase()} as below:</p>
         
-        <p style="text-align: justify; margin: 0 0 10px 0;">${sProSubj} have submitted the papers for CIDCO Transfer/Registration of Flat in favour of the ${pLabel.toLowerCase()}.</p>
+        <p style="text-align: justify; margin: 0 0 10px 0;"><strong>${data.propertyAddress || "(Full Property Address)"}</strong>,<br>
+        <strong>${purchaserName}</strong>.</p>
         
-        <p style="text-align: justify; margin: 0 0 10px 0;">${sProSubj.toUpperCase()} DO HEREBY SUBMIT ${sProPoss.toUpperCase()} RESIGNATION AS A ${sMember.toUpperCase()} OF THE SOCIETY ${sProSubj} ${sAmAre} requested to grant SALE NOC in favour of <strong>${purchaserName}</strong> as accept ${sProPoss} Resignation as a ${sMember} of your society.</p>
+        <p style="text-align: justify; margin: 0 0 10px 0;">This is to inform you that, if any outstanding dues are pending for payment pertaining to the said flat, the same would be cleared immediately once ${sProSubj} get to know the final outstanding amount.</p>
         
-        <p style="text-align: justify; margin: 0 0 10px 0;">${sProSubj} do hereby request that the Sale NOC may please be granted in favour of the ${pLabel} and oblige.</p>
+        <p style="text-align: justify; margin: 0 0 10px 0;">Therefore, ${sProSubj} request you to kindly issue ${sProObj} a <strong>No Objection Certificate</strong> to sell ${sProPoss} above-mentioned flat.</p>
         
-        <p style="text-align: justify; margin: 0 0 10px 0;">${sProSubj} do hereby authorize <strong>${purchaserName}</strong> to collect the Sale NOC from the society either in ${pHisTheir} name.</p>
+        <p style="text-align: justify; margin: 0 0 10px 0;">Hope to receive the same at the earliest.</p>
         
         <div style="margin-top: 40px;">
           <p style="margin: 0 0 10px 0;">Thanking you,</p>
@@ -333,7 +340,7 @@ export const commonFormTemplate = (data) => {
               <td style="border: none;"></td>
               <td align="center" valign="bottom" style="border: none; text-align: center; white-space: nowrap; width: 1%;">
                 <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">Yours faithfully,</span>
-                ${renderStackedSignatures(sellerName, `(${capitalize(sMember)} of the Society)`)}
+                ${renderStackedSignatures(sellerName, `(The ${capitalize(sOwner)})`)}
               </td>
             </tr>
           </table>
