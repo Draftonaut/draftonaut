@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import logo from "../assets/logoblue.png";
 import bgImage from "../assets/formbg.webp";
@@ -227,6 +227,41 @@ function NewAgreement() {
   ];
   const paymentModeOptions = ["Cash", "UPI", "RTGS", "NEFT", "Cheque"];
 
+  // =========================================================================
+  // SCROLL ANIMATION OBSERVER
+  // =========================================================================
+  useEffect(() => {
+    const observerOptions = {
+      root: null,
+      rootMargin: "50px", // Triggers slightly before element enters the viewport
+      threshold: 0.1, // 10% of the element must be visible
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          // Unobserve so it only animates once per load
+          observer.unobserve(entry.target);
+        }
+      });
+    }, observerOptions);
+
+    // Re-select elements that are not yet visible to handle dynamically added fields
+    const elements = document.querySelectorAll(
+      ".animate-on-scroll:not(.is-visible)",
+    );
+    elements.forEach((el) => observer.observe(el));
+
+    return () => observer.disconnect();
+  }, [
+    sellers.length,
+    purchasers.length,
+    payments.length,
+    property.isShareCertificateIssued,
+    showTDS,
+  ]);
+
   // --- Handlers ---
   const handlePropertyChange = (e) => {
     setProperty({ ...property, [e.target.name]: e.target.value });
@@ -361,7 +396,7 @@ function NewAgreement() {
         {/* Scrollable Form Area with Custom Scroller */}
         <div className="flex-1 overflow-y-auto p-5 md:p-10 lg:p-12 custom-scrollbar space-y-10 pb-20">
           {/* Header Title */}
-          <div className="border-b border-slate-200 pb-6 text-center lg:text-left pt-2 lg:pt-0">
+          <div className="border-b border-slate-200 pb-6 text-center lg:text-left pt-2 lg:pt-0 animate-on-scroll">
             <div className="inline-flex items-center justify-center px-3 py-1 mb-4 bg-blue-50 border border-blue-100 text-[#0269ff] text-[10px] font-bold uppercase tracking-widest rounded-none">
               AI Powered Agreement
             </div>
@@ -374,7 +409,7 @@ function NewAgreement() {
           </div>
 
           {/* ================= SELLERS SECTION ================= */}
-          <section>
+          <section className="animate-on-scroll">
             <div className="flex items-center justify-between mb-5">
               <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <span className="w-6 h-6 bg-[#0269ff] text-white flex items-center justify-center text-xs rounded-none">
@@ -398,7 +433,8 @@ function NewAgreement() {
               {sellers.map((seller, index) => (
                 <div
                   key={`seller-${index}`}
-                  className="relative p-5 md:p-6 bg-white border border-slate-200 shadow-sm transition hover:border-blue-200 rounded-none"
+                  className="relative p-5 md:p-6 bg-white border border-slate-200 shadow-sm transition hover:border-blue-200 rounded-none animate-on-scroll"
+                  style={{ transitionDelay: `${index * 0.1}s` }}
                 >
                   {sellers.length > 1 && (
                     <button
@@ -470,7 +506,7 @@ function NewAgreement() {
                   panCard: "",
                 })
               }
-              className="mt-4 px-4 py-2 text-[#0269ff] bg-blue-50 hover:bg-blue-100 text-xs font-bold uppercase tracking-wide transition flex items-center gap-2 rounded-none"
+              className="mt-4 px-4 py-2 text-[#0269ff] bg-blue-50 hover:bg-blue-100 text-xs font-bold uppercase tracking-wide transition flex items-center gap-2 rounded-none animate-on-scroll"
             >
               <svg
                 className="w-4 h-4"
@@ -491,7 +527,7 @@ function NewAgreement() {
 
           {/* ================= PURCHASERS SECTION ================= */}
           <section>
-            <div className="flex items-center justify-between mb-5 pt-6 border-t border-slate-200">
+            <div className="flex items-center justify-between mb-5 pt-6 border-t border-slate-200 animate-on-scroll">
               <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <span className="w-6 h-6 bg-[#0269ff] text-white flex items-center justify-center text-xs rounded-none">
                   2
@@ -500,7 +536,7 @@ function NewAgreement() {
               </h2>
             </div>
 
-            <div className="p-4 md:p-5 mb-5 bg-slate-50 border border-slate-200 rounded-none">
+            <div className="p-4 md:p-5 mb-5 bg-slate-50 border border-slate-200 rounded-none animate-on-scroll">
               <InputField
                 label="Common Address for All Purchasers"
                 name="purchaserAddress"
@@ -514,7 +550,8 @@ function NewAgreement() {
               {purchasers.map((purchaser, index) => (
                 <div
                   key={`purchaser-${index}`}
-                  className="relative p-5 md:p-6 bg-white border border-slate-200 shadow-sm transition hover:border-blue-200 rounded-none"
+                  className="relative p-5 md:p-6 bg-white border border-slate-200 shadow-sm transition hover:border-blue-200 rounded-none animate-on-scroll"
+                  style={{ transitionDelay: `${index * 0.1}s` }}
                 >
                   {purchasers.length > 1 && (
                     <button
@@ -588,7 +625,7 @@ function NewAgreement() {
                   panCard: "",
                 })
               }
-              className="mt-4 px-4 py-2 text-[#0269ff] bg-blue-50 hover:bg-blue-100 text-xs font-bold uppercase tracking-wide transition flex items-center gap-2 rounded-none"
+              className="mt-4 px-4 py-2 text-[#0269ff] bg-blue-50 hover:bg-blue-100 text-xs font-bold uppercase tracking-wide transition flex items-center gap-2 rounded-none animate-on-scroll"
             >
               <svg
                 className="w-4 h-4"
@@ -608,7 +645,7 @@ function NewAgreement() {
           </section>
 
           {/* ================= PROPERTY SECTION ================= */}
-          <section>
+          <section className="animate-on-scroll">
             <div className="flex items-center justify-between mb-5 pt-6 border-t border-slate-200">
               <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <span className="w-6 h-6 bg-[#0269ff] text-white flex items-center justify-center text-xs rounded-none">
@@ -701,75 +738,104 @@ function NewAgreement() {
               </div>
 
               {/* DYNAMIC READ-ONLY INPUTS based on the toggle */}
-              <InputField
-                label="Share Certificate Number"
-                name="shareCertificateNumber"
-                value={property.shareCertificateNumber}
-                onChange={handlePropertyChange}
-                readOnly={!property.isShareCertificateIssued}
-                placeholder={
-                  !property.isShareCertificateIssued ? "N/A (Not Issued)" : ""
-                }
-              />
+              <div className="animate-on-scroll">
+                <InputField
+                  label="Share Certificate Number"
+                  name="shareCertificateNumber"
+                  value={property.shareCertificateNumber}
+                  onChange={handlePropertyChange}
+                  readOnly={!property.isShareCertificateIssued}
+                  placeholder={
+                    !property.isShareCertificateIssued ? "N/A (Not Issued)" : ""
+                  }
+                />
+              </div>
 
-              <InputField
-                label="Share Distinctive Number From"
-                name="shareDistinctiveNumberFrom"
-                value={property.shareDistinctiveNumberFrom}
-                onChange={handlePropertyChange}
-                readOnly={!property.isShareCertificateIssued}
-                placeholder={
-                  !property.isShareCertificateIssued ? "N/A (Not Issued)" : ""
-                }
-              />
+              <div
+                className="animate-on-scroll"
+                style={{ transitionDelay: "0.1s" }}
+              >
+                <InputField
+                  label="Share Distinctive Number From"
+                  name="shareDistinctiveNumberFrom"
+                  value={property.shareDistinctiveNumberFrom}
+                  onChange={handlePropertyChange}
+                  readOnly={!property.isShareCertificateIssued}
+                  placeholder={
+                    !property.isShareCertificateIssued ? "N/A (Not Issued)" : ""
+                  }
+                />
+              </div>
 
-              <InputField
-                label="Share Distinctive Number To"
-                name="shareDistinctiveNumberTo"
-                value={property.shareDistinctiveNumberTo}
-                onChange={handlePropertyChange}
-                readOnly={!property.isShareCertificateIssued}
-                placeholder={
-                  !property.isShareCertificateIssued ? "N/A (Not Issued)" : ""
-                }
-              />
+              <div
+                className="animate-on-scroll"
+                style={{ transitionDelay: "0.2s" }}
+              >
+                <InputField
+                  label="Share Distinctive Number To"
+                  name="shareDistinctiveNumberTo"
+                  value={property.shareDistinctiveNumberTo}
+                  onChange={handlePropertyChange}
+                  readOnly={!property.isShareCertificateIssued}
+                  placeholder={
+                    !property.isShareCertificateIssued ? "N/A (Not Issued)" : ""
+                  }
+                />
+              </div>
 
-              <div className="md:col-span-2 mt-4 md:mt-6">
+              <div className="md:col-span-2 mt-4 md:mt-6 animate-on-scroll">
                 <h3 className="text-sm font-bold text-slate-800 border-b border-slate-200 pb-2 mb-4">
                   Property Boundaries
                 </h3>
               </div>
 
-              <InputField
-                label="North By"
-                name="northBy"
-                value={property.northBy}
-                onChange={handlePropertyChange}
-              />
+              <div className="animate-on-scroll">
+                <InputField
+                  label="North By"
+                  name="northBy"
+                  value={property.northBy}
+                  onChange={handlePropertyChange}
+                />
+              </div>
 
-              <InputField
-                label="South By"
-                name="southBy"
-                value={property.southBy}
-                onChange={handlePropertyChange}
-              />
+              <div
+                className="animate-on-scroll"
+                style={{ transitionDelay: "0.1s" }}
+              >
+                <InputField
+                  label="South By"
+                  name="southBy"
+                  value={property.southBy}
+                  onChange={handlePropertyChange}
+                />
+              </div>
 
-              <InputField
-                label="East By"
-                name="eastBy"
-                value={property.eastBy}
-                onChange={handlePropertyChange}
-              />
+              <div
+                className="animate-on-scroll"
+                style={{ transitionDelay: "0.2s" }}
+              >
+                <InputField
+                  label="East By"
+                  name="eastBy"
+                  value={property.eastBy}
+                  onChange={handlePropertyChange}
+                />
+              </div>
 
-              <InputField
-                label="West By"
-                name="westBy"
-                value={property.westBy}
-                onChange={handlePropertyChange}
-              />
+              <div
+                className="animate-on-scroll"
+                style={{ transitionDelay: "0.3s" }}
+              >
+                <InputField
+                  label="West By"
+                  name="westBy"
+                  value={property.westBy}
+                  onChange={handlePropertyChange}
+                />
+              </div>
             </div>
 
-            <div className="grid md:grid-cols-2 gap-4 md:gap-5 p-5 md:p-6 bg-slate-50 border border-slate-200 shadow-sm rounded-none">
+            <div className="grid md:grid-cols-2 gap-4 md:gap-5 p-5 md:p-6 bg-slate-50 border border-slate-200 shadow-sm rounded-none animate-on-scroll">
               <div className="md:col-span-2 mb-1">
                 <h3 className="text-sm font-bold text-slate-800 border-b border-slate-200 pb-2">
                   Financial Overview
@@ -785,7 +851,7 @@ function NewAgreement() {
               />
 
               {showTDS && (
-                <div className="animate-fade-in">
+                <div className="animate-fade-in animate-on-scroll">
                   <InputField
                     label="TDS Amount (1%)"
                     type="number"
@@ -797,24 +863,34 @@ function NewAgreement() {
                 </div>
               )}
 
-              <InputField
-                label="Loan Amount"
-                type="number"
-                name="loanAmount"
-                value={property.loanAmount}
-                onChange={handlePropertyChange}
-                placeholder="₹ 0.00"
-              />
+              <div
+                className="animate-on-scroll"
+                style={{ transitionDelay: "0.1s" }}
+              >
+                <InputField
+                  label="Loan Amount"
+                  type="number"
+                  name="loanAmount"
+                  value={property.loanAmount}
+                  onChange={handlePropertyChange}
+                  placeholder="₹ 0.00"
+                />
+              </div>
 
-              <SelectField
-                label="Loan Bank Name"
-                name="loanBankName"
-                value={property.loanBankName}
-                onChange={handlePropertyChange}
-                options={loanBankOptions}
-              />
+              <div
+                className="animate-on-scroll"
+                style={{ transitionDelay: "0.2s" }}
+              >
+                <SelectField
+                  label="Loan Bank Name"
+                  name="loanBankName"
+                  value={property.loanBankName}
+                  onChange={handlePropertyChange}
+                  options={loanBankOptions}
+                />
+              </div>
 
-              <div className="md:col-span-2 mt-2 p-4 bg-[#0269ff]/5 border border-[#0269ff]/20 rounded-none">
+              <div className="md:col-span-2 mt-2 p-4 bg-[#0269ff]/5 border border-[#0269ff]/20 rounded-none animate-on-scroll">
                 <InputField
                   label="Balance Amount To Be Paid (Auto-Calculated)"
                   type="number"
@@ -829,7 +905,7 @@ function NewAgreement() {
 
           {/* ================= PAYMENTS SECTION ================= */}
           <section>
-            <div className="flex items-center justify-between mb-5 pt-6 border-t border-slate-200">
+            <div className="flex items-center justify-between mb-5 pt-6 border-t border-slate-200 animate-on-scroll">
               <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <span className="w-6 h-6 bg-[#0269ff] text-white flex items-center justify-center text-xs rounded-none">
                   4
@@ -842,7 +918,8 @@ function NewAgreement() {
               {payments.map((payment, index) => (
                 <div
                   key={`payment-${index}`}
-                  className="relative p-5 md:p-6 bg-white border border-slate-200 shadow-sm transition hover:border-blue-200 rounded-none"
+                  className="relative p-5 md:p-6 bg-white border border-slate-200 shadow-sm transition hover:border-blue-200 rounded-none animate-on-scroll"
+                  style={{ transitionDelay: `${index * 0.1}s` }}
                 >
                   {payments.length > 1 && (
                     <button
@@ -982,7 +1059,7 @@ function NewAgreement() {
                   transactionDetails: "",
                 })
               }
-              className="mt-5 px-4 py-2 text-[#0269ff] bg-blue-50 hover:bg-blue-100 text-xs font-bold uppercase tracking-wide transition flex items-center gap-2 rounded-none"
+              className="mt-5 px-4 py-2 text-[#0269ff] bg-blue-50 hover:bg-blue-100 text-xs font-bold uppercase tracking-wide transition flex items-center gap-2 rounded-none animate-on-scroll"
             >
               <svg
                 className="w-4 h-4"
@@ -1002,7 +1079,7 @@ function NewAgreement() {
           </section>
 
           {/* ================= FOOTER ================= */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mt-10 pt-6 border-t border-slate-200 gap-4">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mt-10 pt-6 border-t border-slate-200 gap-4 animate-on-scroll">
             <div className="flex flex-col">
               <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">
                 Step 1 of 2
@@ -1062,6 +1139,22 @@ function NewAgreement() {
             opacity: 1;
             transform: translateY(0);
           }
+        }
+
+        /* =========================================================
+           PERFECT SCROLL ANIMATIONS (Slow & Synced)
+           ========================================================= */
+        .animate-on-scroll {
+          opacity: 0;
+          transform: translateY(40px);
+          transition:
+            opacity 0.8s cubic-bezier(0.2, 0.8, 0.2, 1),
+            transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .animate-on-scroll.is-visible {
+          opacity: 1;
+          transform: translateY(0);
         }
       `}</style>
     </div>

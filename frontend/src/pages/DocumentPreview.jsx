@@ -41,6 +41,15 @@ function DocumentPreview() {
 
   const downloadMenuRef = useRef(null);
 
+  // =========================================================================
+  // USER CUSTOM GRADIENT STYLE
+  // =========================================================================
+  const gradientStyle = {
+    backgroundColor: "#8D81F2",
+    backgroundImage:
+      "linear-gradient(311deg, rgba(141, 129, 242, 1) 0%, rgba(255, 255, 255, 1) 100%)",
+  };
+
   // Sync editor content whenever a new document is selected
   useEffect(() => {
     if (selectedDoc) {
@@ -423,8 +432,9 @@ function DocumentPreview() {
                     setSelectedDoc(doc);
                     setIsSidebarOpen(false); // Close drawer on mobile after selection
                   }}
+                  style={isActive ? gradientStyle : {}}
                   className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-none text-sm transition-colors text-left font-medium
-                    ${isActive ? "bg-[#5e4dfa] text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}
+                    ${isActive ? "text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}
                   `}
                 >
                   {Icons.doc}
@@ -436,7 +446,10 @@ function DocumentPreview() {
 
           {/* USER PROFILE STUB */}
           <div className="p-4 border-t border-slate-200 flex items-center gap-3 hover:bg-slate-50 cursor-pointer transition-colors rounded-none">
-            <div className="w-9 h-9 rounded-full bg-[#5e4dfa] text-white flex items-center justify-center font-bold text-sm shrink-0">
+            <div
+              className="w-9 h-9 rounded-full text-white flex items-center justify-center font-bold text-sm shrink-0"
+              style={gradientStyle}
+            >
               {auth.currentUser?.email
                 ? auth.currentUser.email.substring(0, 2).toUpperCase()
                 : "OP"}
@@ -498,7 +511,7 @@ function DocumentPreview() {
                 <select
                   value={pageSize}
                   onChange={(e) => setPageSize(e.target.value)}
-                  className="w-full sm:w-auto appearance-none pl-3 md:pl-4 pr-8 py-2 md:py-2.5 border border-slate-200 rounded-none text-[13px] md:text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:border-[#5e4dfa] cursor-pointer transition-colors"
+                  className="w-full sm:w-auto appearance-none pl-3 md:pl-4 pr-8 py-2 md:py-2.5 border border-slate-200 rounded-none text-[13px] md:text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:border-[#8D81F2] cursor-pointer transition-colors"
                 >
                   <option value="a4">A4 Size</option>
                   <option value="legal">Legal Size</option>
@@ -508,14 +521,14 @@ function DocumentPreview() {
                 </div>
               </div>
 
-              {/* DOWNLOAD DROPDOWN BUTTON */}
+              {/* DOWNLOAD DROPDOWN BUTTON (Updated to match #8D81F2 theme) */}
               <div
                 className="relative shrink-0 grow sm:grow-0"
                 ref={downloadMenuRef}
               >
                 <button
                   onClick={() => setIsDownloadMenuOpen(!isDownloadMenuOpen)}
-                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-3 md:px-4 py-2 md:py-2.5 border border-[#5e4dfa] text-[#5e4dfa] rounded-none text-[13px] md:text-sm font-bold bg-[#f5f4ff] hover:bg-[#ebe8ff] transition-colors"
+                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-3 md:px-4 py-2 md:py-2.5 border border-[#8D81F2] text-[#8D81F2] rounded-none text-[13px] md:text-sm font-bold bg-[#f8f7ff] hover:bg-[#efedff] transition-colors"
                 >
                   {Icons.download} Download {Icons.chevronDown}
                 </button>
@@ -524,13 +537,13 @@ function DocumentPreview() {
                   <div className="absolute top-full right-0 left-0 sm:left-auto mt-2 w-full sm:w-48 bg-white border border-slate-200 shadow-xl rounded-none py-2 flex flex-col z-50">
                     <button
                       onClick={handleDownloadPDF}
-                      className="text-left px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-[#5e4dfa] transition-colors rounded-none"
+                      className="text-left px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-[#8D81F2] transition-colors rounded-none"
                     >
                       Download as PDF
                     </button>
                     <button
                       onClick={handleDownloadDOCX}
-                      className="text-left px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-[#5e4dfa] transition-colors rounded-none"
+                      className="text-left px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-[#8D81F2] transition-colors rounded-none"
                     >
                       Download as Word (.doc)
                     </button>
@@ -538,9 +551,11 @@ function DocumentPreview() {
                 )}
               </div>
 
+              {/* SAVE BUTTON */}
               <button
                 onClick={openSaveModal}
-                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 md:px-5 py-2 md:py-2.5 bg-[#5e4dfa] hover:bg-[#4f3feb] text-white rounded-none text-[13px] md:text-sm font-bold shadow-sm transition-all active:scale-95 shrink-0"
+                style={gradientStyle}
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 md:px-5 py-2 md:py-2.5 text-white hover:opacity-90 rounded-none text-[13px] md:text-sm font-bold shadow-sm transition-all active:scale-95 shrink-0"
               >
                 {Icons.save} Save Document
               </button>
@@ -637,7 +652,7 @@ function DocumentPreview() {
                     type="text"
                     value={bundleName}
                     onChange={(e) => setBundleName(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-none focus:outline-none focus:ring-2 focus:ring-[#5e4dfa] focus:border-[#5e4dfa] transition-all font-medium text-slate-800 text-sm md:text-base"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-none focus:outline-none focus:ring-2 focus:ring-[#8D81F2] focus:border-[#8D81F2] transition-all font-medium text-slate-800 text-sm md:text-base"
                     placeholder="Enter a name prefix for these files..."
                   />
                 </div>
@@ -662,10 +677,12 @@ function DocumentPreview() {
                   >
                     Cancel
                   </button>
+                  {/* MODAL SAVE BUTTON */}
                   <button
                     onClick={handleSaveBundle}
                     disabled={isSaving || !bundleName.trim()}
-                    className="w-full sm:w-auto px-5 py-2.5 text-sm font-bold text-white bg-[#5e4dfa] hover:bg-[#4f3feb] rounded-none transition-colors shadow-sm disabled:opacity-50 flex justify-center items-center gap-2"
+                    style={gradientStyle}
+                    className="w-full sm:w-auto px-5 py-2.5 text-sm font-bold text-white hover:opacity-90 rounded-none transition-colors shadow-sm disabled:opacity-50 flex justify-center items-center gap-2"
                   >
                     {isSaving ? "Saving..." : "Save to My Work"}
                   </button>

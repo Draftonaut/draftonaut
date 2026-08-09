@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import bgImage from "../assets/formbg.webp";
 import logo from "../assets/logoblue.png";
@@ -37,7 +37,7 @@ function AllDocuments() {
     {
       id: "Gift Deed",
       title: "Gift Deed",
-      type: "giftDeed", // Separate section type
+      type: "giftDeed",
       image: giftDeedImg,
     },
     {
@@ -106,6 +106,32 @@ function AllDocuments() {
   const groupableDocs = availableDocuments
     .filter((doc) => doc.type === "groupable")
     .map((doc) => doc.id);
+
+  // =========================================================================
+  // SCROLL ANIMATION OBSERVER
+  // =========================================================================
+  useEffect(() => {
+    const observerOptions = {
+      root: null,
+      rootMargin: "50px", // Triggers slightly before element enters the viewport
+      threshold: 0.1, // 10% of the element must be visible
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          // Unobserve so it only animates once per load
+          observer.unobserve(entry.target);
+        }
+      });
+    }, observerOptions);
+
+    const elements = document.querySelectorAll(".animate-on-scroll");
+    elements.forEach((el) => observer.observe(el));
+
+    return () => observer.disconnect();
+  }, [searchQuery]); // Re-run when search changes to animate new results
 
   const handleChange = (docId) => {
     if (showError) setShowError(false);
@@ -201,6 +227,21 @@ function AllDocuments() {
           .animate-toast {
             animation: slide-in-top 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
           }
+
+          /* =========================================================
+             PERFECT SCROLL ANIMATIONS (Slow & Synced)
+             ========================================================= */
+          .animate-on-scroll {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: opacity 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), 
+                        transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+          }
+          
+          .animate-on-scroll.is-visible {
+            opacity: 1;
+            transform: translateY(0);
+          }
         `}
       </style>
 
@@ -247,11 +288,11 @@ function AllDocuments() {
 
         <div className="absolute right-0 top-0 h-full w-full lg:w-1/2 z-10 flex flex-col bg-white/95 backdrop-blur-md shadow-2xl overflow-y-auto custom-slim-scroll">
           <div className="w-full flex flex-col px-5 sm:px-10 lg:px-12 max-w-5xl mx-auto pt-4 pb-12">
-            <div className="w-full flex justify-center lg:hidden mb-2">
+            <div className="w-full flex justify-center lg:hidden mb-2 animate-on-scroll">
               <img src={logo} alt="Logo" className="h-15 object-contain" />
             </div>
 
-            <div className="mb-3 flex items-center gap-2">
+            <div className="mb-3 flex items-center gap-2 animate-on-scroll">
               <h1 className="text-2xl mt-7 sm:text-3xl font-semibold text-slate-900 tracking-tight">
                 Select your Legal Templates
               </h1>
@@ -269,14 +310,14 @@ function AllDocuments() {
                 ></path>
               </svg>
             </div>
-            <p className="text-xs sm:text-base text-[#7262EF] mb-6 max-w-full">
+            <p className="text-xs sm:text-base text-[#7262EF] mb-6 max-w-full animate-on-scroll">
               Access professionally verified, industry-standard document
               templates in just a few clicks. Spend less time on paperwork and
               more time growing your business. Leave the drafting to Draftonaut.
             </p>
 
             {/* SMART SEARCH BAR */}
-            <div className="relative mb-8">
+            <div className="relative mb-8 animate-on-scroll">
               <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
                 <svg
                   className="w-5 h-5 text-slate-400"
@@ -325,111 +366,24 @@ function AllDocuments() {
             {filteredDocuments.filter((doc) => doc.type === "standalone")
               .length > 0 && (
               <div className="mb-8">
-                <h2 className="text-xs sm:text-sm font-bold text-[#7869F0] uppercase tracking-wider mb-4">
+                <h2 className="animate-on-scroll text-xs sm:text-sm font-bold text-[#7869F0] uppercase tracking-wider mb-4">
                   Standalone Agreements
                 </h2>
 
                 <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
                   {filteredDocuments
                     .filter((doc) => doc.type === "standalone")
-                    .map((doc) => {
+                    .map((doc, index) => {
                       const isSelected = selectedDocs.includes(doc.id);
                       return (
                         <div
                           key={doc.id}
-                          onClick={() => handleChange(doc.id)}
-                          className={`cursor-pointer group flex flex-col transition-all ${
-                            isSelected
-                              ? "opacity-100"
-                              : "opacity-90 hover:opacity-100"
-                          }`}
+                          className="animate-on-scroll h-full"
+                          style={{ transitionDelay: `${(index % 4) * 0.1}s` }}
                         >
                           <div
-                            className={`relative bg-white aspect-3/4 mb-2.5 rounded-lg border flex flex-col shadow-sm transition-all overflow-hidden ${
-                              isSelected
-                                ? "border-blue-600 ring-2 ring-blue-600 ring-offset-2"
-                                : "border-slate-200 group-hover:border-slate-300 group-hover:shadow-md"
-                            }`}
-                          >
-                            <img
-                              src={doc.image}
-                              alt={doc.title}
-                              className="w-full h-full object-cover object-top"
-                            />
-
-                            {isSelected && (
-                              <div className="absolute bottom-2 right-2 bg-blue-600 text-white rounded-full p-1 shadow-md">
-                                <svg
-                                  className="w-3.5 h-3.5"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  viewBox="0 0 24 24"
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth="3"
-                                    d="M5 13l4 4L19 7"
-                                  ></path>
-                                </svg>
-                              </div>
-                            )}
-                          </div>
-
-                          <p className="text-[10px] sm:text-xs text-slate-500 mb-0.5 truncate">
-                            Standard{" "}
-                            <span className="text-blue-600 font-medium">
-                              CIDCO
-                            </span>{" "}
-                            Template
-                          </p>
-                          <h3 className="font-semibold text-xs sm:text-sm text-slate-900 leading-snug pr-2">
-                            {doc.title}
-                          </h3>
-                        </div>
-                      );
-                    })}
-                </div>
-              </div>
-            )}
-
-            {filteredDocuments.filter((doc) => doc.type === "groupable")
-              .length > 0 && (
-              <>
-                <div className="w-full h-px bg-slate-200 mb-8"></div>
-
-                {/* BUNDLE DOCUMENTS GRID */}
-                <div className="mb-6">
-                  <div className="flex justify-between items-end mb-4">
-                    <h2 className="text-xs sm:text-sm font-bold text-[#7869f0] uppercase tracking-wider">
-                      Bundle Documents
-                    </h2>
-                    <label className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-blue-600 cursor-pointer hover:text-blue-700">
-                      <input
-                        type="checkbox"
-                        className="w-4 h-4 accent-blue-600 cursor-pointer rounded border-slate-300"
-                        checked={
-                          groupableDocs.length > 0 &&
-                          groupableDocs.every((doc) =>
-                            selectedDocs.includes(doc),
-                          )
-                        }
-                        onChange={(e) => handleAllDocs(e.target.checked)}
-                      />
-                      Select All
-                    </label>
-                  </div>
-
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-                    {filteredDocuments
-                      .filter((doc) => doc.type === "groupable")
-                      .map((doc) => {
-                        const isSelected = selectedDocs.includes(doc.id);
-                        return (
-                          <div
-                            key={doc.id}
                             onClick={() => handleChange(doc.id)}
-                            className={`cursor-pointer group flex flex-col transition-all ${
+                            className={`cursor-pointer group flex flex-col transition-all h-full ${
                               isSelected
                                 ? "opacity-100"
                                 : "opacity-90 hover:opacity-100"
@@ -478,6 +432,103 @@ function AllDocuments() {
                               {doc.title}
                             </h3>
                           </div>
+                        </div>
+                      );
+                    })}
+                </div>
+              </div>
+            )}
+
+            {filteredDocuments.filter((doc) => doc.type === "groupable")
+              .length > 0 && (
+              <>
+                <div className="w-full h-px bg-slate-200 mb-8 animate-on-scroll"></div>
+
+                {/* BUNDLE DOCUMENTS GRID */}
+                <div className="mb-6">
+                  <div className="flex justify-between items-end mb-4 animate-on-scroll">
+                    <h2 className="text-xs sm:text-sm font-bold text-[#7869f0] uppercase tracking-wider">
+                      Bundle Documents
+                    </h2>
+                    <label className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-blue-600 cursor-pointer hover:text-blue-700">
+                      <input
+                        type="checkbox"
+                        className="w-4 h-4 accent-blue-600 cursor-pointer rounded border-slate-300"
+                        checked={
+                          groupableDocs.length > 0 &&
+                          groupableDocs.every((doc) =>
+                            selectedDocs.includes(doc),
+                          )
+                        }
+                        onChange={(e) => handleAllDocs(e.target.checked)}
+                      />
+                      Select All
+                    </label>
+                  </div>
+
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+                    {filteredDocuments
+                      .filter((doc) => doc.type === "groupable")
+                      .map((doc, index) => {
+                        const isSelected = selectedDocs.includes(doc.id);
+                        return (
+                          <div
+                            key={doc.id}
+                            className="animate-on-scroll h-full"
+                            style={{ transitionDelay: `${(index % 4) * 0.1}s` }}
+                          >
+                            <div
+                              onClick={() => handleChange(doc.id)}
+                              className={`cursor-pointer group flex flex-col transition-all h-full ${
+                                isSelected
+                                  ? "opacity-100"
+                                  : "opacity-90 hover:opacity-100"
+                              }`}
+                            >
+                              <div
+                                className={`relative bg-white aspect-3/4 mb-2.5 rounded-lg border flex flex-col shadow-sm transition-all overflow-hidden ${
+                                  isSelected
+                                    ? "border-blue-600 ring-2 ring-blue-600 ring-offset-2"
+                                    : "border-slate-200 group-hover:border-slate-300 group-hover:shadow-md"
+                                }`}
+                              >
+                                <img
+                                  src={doc.image}
+                                  alt={doc.title}
+                                  className="w-full h-full object-cover object-top"
+                                />
+
+                                {isSelected && (
+                                  <div className="absolute bottom-2 right-2 bg-blue-600 text-white rounded-full p-1 shadow-md">
+                                    <svg
+                                      className="w-3.5 h-3.5"
+                                      fill="none"
+                                      stroke="currentColor"
+                                      viewBox="0 0 24 24"
+                                    >
+                                      <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth="3"
+                                        d="M5 13l4 4L19 7"
+                                      ></path>
+                                    </svg>
+                                  </div>
+                                )}
+                              </div>
+
+                              <p className="text-[10px] sm:text-xs text-slate-500 mb-0.5 truncate">
+                                Standard{" "}
+                                <span className="text-blue-600 font-medium">
+                                  CIDCO
+                                </span>{" "}
+                                Template
+                              </p>
+                              <h3 className="font-semibold text-xs sm:text-sm text-slate-900 leading-snug pr-2">
+                                {doc.title}
+                              </h3>
+                            </div>
+                          </div>
                         );
                       })}
                   </div>
@@ -485,73 +536,78 @@ function AllDocuments() {
               </>
             )}
 
-            <div className="w-full h-px bg-slate-200 mb-8"></div>
+            <div className="w-full h-px bg-slate-200 mb-8 animate-on-scroll"></div>
 
             {/* GIFT DEED SECTION */}
             {filteredDocuments.filter((doc) => doc.type === "giftDeed").length >
               0 && (
               <div className="mb-8">
-                <h2 className="text-xs sm:text-sm font-bold text-[#7869f0] uppercase tracking-wider mb-4">
+                <h2 className="animate-on-scroll text-xs sm:text-sm font-bold text-[#7869f0] uppercase tracking-wider mb-4">
                   Gift Deed Template
                 </h2>
 
                 <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
                   {filteredDocuments
                     .filter((doc) => doc.type === "giftDeed")
-                    .map((doc) => {
+                    .map((doc, index) => {
                       const isSelected = selectedDocs.includes(doc.id);
                       return (
                         <div
                           key={doc.id}
-                          onClick={() => handleChange(doc.id)}
-                          className={`cursor-pointer group flex flex-col transition-all ${
-                            isSelected
-                              ? "opacity-100"
-                              : "opacity-90 hover:opacity-100"
-                          }`}
+                          className="animate-on-scroll h-full"
+                          style={{ transitionDelay: `${(index % 4) * 0.1}s` }}
                         >
                           <div
-                            className={`relative bg-white aspect-3/4 mb-2.5 rounded-lg border flex flex-col shadow-sm transition-all overflow-hidden ${
+                            onClick={() => handleChange(doc.id)}
+                            className={`cursor-pointer group flex flex-col transition-all h-full ${
                               isSelected
-                                ? "border-blue-600 ring-2 ring-blue-600 ring-offset-2"
-                                : "border-slate-200 group-hover:border-slate-300 group-hover:shadow-md"
+                                ? "opacity-100"
+                                : "opacity-90 hover:opacity-100"
                             }`}
                           >
-                            <img
-                              src={doc.image}
-                              alt={doc.title}
-                              className="w-full h-full object-cover object-top"
-                            />
+                            <div
+                              className={`relative bg-white aspect-3/4 mb-2.5 rounded-lg border flex flex-col shadow-sm transition-all overflow-hidden ${
+                                isSelected
+                                  ? "border-blue-600 ring-2 ring-blue-600 ring-offset-2"
+                                  : "border-slate-200 group-hover:border-slate-300 group-hover:shadow-md"
+                              }`}
+                            >
+                              <img
+                                src={doc.image}
+                                alt={doc.title}
+                                className="w-full h-full object-cover object-top"
+                              />
 
-                            {isSelected && (
-                              <div className="absolute bottom-2 right-2 bg-blue-600 text-white rounded-full p-1 shadow-md">
-                                <svg
-                                  className="w-3.5 h-3.5"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  viewBox="0 0 24 24"
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth="3"
-                                    d="M5 13l4 4L19 7"
-                                  ></path>
-                                </svg>
-                              </div>
-                            )}
+                              {isSelected && (
+                                <div className="absolute bottom-2 right-2 bg-blue-600 text-white rounded-full p-1 shadow-md">
+                                  <svg
+                                    className="w-3.5 h-3.5"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      strokeWidth="3"
+                                      d="M5 13l4 4L19 7"
+                                    ></path>
+                                  </svg>
+                                </div>
+                              )}
+                            </div>
+
+                            <p className="text-[10px] sm:text-xs text-slate-500 mb-0.5 truncate">
+                              Standard{" "}
+                              <span className="text-blue-600 font-medium">
+                                CIDCO
+                              </span>{" "}
+                              Template
+                            </p>
+                            <h3 className="font-semibold text-xs sm:text-sm text-slate-900 leading-snug pr-2">
+                              {doc.title}
+                            </h3>
                           </div>
-
-                          <p className="text-[10px] sm:text-xs text-slate-500 mb-0.5 truncate">
-                            Standard{" "}
-                            <span className="text-blue-600 font-medium">
-                              CIDCO
-                            </span>{" "}
-                            Template
-                          </p>
-                          <h3 className="font-semibold text-xs sm:text-sm text-slate-900 leading-snug pr-2">
-                            {doc.title}
-                          </h3>
                         </div>
                       );
                     })}
@@ -561,7 +617,7 @@ function AllDocuments() {
 
             {/* No Results Message */}
             {filteredDocuments.length === 0 && (
-              <div className="text-center py-10 text-slate-500">
+              <div className="text-center py-10 text-slate-500 animate-on-scroll">
                 <svg
                   className="w-12 h-12 mx-auto mb-3 text-slate-300"
                   fill="none"
@@ -580,7 +636,10 @@ function AllDocuments() {
             )}
 
             {/* CONTINUE BUTTON */}
-            <div className="mt-8 pt-6 border-t border-slate-200">
+            <div
+              className="mt-8 pt-6 border-t border-slate-200 animate-on-scroll"
+              style={{ transitionDelay: "0.2s" }}
+            >
               <button
                 type="button"
                 onClick={handleContinue}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import logo from "../assets/logoblue.png";
 import bgImage from "../assets/formbg.webp";
@@ -215,6 +215,40 @@ function NewHeirship() {
     "Kalamboli, Navi Mumbai",
   ];
 
+  // =========================================================================
+  // SCROLL ANIMATION OBSERVER
+  // =========================================================================
+  useEffect(() => {
+    const observerOptions = {
+      root: null,
+      rootMargin: "50px", // Triggers slightly before element enters the viewport
+      threshold: 0.1, // 10% of the element must be visible
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          // Unobserve so it only animates once per load
+          observer.unobserve(entry.target);
+        }
+      });
+    }, observerOptions);
+
+    // Re-select elements that are not yet visible to handle dynamically added fields
+    const elements = document.querySelectorAll(
+      ".animate-on-scroll:not(.is-visible)",
+    );
+    elements.forEach((el) => observer.observe(el));
+
+    return () => observer.disconnect();
+  }, [
+    applicants.length,
+    deceasedList.length,
+    property.hasCidcoApp,
+    authority.isGranted,
+  ]);
+
   const handleObjectChange = (e, state, setState) =>
     setState({ ...state, [e.target.name]: e.target.value });
 
@@ -329,7 +363,7 @@ function NewHeirship() {
 
       <div className="absolute top-16 lg:top-0 right-0 w-full lg:w-1/2 h-[calc(100%-4rem)] lg:h-full flex flex-col bg-white lg:bg-white/95 lg:backdrop-blur-md lg:border-l border-white/40 z-10 lg:shadow-[-20px_0_40px_rgba(0,0,0,0.1)]">
         <div className="flex-1 overflow-y-auto p-5 md:p-10 lg:p-12 custom-scrollbar space-y-10 pb-20">
-          <div className="border-b border-slate-200 pb-6 text-center lg:text-left pt-2 lg:pt-0">
+          <div className="border-b border-slate-200 pb-6 text-center lg:text-left pt-2 lg:pt-0 animate-on-scroll">
             <div className="inline-flex items-center justify-center px-3 py-1 mb-4 bg-blue-50 border border-blue-100 text-[#0269ff] text-[10px] font-bold uppercase tracking-widest rounded-none">
               CIDCO Transfer
             </div>
@@ -344,7 +378,7 @@ function NewHeirship() {
 
           {/* ================= LEGAL HEIRS SECTION ================= */}
           <section>
-            <div className="flex items-center justify-between mb-5">
+            <div className="flex items-center justify-between mb-5 animate-on-scroll">
               <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <span className="w-6 h-6 bg-[#0269ff] text-white flex items-center justify-center text-xs rounded-none">
                   1
@@ -353,7 +387,7 @@ function NewHeirship() {
               </h2>
             </div>
 
-            <div className="p-4 md:p-5 mb-5 bg-slate-50 border border-slate-200 rounded-none">
+            <div className="p-4 md:p-5 mb-5 bg-slate-50 border border-slate-200 rounded-none animate-on-scroll">
               <InputField
                 label="Common Residential Address"
                 name="commonAddress"
@@ -367,7 +401,8 @@ function NewHeirship() {
               {applicants.map((applicant, index) => (
                 <div
                   key={`applicant-${index}`}
-                  className="relative p-5 md:p-6 bg-white border border-slate-200 shadow-sm transition hover:border-blue-200 rounded-none"
+                  className="relative p-5 md:p-6 bg-white border border-slate-200 shadow-sm transition hover:border-blue-200 rounded-none animate-on-scroll"
+                  style={{ transitionDelay: `${index * 0.1}s` }}
                 >
                   {applicants.length > 1 && (
                     <button
@@ -441,7 +476,7 @@ function NewHeirship() {
                   panCard: "",
                 })
               }
-              className="mt-4 px-4 py-2 text-[#0269ff] bg-blue-50 hover:bg-blue-100 text-xs font-bold uppercase tracking-wide transition flex items-center gap-2 rounded-none"
+              className="mt-4 px-4 py-2 text-[#0269ff] bg-blue-50 hover:bg-blue-100 text-xs font-bold uppercase tracking-wide transition flex items-center gap-2 rounded-none animate-on-scroll"
             >
               <svg
                 className="w-4 h-4"
@@ -462,7 +497,7 @@ function NewHeirship() {
 
           {/* ================= DECEASED DETAILS ================= */}
           <section>
-            <div className="flex items-center justify-between mb-5 pt-6 border-t border-slate-200">
+            <div className="flex items-center justify-between mb-5 pt-6 border-t border-slate-200 animate-on-scroll">
               <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <span className="w-6 h-6 bg-[#0269ff] text-white flex items-center justify-center text-xs rounded-none">
                   2
@@ -475,7 +510,8 @@ function NewHeirship() {
               {deceasedList.map((deceased, index) => (
                 <div
                   key={`deceased-${index}`}
-                  className="relative p-5 md:p-6 bg-white border border-slate-200 shadow-sm transition hover:border-blue-200 rounded-none"
+                  className="relative p-5 md:p-6 bg-white border border-slate-200 shadow-sm transition hover:border-blue-200 rounded-none animate-on-scroll"
+                  style={{ transitionDelay: `${index * 0.1}s` }}
                 >
                   {deceasedList.length > 1 && (
                     <button
@@ -585,7 +621,7 @@ function NewHeirship() {
                   relationshipToApplicants: "",
                 })
               }
-              className="mt-4 px-4 py-2 text-[#0269ff] bg-blue-50 hover:bg-blue-100 text-xs font-bold uppercase tracking-wide transition flex items-center gap-2 rounded-none"
+              className="mt-4 px-4 py-2 text-[#0269ff] bg-blue-50 hover:bg-blue-100 text-xs font-bold uppercase tracking-wide transition flex items-center gap-2 rounded-none animate-on-scroll"
             >
               <svg
                 className="w-4 h-4"
@@ -605,7 +641,7 @@ function NewHeirship() {
           </section>
 
           {/* ================= PROPERTY DETAILS ================= */}
-          <section>
+          <section className="animate-on-scroll">
             <div className="flex items-center justify-between mb-5 pt-6 border-t border-slate-200">
               <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <span className="w-6 h-6 bg-[#0269ff] text-white flex items-center justify-center text-xs rounded-none">
@@ -666,7 +702,7 @@ function NewHeirship() {
                 </div>
 
                 {property.hasCidcoApp && (
-                  <div className="grid md:grid-cols-2 gap-4 animate-fade-in">
+                  <div className="grid md:grid-cols-2 gap-4 animate-fade-in animate-on-scroll">
                     <InputField
                       label="CIDCO Application No."
                       name="cidcoAppNumber"
@@ -693,7 +729,7 @@ function NewHeirship() {
           </section>
 
           {/* ================= COURT ORDER DETAILS ================= */}
-          <section>
+          <section className="animate-on-scroll">
             <div className="flex items-center justify-between mb-5 pt-6 border-t border-slate-200">
               <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <span className="w-6 h-6 bg-[#0269ff] text-white flex items-center justify-center text-xs rounded-none">
@@ -722,7 +758,7 @@ function NewHeirship() {
           </section>
 
           {/* ================= EXECUTION DETAILS ================= */}
-          <section>
+          <section className="animate-on-scroll">
             <div className="flex items-center justify-between mb-5 pt-6 border-t border-slate-200">
               <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <span className="w-6 h-6 bg-[#0269ff] text-white flex items-center justify-center text-xs rounded-none">
@@ -752,7 +788,7 @@ function NewHeirship() {
           </section>
 
           {/* ================= AUTHORITY LETTER TOGGLE ================= */}
-          <section>
+          <section className="animate-on-scroll">
             <div className="flex items-center justify-between mb-5 pt-6 border-t border-slate-200">
               <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <span className="w-6 h-6 bg-[#0269ff] text-white flex items-center justify-center text-xs rounded-none">
@@ -806,7 +842,7 @@ function NewHeirship() {
               </div>
 
               {authority.isGranted && (
-                <div className="grid md:grid-cols-2 gap-4 md:gap-5 pt-4 border-t border-slate-200 animate-fade-in">
+                <div className="grid md:grid-cols-2 gap-4 md:gap-5 pt-4 border-t border-slate-200 animate-fade-in animate-on-scroll">
                   <div className="flex gap-3 md:col-span-2">
                     <SelectField
                       label="Title"
@@ -856,7 +892,7 @@ function NewHeirship() {
           </section>
 
           {/* ================= FOOTER ================= */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mt-10 pt-6 border-t border-slate-200 gap-4">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mt-10 pt-6 border-t border-slate-200 gap-4 animate-on-scroll">
             <div className="flex flex-col">
               <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">
                 Step 1 of 2
@@ -914,6 +950,22 @@ function NewHeirship() {
             opacity: 1;
             transform: translateY(0);
           }
+        }
+
+        /* =========================================================
+           PERFECT SCROLL ANIMATIONS (Slow & Synced)
+           ========================================================= */
+        .animate-on-scroll {
+          opacity: 0;
+          transform: translateY(40px);
+          transition:
+            opacity 0.8s cubic-bezier(0.2, 0.8, 0.2, 1),
+            transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .animate-on-scroll.is-visible {
+          opacity: 1;
+          transform: translateY(0);
         }
       `}</style>
     </div>

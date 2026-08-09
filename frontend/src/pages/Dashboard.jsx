@@ -58,13 +58,13 @@ function Navbar({ onMyWorkClick }) {
         <div className="hidden md:flex gap-8 ml-auto mr-8">
           <button
             onClick={onMyWorkClick}
-            className="font-semibold text-white hover:text-blue-600 transition rounded-none"
+            className=" font-sans text-white hover:text-blue-600 transition rounded-none"
           >
             My Work
           </button>
           <button
             onClick={() => navigate("/pricing")}
-            className="font-semibold text-white hover:text-blue-600 transition rounded-none"
+            className=" font-sans  text-white hover:text-blue-600 transition rounded-none"
           >
             Pricing
           </button>
@@ -161,7 +161,7 @@ function Navbar({ onMyWorkClick }) {
               onMyWorkClick();
               setMobileMenuOpen(false);
             }}
-            className="p-4 border-b border-slate-100 text-left font-semibold text-slate-700 hover:bg-slate-50 active:bg-slate-100 transition-colors rounded-none"
+            className="p-4 border-b border-slate-100 text-left  text-slate-700 hover:bg-slate-50 active:bg-slate-100 transition-colors rounded-none"
           >
             My Work
           </button>

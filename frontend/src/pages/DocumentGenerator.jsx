@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
 import bgImage from "../assets/formbg.webp";
@@ -68,6 +68,36 @@ function DocumentGenerator() {
   const [purchasers, setPurchasers] = useState([
     { title: "Mr.", name: "", age: "", pan: "" },
   ]);
+
+  // =========================================================================
+  // SCROLL ANIMATION OBSERVER
+  // =========================================================================
+  useEffect(() => {
+    const observerOptions = {
+      root: null,
+      rootMargin: "50px", // Triggers slightly before element enters the viewport
+      threshold: 0.1, // 10% of the element must be visible
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          // Unobserve so it only animates once per load
+          observer.unobserve(entry.target);
+        }
+      });
+    }, observerOptions);
+
+    // Re-select elements that are not yet visible.
+    // This allows newly added Sellers/Purchasers to animate in dynamically!
+    const elements = document.querySelectorAll(
+      ".animate-on-scroll:not(.is-visible)",
+    );
+    elements.forEach((el) => observer.observe(el));
+
+    return () => observer.disconnect();
+  }, [sellers.length, purchasers.length]); // Dependency array ensures dynamic fields get observed
 
   const handleFileUpload = async (event) => {
     const file = event.target.files[0];
@@ -241,8 +271,6 @@ function DocumentGenerator() {
         html: annexureATemplate(finalData),
       });
 
-    // Inside handleGenerate(), where you push to the documents array:
-
     if (selectedDocs.includes("Consent Letter CIDCO")) {
       documents.push({
         title: "Consent Letter (CIDCO Transfer)",
@@ -250,16 +278,12 @@ function DocumentGenerator() {
       });
     }
 
-    // Inside handleGenerate(), where you push to the documents array:
-
     if (selectedDocs.includes("Affidavit Cum Undertaking Loan")) {
       documents.push({
         title: "Affidavit Cum Undertaking (Loan)",
         html: affidavitLoanTemplate(finalData),
       });
     }
-
-    // Inside handleGenerate(), where you push to the documents array:
 
     if (selectedDocs.includes("NOC")) {
       documents.push({
@@ -290,6 +314,21 @@ function DocumentGenerator() {
           .custom-scrollbar::-webkit-scrollbar-thumb:hover {
             background: #94a3b8;
           }
+
+          /* =========================================================
+             PERFECT SCROLL ANIMATIONS (Slow & Synced)
+             ========================================================= */
+          .animate-on-scroll {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: opacity 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), 
+                        transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+          }
+          
+          .animate-on-scroll.is-visible {
+            opacity: 1;
+            transform: translateY(0);
+          }
         `}
       </style>
       <div
@@ -309,7 +348,7 @@ function DocumentGenerator() {
 
       <div className="absolute right-0 top-0 h-screen w-full lg:w-[55%] xl:w-[50%] flex flex-col items-center justify-start bg-white shadow-[-20px_0_40px_rgba(0,0,0,0.05)] overflow-y-auto custom-scrollbar">
         <div className="w-full max-w-3xl p-6 lg:p-10">
-          <div className="w-full flex justify-center lg:hidden mb-8">
+          <div className="w-full flex justify-center lg:hidden mb-8 animate-on-scroll">
             <img
               src={logo}
               alt="Logo"
@@ -317,7 +356,10 @@ function DocumentGenerator() {
             />
           </div>
 
-          <div className="mb-6">
+          <div
+            className="mb-6 animate-on-scroll"
+            style={{ transitionDelay: "0.1s" }}
+          >
             <div className="inline-block bg-[#f0f5ff] text-[#0055ff] font-bold text-[10px] px-2.5 py-1 mb-3 rounded-sm tracking-widest uppercase border border-[#d6e4ff]">
               AI Powered Agreement
             </div>
@@ -329,10 +371,16 @@ function DocumentGenerator() {
             </p>
           </div>
 
-          <hr className="border-slate-100 mb-6" />
+          <hr
+            className="border-slate-100 mb-6 animate-on-scroll"
+            style={{ transitionDelay: "0.1s" }}
+          />
 
           {/* Upload Section with Isolated Loader */}
-          <div className="mb-6 relative">
+          <div
+            className="mb-6 relative animate-on-scroll"
+            style={{ transitionDelay: "0.2s" }}
+          >
             <input
               type="file"
               accept=".pdf, .png, .jpg, .jpeg, .doc, .docx"
@@ -356,7 +404,6 @@ function DocumentGenerator() {
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  strokeLinejoin="round"
                   strokeWidth="2"
                   d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
                 />
@@ -377,7 +424,10 @@ function DocumentGenerator() {
           </div>
 
           {selectedDocs.length > 0 && (
-            <div className="mb-6 bg-[#f8fafc] border border-slate-200 p-4 rounded-md">
+            <div
+              className="mb-6 bg-[#f8fafc] border border-slate-200 p-4 rounded-md animate-on-scroll"
+              style={{ transitionDelay: "0.2s" }}
+            >
               <Label>Selected Documents for Generation</Label>
               <div className="flex flex-wrap gap-2 mt-2">
                 {selectedDocs.map((doc) => (
@@ -392,82 +442,117 @@ function DocumentGenerator() {
             </div>
           )}
 
-          <SectionHeader number="1" title="Property & Document Details" />
-          <div className="bg-[#fcfdff] border border-slate-200 p-4 rounded-md mb-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label>Place of Execution</Label>
-                <Input
-                  name="placeOfExecution"
-                  placeholder="e.g. Mumbai"
-                  value={formData.placeOfExecution}
-                  onChange={handleChange}
-                />
-              </div>
-              <div>
-                <Label>Society Name</Label>
-                <Input
-                  name="societyName"
-                  placeholder="e.g. Sunrise CHS"
-                  value={formData.societyName}
-                  onChange={handleChange}
-                />
-              </div>
-              <div>
-                <Label>Flat No.</Label>
-                <Input
-                  name="flatNo"
-                  placeholder="e.g. 402"
-                  value={formData.flatNo}
-                  onChange={handleChange}
-                />
-              </div>
-              <div>
-                <Label>Building Address</Label>
-                <Input
-                  name="buildingAddress"
-                  placeholder="e.g. Wing A"
-                  value={formData.buildingAddress}
-                  onChange={handleChange}
-                />
-              </div>
-              <div className="md:col-span-2">
-                <Label>Property Full Address</Label>
-                <textarea
-                  name="propertyAddress"
-                  placeholder="Enter the complete address here..."
-                  value={formData.propertyAddress}
-                  onChange={handleChange}
-                  className="w-full bg-white border border-slate-200 p-2.5 outline-none focus:border-[#0055ff] transition-colors text-slate-700 text-sm rounded-sm placeholder:text-slate-400 h-16 resize-none"
-                />
-              </div>
-              <div>
-                <Label>Share Certificate Number</Label>
-                <Input
-                  name="shareCertificateNumber"
-                  placeholder="e.g. 1502"
-                  value={formData.shareCertificateNumber}
-                  onChange={handleChange}
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
+          <div
+            className="animate-on-scroll"
+            style={{ transitionDelay: "0.3s" }}
+          >
+            <SectionHeader number="1" title="Property & Document Details" />
+            <div className="bg-[#fcfdff] border border-slate-200 p-4 rounded-md mb-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label>Distinctive From</Label>
+                  <Label>Place of Execution</Label>
                   <Input
-                    type="number"
-                    name="shareDistinctiveFrom"
-                    placeholder="From"
-                    value={formData.shareDistinctiveFrom}
+                    name="placeOfExecution"
+                    placeholder="e.g. Mumbai"
+                    value={formData.placeOfExecution}
                     onChange={handleChange}
                   />
                 </div>
                 <div>
-                  <Label>Distinctive To</Label>
+                  <Label>Society Name</Label>
+                  <Input
+                    name="societyName"
+                    placeholder="e.g. Sunrise CHS"
+                    value={formData.societyName}
+                    onChange={handleChange}
+                  />
+                </div>
+                <div>
+                  <Label>Flat No.</Label>
+                  <Input
+                    name="flatNo"
+                    placeholder="e.g. 402"
+                    value={formData.flatNo}
+                    onChange={handleChange}
+                  />
+                </div>
+                <div>
+                  <Label>Building Address</Label>
+                  <Input
+                    name="buildingAddress"
+                    placeholder="e.g. Wing A"
+                    value={formData.buildingAddress}
+                    onChange={handleChange}
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <Label>Property Full Address</Label>
+                  <textarea
+                    name="propertyAddress"
+                    placeholder="Enter the complete address here..."
+                    value={formData.propertyAddress}
+                    onChange={handleChange}
+                    className="w-full bg-white border border-slate-200 p-2.5 outline-none focus:border-[#0055ff] transition-colors text-slate-700 text-sm rounded-sm placeholder:text-slate-400 h-16 resize-none"
+                  />
+                </div>
+                <div>
+                  <Label>Share Certificate Number</Label>
+                  <Input
+                    name="shareCertificateNumber"
+                    placeholder="e.g. 1502"
+                    value={formData.shareCertificateNumber}
+                    onChange={handleChange}
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label>Distinctive From</Label>
+                    <Input
+                      type="number"
+                      name="shareDistinctiveFrom"
+                      placeholder="From"
+                      value={formData.shareDistinctiveFrom}
+                      onChange={handleChange}
+                    />
+                  </div>
+                  <div>
+                    <Label>Distinctive To</Label>
+                    <Input
+                      type="number"
+                      name="shareDistinctiveTo"
+                      placeholder="To"
+                      value={formData.shareDistinctiveTo}
+                      onChange={handleChange}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div
+            className="animate-on-scroll"
+            style={{ transitionDelay: "0.4s" }}
+          >
+            <SectionHeader number="2" title="Transaction Details" />
+            <div className="bg-[#fcfdff] border border-slate-200 p-4 rounded-md mb-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <Label>Total Consideration Amount</Label>
                   <Input
                     type="number"
-                    name="shareDistinctiveTo"
-                    placeholder="To"
-                    value={formData.shareDistinctiveTo}
+                    name="totalConsideration"
+                    placeholder="Amount in Rs."
+                    value={formData.totalConsideration}
+                    onChange={handleChange}
+                  />
+                </div>
+                <div>
+                  <Label>Bank Name</Label>
+                  <Input
+                    name="bankName"
+                    placeholder="e.g. HDFC Bank"
+                    value={formData.bankName}
                     onChange={handleChange}
                   />
                 </div>
@@ -475,48 +560,26 @@ function DocumentGenerator() {
             </div>
           </div>
 
-          <SectionHeader number="2" title="Transaction Details" />
-          <div className="bg-[#fcfdff] border border-slate-200 p-4 rounded-md mb-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label>Total Consideration Amount</Label>
-                <Input
-                  type="number"
-                  name="totalConsideration"
-                  placeholder="Amount in Rs."
-                  value={formData.totalConsideration}
-                  onChange={handleChange}
-                />
-              </div>
-              <div>
-                <Label>Bank Name</Label>
-                <Input
-                  name="bankName"
-                  placeholder="e.g. HDFC Bank"
-                  value={formData.bankName}
-                  onChange={handleChange}
-                />
-              </div>
+          <hr className="border-slate-100 my-6 animate-on-scroll" />
+
+          <div className="animate-on-scroll">
+            <SectionHeader number="3" title="Seller Details" />
+            <div className="bg-[#fcfdff] border border-slate-200 p-4 rounded-md mb-4 shadow-sm">
+              <Label>Common Address For All Sellers</Label>
+              <Input
+                name="sellerAddress"
+                placeholder="Enter the shared residential address here..."
+                value={formData.sellerAddress}
+                onChange={handleChange}
+              />
             </div>
-          </div>
-
-          <hr className="border-slate-100 my-6" />
-
-          <SectionHeader number="3" title="Seller Details" />
-          <div className="bg-[#fcfdff] border border-slate-200 p-4 rounded-md mb-4 shadow-sm">
-            <Label>Common Address For All Sellers</Label>
-            <Input
-              name="sellerAddress"
-              placeholder="Enter the shared residential address here..."
-              value={formData.sellerAddress}
-              onChange={handleChange}
-            />
           </div>
 
           {sellers.map((seller, index) => (
             <div
-              key={index}
-              className="bg-white border border-slate-200 p-4 rounded-md mb-4 shadow-sm relative"
+              key={`seller-${index}`}
+              className="bg-white border border-slate-200 p-4 rounded-md mb-4 shadow-sm relative animate-on-scroll"
+              style={{ transitionDelay: `${index * 0.1}s` }}
             >
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-[#0055ff] font-bold text-xs tracking-widest uppercase">
@@ -582,29 +645,32 @@ function DocumentGenerator() {
 
           <button
             onClick={addSeller}
-            className="flex items-center gap-2 bg-[#f0f5ff] text-[#0055ff] text-xs font-bold px-4 py-2 rounded-sm hover:bg-[#e0edff] transition-colors mb-6"
+            className="flex items-center gap-2 bg-[#f0f5ff] text-[#0055ff] text-xs font-bold px-4 py-2 rounded-sm hover:bg-[#e0edff] transition-colors mb-6 animate-on-scroll"
           >
             <span className="text-lg leading-none font-normal">+</span> ADD
             ANOTHER SELLER
           </button>
 
-          <hr className="border-slate-100 my-6" />
+          <hr className="border-slate-100 my-6 animate-on-scroll" />
 
-          <SectionHeader number="4" title="Purchaser Details" />
-          <div className="bg-[#fcfdff] border border-slate-200 p-4 rounded-md mb-4 shadow-sm">
-            <Label>Common Address For All Purchasers</Label>
-            <Input
-              name="purchaserAddress"
-              placeholder="Enter the shared residential address here..."
-              value={formData.purchaserAddress}
-              onChange={handleChange}
-            />
+          <div className="animate-on-scroll">
+            <SectionHeader number="4" title="Purchaser Details" />
+            <div className="bg-[#fcfdff] border border-slate-200 p-4 rounded-md mb-4 shadow-sm">
+              <Label>Common Address For All Purchasers</Label>
+              <Input
+                name="purchaserAddress"
+                placeholder="Enter the shared residential address here..."
+                value={formData.purchaserAddress}
+                onChange={handleChange}
+              />
+            </div>
           </div>
 
           {purchasers.map((purchaser, index) => (
             <div
-              key={index}
-              className="bg-white border border-slate-200 p-4 rounded-md mb-4 shadow-sm relative"
+              key={`purchaser-${index}`}
+              className="bg-white border border-slate-200 p-4 rounded-md mb-4 shadow-sm relative animate-on-scroll"
+              style={{ transitionDelay: `${index * 0.1}s` }}
             >
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-[#0055ff] font-bold text-xs tracking-widest uppercase">
@@ -674,13 +740,13 @@ function DocumentGenerator() {
 
           <button
             onClick={addPurchaser}
-            className="flex items-center gap-2 bg-[#f0f5ff] text-[#0055ff] text-xs font-bold px-4 py-2 rounded-sm hover:bg-[#e0edff] transition-colors mb-8"
+            className="flex items-center gap-2 bg-[#f0f5ff] text-[#0055ff] text-xs font-bold px-4 py-2 rounded-sm hover:bg-[#e0edff] transition-colors mb-8 animate-on-scroll"
           >
             <span className="text-lg leading-none font-normal">+</span> ADD
             ANOTHER PURCHASER
           </button>
 
-          <div className="flex flex-col sm:flex-row justify-end gap-3 mt-6 pt-5 border-t border-slate-200">
+          <div className="flex flex-col sm:flex-row justify-end gap-3 mt-6 pt-5 border-t border-slate-200 animate-on-scroll">
             <button
               onClick={() => navigate("/all-documents")}
               className="bg-white border border-slate-300 text-slate-700 px-6 py-2.5 text-sm font-bold hover:bg-slate-50 transition-colors"

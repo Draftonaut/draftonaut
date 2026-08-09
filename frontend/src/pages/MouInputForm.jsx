@@ -401,6 +401,44 @@ function MouInputForm() {
   const timingOptions = ["Before Execution", "After Execution"];
 
   // =========================================================================
+  // SCROLL ANIMATION OBSERVER
+  // =========================================================================
+  useEffect(() => {
+    const observerOptions = {
+      root: null,
+      rootMargin: "50px",
+      threshold: 0.1,
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        }
+      });
+    }, observerOptions);
+
+    // Re-select elements that are not yet visible to handle dynamically added fields
+    const elements = document.querySelectorAll(
+      ".animate-on-scroll:not(.is-visible)",
+    );
+    elements.forEach((el) => observer.observe(el));
+
+    return () => observer.disconnect();
+  }, [
+    sellers.length,
+    purchasers.length,
+    partPayments.length,
+    cashPayments.length,
+    showToken,
+    showFullFinal,
+    showLoan,
+    showBrokerage,
+    mortgage.isMortgaged,
+  ]);
+
+  // =========================================================================
   // CAMERA HANDLERS (PC SUPPORT)
   // =========================================================================
 
@@ -740,7 +778,8 @@ function MouInputForm() {
 
       <div className="absolute top-16 lg:top-0 right-0 w-full lg:w-1/2 h-[calc(100%-4rem)] lg:h-full flex flex-col bg-white lg:bg-white/95 lg:backdrop-blur-md lg:border-l border-white/40 z-10 lg:shadow-[-20px_0_40px_rgba(0,0,0,0.1)]">
         <div className="flex-1 overflow-y-auto p-5 md:p-10 lg:p-12 custom-scrollbar space-y-10 pb-20">
-          <div className="border-b border-slate-200 pb-6 text-center lg:text-left pt-2 lg:pt-0">
+          {/* HEADER SECTION */}
+          <div className="border-b border-slate-200 pb-6 text-center lg:text-left pt-2 lg:pt-0 animate-on-scroll">
             <div className="inline-flex items-center justify-center px-3 py-1 mb-4 bg-blue-50 border border-blue-100 text-[#0269ff] text-[10px] font-bold uppercase tracking-widest rounded-none">
               AI Powered MOU
             </div>
@@ -754,7 +793,7 @@ function MouInputForm() {
           </div>
 
           {/* ================= SECTION 1: EXECUTION ================= */}
-          <section>
+          <section className="animate-on-scroll">
             <div className="flex items-center justify-between mb-5">
               <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <span className="w-6 h-6 bg-[#0269ff] text-white flex items-center justify-center text-xs rounded-none">
@@ -784,7 +823,7 @@ function MouInputForm() {
 
           {/* ================= SECTION 2: SELLERS ================= */}
           <section>
-            <div className="flex items-center justify-between mb-5 pt-6 border-t border-slate-200">
+            <div className="flex items-center justify-between mb-5 pt-6 border-t border-slate-200 animate-on-scroll">
               <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <span className="w-6 h-6 bg-[#0269ff] text-white flex items-center justify-center text-xs rounded-none">
                   2
@@ -792,7 +831,7 @@ function MouInputForm() {
                 Transferor(s) / Seller(s)
               </h2>
             </div>
-            <div className="p-4 md:p-5 mb-5 bg-slate-50 border border-slate-200 rounded-none">
+            <div className="p-4 md:p-5 mb-5 bg-slate-50 border border-slate-200 rounded-none animate-on-scroll">
               <InputField
                 label="Common Address for All Sellers"
                 name="sellerAddress"
@@ -805,7 +844,8 @@ function MouInputForm() {
               {sellers.map((seller, index) => (
                 <div
                   key={`seller-${index}`}
-                  className="p-5 md:p-6 bg-white border border-slate-200 shadow-sm transition hover:border-blue-200 rounded-none"
+                  className="p-5 md:p-6 bg-white border border-slate-200 shadow-sm transition hover:border-blue-200 rounded-none animate-on-scroll"
+                  style={{ transitionDelay: `${index * 0.1}s` }}
                 >
                   {/* Title & Action Buttons Row */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
@@ -987,7 +1027,7 @@ function MouInputForm() {
                   panCard: "",
                 })
               }
-              className="mt-4 px-4 py-2 text-[#0269ff] bg-blue-50 hover:bg-blue-100 text-xs font-bold uppercase tracking-wide transition flex items-center gap-2 rounded-none"
+              className="mt-4 px-4 py-2 text-[#0269ff] bg-blue-50 hover:bg-blue-100 text-xs font-bold uppercase tracking-wide transition flex items-center gap-2 rounded-none animate-on-scroll"
             >
               + Add Another Seller
             </button>
@@ -995,7 +1035,7 @@ function MouInputForm() {
 
           {/* ================= SECTION 3: PURCHASERS ================= */}
           <section>
-            <div className="flex items-center justify-between mb-5 pt-6 border-t border-slate-200">
+            <div className="flex items-center justify-between mb-5 pt-6 border-t border-slate-200 animate-on-scroll">
               <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <span className="w-6 h-6 bg-[#0269ff] text-white flex items-center justify-center text-xs rounded-none">
                   3
@@ -1003,7 +1043,7 @@ function MouInputForm() {
                 Transferee(s) / Purchaser(s)
               </h2>
             </div>
-            <div className="p-4 md:p-5 mb-5 bg-slate-50 border border-slate-200 rounded-none">
+            <div className="p-4 md:p-5 mb-5 bg-slate-50 border border-slate-200 rounded-none animate-on-scroll">
               <InputField
                 label="Common Address for All Purchasers"
                 name="purchaserAddress"
@@ -1016,7 +1056,8 @@ function MouInputForm() {
               {purchasers.map((purchaser, index) => (
                 <div
                   key={`purchaser-${index}`}
-                  className="p-5 md:p-6 bg-white border border-slate-200 shadow-sm transition hover:border-blue-200 rounded-none"
+                  className="p-5 md:p-6 bg-white border border-slate-200 shadow-sm transition hover:border-blue-200 rounded-none animate-on-scroll"
+                  style={{ transitionDelay: `${index * 0.1}s` }}
                 >
                   {/* Title & Action Buttons Row */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
@@ -1198,14 +1239,14 @@ function MouInputForm() {
                   panCard: "",
                 })
               }
-              className="mt-4 px-4 py-2 text-[#0269ff] bg-blue-50 hover:bg-blue-100 text-xs font-bold uppercase tracking-wide transition flex items-center gap-2 rounded-none"
+              className="mt-4 px-4 py-2 text-[#0269ff] bg-blue-50 hover:bg-blue-100 text-xs font-bold uppercase tracking-wide transition flex items-center gap-2 rounded-none animate-on-scroll"
             >
               + Add Another Purchaser
             </button>
           </section>
 
           {/* ================= SECTION 4: PROPERTY DETAILS ================= */}
-          <section>
+          <section className="animate-on-scroll">
             <div className="flex items-center justify-between mb-5 pt-6 border-t border-slate-200">
               <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <span className="w-6 h-6 bg-[#0269ff] text-white flex items-center justify-center text-xs rounded-none">
@@ -1268,7 +1309,7 @@ function MouInputForm() {
 
           {/* ================= SECTION 5: FINANCIAL OVERVIEW ================= */}
           <section>
-            <div className="flex items-center justify-between mb-5 pt-6 border-t border-slate-200">
+            <div className="flex items-center justify-between mb-5 pt-6 border-t border-slate-200 animate-on-scroll">
               <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <span className="w-6 h-6 bg-[#0269ff] text-white flex items-center justify-center text-xs rounded-none">
                   5
@@ -1278,7 +1319,7 @@ function MouInputForm() {
             </div>
 
             <div className="space-y-4">
-              <div className="grid md:grid-cols-2 gap-4 p-4 bg-slate-50 border border-slate-200 rounded-none">
+              <div className="grid md:grid-cols-2 gap-4 p-4 bg-slate-50 border border-slate-200 rounded-none animate-on-scroll">
                 <InputField
                   label="Total Consideration Amount (Rs.)"
                   name="totalConsideration"
@@ -1338,7 +1379,7 @@ function MouInputForm() {
                 </div>
               )}
 
-              <div className="pt-2 border-t border-slate-200 mt-4">
+              <div className="pt-2 border-t border-slate-200 mt-4 animate-on-scroll">
                 <p className="text-xs font-bold text-slate-500 uppercase mb-2">
                   Add Payment Tranches
                 </p>
@@ -1468,7 +1509,7 @@ function MouInputForm() {
 
               {/* 2. PART PAYMENTS */}
               {partPayments.length > 0 && (
-                <div className="p-4 bg-white border border-slate-200 shadow-sm rounded-none animate-fade-in">
+                <div className="p-4 bg-white border border-slate-200 shadow-sm rounded-none animate-fade-in animate-on-scroll">
                   <h3 className="text-xs font-bold text-[#0269ff] mb-4 uppercase tracking-wider">
                     Part Payment(s)
                   </h3>
@@ -1556,7 +1597,7 @@ function MouInputForm() {
 
               {/* 3. FULL & FINAL */}
               {showFullFinal && (
-                <div className="p-4 bg-white border border-slate-200 shadow-sm rounded-none relative animate-fade-in">
+                <div className="p-4 bg-white border border-slate-200 shadow-sm rounded-none relative animate-fade-in animate-on-scroll">
                   <button
                     type="button"
                     onClick={() => {
@@ -1644,7 +1685,7 @@ function MouInputForm() {
 
               {/* 4. CASH PAYMENTS */}
               {cashPayments.length > 0 && (
-                <div className="p-4 bg-white border border-slate-200 shadow-sm rounded-none animate-fade-in">
+                <div className="p-4 bg-white border border-slate-200 shadow-sm rounded-none animate-fade-in animate-on-scroll">
                   <h3 className="text-xs font-bold text-[#0269ff] mb-4 uppercase tracking-wider">
                     Cash Payment Schedule
                   </h3>
@@ -1702,7 +1743,7 @@ function MouInputForm() {
 
               {/* 5. LOAN */}
               {showLoan && (
-                <div className="p-4 bg-white border border-slate-200 shadow-sm rounded-none relative animate-fade-in">
+                <div className="p-4 bg-white border border-slate-200 shadow-sm rounded-none relative animate-fade-in animate-on-scroll">
                   <button
                     type="button"
                     onClick={() => {
@@ -1752,7 +1793,7 @@ function MouInputForm() {
           </section>
 
           {/* ================= SECTION 6: MORTGAGE DETAILS ================= */}
-          <section>
+          <section className="animate-on-scroll">
             <div className="flex items-center justify-between mb-5 pt-6 border-t border-slate-200">
               <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <span className="w-6 h-6 bg-[#0269ff] text-white flex items-center justify-center text-xs rounded-none">
@@ -1834,7 +1875,7 @@ function MouInputForm() {
           </section>
 
           {/* ================= SECTION 7: BROKERAGE & DEADLINE ================= */}
-          <section>
+          <section className="animate-on-scroll">
             <div className="flex items-center justify-between mb-5 pt-6 border-t border-slate-200">
               <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <span className="w-6 h-6 bg-[#0269ff] text-white flex items-center justify-center text-xs rounded-none">
@@ -1890,7 +1931,7 @@ function MouInputForm() {
               </div>
 
               {showBrokerage && (
-                <div className="mt-6 pt-6 border-t border-slate-200 relative grid md:grid-cols-2 gap-4 animate-fade-in">
+                <div className="mt-6 pt-6 border-t border-slate-200 relative grid md:grid-cols-2 gap-4 animate-fade-in animate-on-scroll">
                   <button
                     type="button"
                     onClick={() => {
@@ -1959,7 +2000,7 @@ function MouInputForm() {
           </section>
 
           {/* ================= FOOTER ================= */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mt-10 pt-6 border-t border-slate-200 gap-4">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mt-10 pt-6 border-t border-slate-200 gap-4 animate-on-scroll">
             <div className="flex flex-col">
               <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">
                 Step 1 of 2
@@ -2105,6 +2146,22 @@ function MouInputForm() {
             opacity: 1;
             transform: translateY(0);
           }
+        }
+
+        /* =========================================================
+           PERFECT SCROLL ANIMATIONS (Slow & Synced)
+           ========================================================= */
+        .animate-on-scroll {
+          opacity: 0;
+          transform: translateY(40px);
+          transition:
+            opacity 0.8s cubic-bezier(0.2, 0.8, 0.2, 1),
+            transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .animate-on-scroll.is-visible {
+          opacity: 1;
+          transform: translateY(0);
         }
       `}</style>
     </div>
