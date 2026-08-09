@@ -1,11 +1,12 @@
 import { useEffect, useState, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import { Editor } from "@tinymce/tinymce-react";
 import axios from "axios";
 import { auth } from "../firebase";
 import html2pdf from "html2pdf.js";
 
-// IMPORT YOUR ASSETS HERE (Adjust filenames as needed)
-import bgImage from "../assets/agreementbg.webp";
+// IMPORT YOUR ASSETS HERE
+import bgImage from "../assets/agreementbg.webp"; // Kept import if needed elsewhere
 import logoImage from "../assets/logoblue.png";
 
 // 100% FREE LOCAL TINYMCE IMPORTS
@@ -15,7 +16,7 @@ import "tinymce/themes/silver";
 import "tinymce/icons/default";
 import "tinymce/skins/ui/oxide/skin.css";
 
-// PLUGINS (Removed "help" to fix the 404 console error)
+// PLUGINS
 import "tinymce/plugins/advlist";
 import "tinymce/plugins/autolink";
 import "tinymce/plugins/lists";
@@ -35,7 +36,7 @@ import "tinymce/plugins/wordcount";
 import "tinymce/plugins/pagebreak";
 
 // =========================================================================
-// FORMATTING ENGINE
+// FORMATTING ENGINE (UNTOUCHED LOGIC)
 // =========================================================================
 
 const generatePartyFormats = (parties) => {
@@ -93,7 +94,6 @@ const generatePartyFormats = (parties) => {
   };
 };
 
-// Helper function to safely strip commas and convert to number to fix the "63,00,000" parsing error
 const parseSafeNumber = (val) => {
   if (!val) return 0;
   const cleanVal = String(val).replace(/,/g, "");
@@ -101,14 +101,24 @@ const parseSafeNumber = (val) => {
   return isNaN(num) ? 0 : num;
 };
 
+// =========================================================================
+// MAIN COMPONENT
+// =========================================================================
+
 function GenerateAgreement() {
-  const [agreement, setAgreement] = useState("");
-  const [pageSize, setPageSize] = useState("A4");
+  const navigate = useNavigate();
   const editorRef = useRef(null);
 
-  // =========================================================================
-  // CHATBOT STATE & LOGIC
-  // =========================================================================
+  // Core Data States
+  const [agreement, setAgreement] = useState("");
+  const [pageSize, setPageSize] = useState("A4");
+
+  // UI States
+  const [isDownloadMenuOpen, setIsDownloadMenuOpen] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const downloadMenuRef = useRef(null);
+
+  // Chatbot States
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [chatInput, setChatInput] = useState("");
   const [chatMessages, setChatMessages] = useState([
@@ -119,28 +129,51 @@ function GenerateAgreement() {
   ]);
   const chatEndRef = useRef(null);
 
-  // Scroll to bottom of chat when new messages arrive
+  // =========================================================================
+  // USER CUSTOM GRADIENT STYLE
+  // =========================================================================
+  const gradientStyle = {
+    backgroundColor: "#8D81F2",
+    backgroundImage:
+      "linear-gradient(311deg, rgba(141, 129, 242, 1) 0%, rgba(255, 255, 255, 1) 100%)",
+  };
+
+  // Close download dropdown on outside click
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (
+        downloadMenuRef.current &&
+        !downloadMenuRef.current.contains(event.target)
+      ) {
+        setIsDownloadMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  // Chatbot Auto-scroll
   useEffect(() => {
     if (chatEndRef.current) {
       chatEndRef.current.scrollIntoView({ behavior: "smooth" });
     }
   }, [chatMessages, isChatOpen]);
 
+  // =========================================================================
+  // CHATBOT LOGIC (UNTOUCHED)
+  // =========================================================================
   const handleSendMessage = async (textOverride = null, prefix = "") => {
     const textToSend = textOverride || chatInput;
     if (!textToSend.trim()) return;
 
-    // 1. Add User Message to the chat window
     const userMsg = { sender: "user", text: prefix + textToSend };
     setChatMessages((prev) => [...prev, userMsg]);
     setChatInput("");
 
-    // 2. Add a temporary "Thinking..." message
     const loadingMsg = { sender: "bot", text: "Thinking...", isLoading: true };
     setChatMessages((prev) => [...prev, loadingMsg]);
 
     try {
-      // 3. Make the ACTUAL API call to your backend server
       const response = await axios.post(
         "https://draftonaut.onrender.com/api/ai-clause",
         {
@@ -148,14 +181,12 @@ function GenerateAgreement() {
         },
       );
 
-      // 4. Remove the "Thinking..." message and display the AI's response
       const botMsg = { sender: "bot", text: response.data.reply };
       setChatMessages((prev) =>
         prev.filter((msg) => !msg.isLoading).concat(botMsg),
       );
     } catch (error) {
       console.error("AI API Error:", error);
-      // Fallback error message if the server fails
       const errorMsg = {
         sender: "bot",
         text: "Sorry, I couldn't connect to the AI server. Please check if your backend is running.",
@@ -190,11 +221,10 @@ function GenerateAgreement() {
   };
 
   // =========================================================================
-  // EXPORT FUNCTIONS
+  // EXPORT & SAVE FUNCTIONS (UNTOUCHED)
   // =========================================================================
-
   const exportToWord = () => {
-    // Wrap the HTML so MS Word recognizes it as a document
+    setIsDownloadMenuOpen(false);
     const preHtml = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>Agreement</title></head><body>`;
     const postHtml = "</body></html>";
     const html = preHtml + agreement + postHtml;
@@ -219,11 +249,10 @@ function GenerateAgreement() {
   };
 
   const exportToPDF = () => {
-    // Create a temporary element to hold the agreement HTML for formatting
+    setIsDownloadMenuOpen(false);
     const element = document.createElement("div");
     element.innerHTML = agreement;
 
-    // Apply baseline styles to match the editor look in the PDF
     element.style.padding = "40px";
     element.style.fontFamily = "Cambria, Georgia, serif";
     element.style.fontSize = "14pt";
@@ -245,10 +274,6 @@ function GenerateAgreement() {
     html2pdf().set(opt).from(element).save();
   };
 
-  // =========================================================================
-  // SAVE DRAFT
-  // =========================================================================
-
   const saveDraft = async () => {
     try {
       const user = auth.currentUser;
@@ -261,9 +286,7 @@ function GenerateAgreement() {
       const agreementForm = JSON.parse(
         localStorage.getItem("agreementForm") || "{}",
       );
-
       const ownershipHistory = localStorage.getItem("ownershipHistory") || "";
-
       const uploadedDocuments = JSON.parse(
         localStorage.getItem("uploadedDocuments") || "[]",
       );
@@ -288,11 +311,13 @@ function GenerateAgreement() {
     }
   };
 
+  // =========================================================================
+  // CORE DRAFTING LOGIC (UNTOUCHED)
+  // =========================================================================
   const pageDimensions = {
     A4: { width: "210mm", minHeight: "297mm", printSize: "A4" },
     Legal: { width: "215.9mm", minHeight: "355.6mm", printSize: "legal" },
   };
-
   const currentLayout = pageDimensions[pageSize];
 
   useEffect(() => {
@@ -321,10 +346,6 @@ function GenerateAgreement() {
       inlineNames: "N/A",
     };
 
-    // =========================================================================
-    // DYNAMIC GRAMMAR VARIABLES
-    // =========================================================================
-
     const isSellerPlural = data.sellers && data.sellers.length > 1;
     const isPurchaserPlural = data.purchasers && data.purchasers.length > 1;
 
@@ -336,7 +357,6 @@ function GenerateAgreement() {
     const transferorWord = isSellerPlural ? "Transferors" : "Transferor";
     const transfereeWord = isPurchaserPlural ? "Transferees" : "Transeree";
 
-    // Verbs
     const sellerAgree = isSellerPlural ? "agree" : "agrees";
     const purchaserAgree = isPurchaserPlural ? "agree" : "agrees";
     const sellerHave = isSellerPlural ? "have" : "has";
@@ -350,7 +370,6 @@ function GenerateAgreement() {
     const sellerAdmit = isSellerPlural ? "admit" : "admits";
     const sellerAcknowledge = isSellerPlural ? "acknowledge" : "acknowledges";
 
-    // Pronouns & Nouns
     const sellerPronoun = isSellerPlural ? "their" : "his";
     const sellerPronounSubj = isSellerPlural ? "they" : "he";
     const sellerMe = isSellerPlural ? "us" : "me";
@@ -360,7 +379,6 @@ function GenerateAgreement() {
     const purchaserPronoun = isPurchaserPlural ? "their" : "his";
     const purchaserMember = isPurchaserPlural ? "members" : "member";
 
-    // Heirs and assigns
     const sellerHeir = isSellerPlural ? "heirs" : "heir";
     const sellerExecutor = isSellerPlural ? "executors" : "executor";
     const sellerAdministrator = isSellerPlural
@@ -375,7 +393,6 @@ function GenerateAgreement() {
       : "administrator";
     const purchaserAssign = isPurchaserPlural ? "assigns" : "assign";
 
-    // --- INHABITANT TEXT LOGIC ---
     const getInhabitantText = (arr) => {
       const count = arr ? arr.length : 0;
       if (count <= 1) return "an adult Indian Inhabitant";
@@ -387,14 +404,10 @@ function GenerateAgreement() {
     const sellerInhabitants = getInhabitantText(data.sellers);
     const purchaserInhabitants = getInhabitantText(data.purchasers);
 
-    // =========================================================================
-    // NEW: INDIAN CURRENCY FORMATTER
-    // =========================================================================
     const formatIndianCurrency = (amount) => {
       if (!amount || amount === "_________________")
         return "Rs. _________________/- (Rupees ____________ Only)";
 
-      // Strips out any commas before converting to a number to prevent parsing errors
       const cleanAmount = String(amount).replace(/,/g, "");
       const num = parseInt(cleanAmount, 10);
 
@@ -477,10 +490,6 @@ function GenerateAgreement() {
       return `Rs. ${formatString}/- (Rupees ${words} Only)`;
     };
 
-    // =========================================================================
-    // PROPERTY & PAYMENT VARIABLES
-    // =========================================================================
-
     const totalConsiderationNum = parseSafeNumber(
       data.property?.totalConsideration,
     );
@@ -493,7 +502,6 @@ function GenerateAgreement() {
     const loanBankName =
       data.property?.loanBankName || "any Bank/Financial Institution";
 
-    // SHARE CERTIFICATE VARIABLES
     const isShareCertIssued = data.property?.isShareCertificateIssued !== false;
     const certNo = data.property?.shareCertificateNumber || "_____";
     const certFrom = data.property?.shareDistinctiveNumberFrom || "_____";
@@ -552,21 +560,14 @@ function GenerateAgreement() {
 
     paymentSubClauses += `<p style="text-align: justify; line-height: 1.5; margin-bottom: 15px;">${String.fromCharCode(subChar)}). On receipt of full and final consideration of the sale price, the ${transferorWord} shall hand over all Original Documents in respect of the premises to the ${transfereeWord}.</p>`;
 
-    // =========================================================================
-    // DYNAMIC CLAUSE GENERATION (ISSUED VS NOT ISSUED)
-    // =========================================================================
-
-    // POINT 14 - BACKGROUND CLAUSE
     const whereasClause14 = isShareCertIssued
       ? `<p style="text-align: justify; line-height: 1.5; margin-bottom: 15px;">14. AND WHEREAS the ${transferorWord} is the member of the Society and holds Share Certificate No. <strong>${certNo}</strong> comprising of 5 Shares of face value of Rs. 50/- each bearing distinctive numbers from <strong>${certFrom}</strong> to <strong>${certTo}</strong> and by virtue of ${sellerPronoun} membership of the said Society is seized and possessed of or otherwise well and sufficiently entitled to the said Flat. The said Plot is more particularly described in the Schedule–I hereunder and the said Flat/Premises is more particularly described in the Schedule–II hereunder.</p>`
       : `<p style="text-align: justify; line-height: 1.5; margin-bottom: 15px;">14. AND WHEREAS the ${transferorWord} is the member of the Society and holds Share Certificate (yet to be issued by the Society) and by virtue of ${sellerPronoun} membership of the said Society is seized and possessed of or otherwise well and sufficiently entitled to the said Flat. The said Plot is more particularly described in the Schedule–I hereunder and the said Flat/Premises is more particularly described in the Schedule–II hereunder.</p>`;
 
-    // POINT 2 - TRANSFER AGREEMENT
     const witnessethPoint2 = isShareCertIssued
       ? `<p style="text-align: justify; line-height: 1.5; margin-bottom: 15px;">2. The ${transferorWord} ${sellerAgree} to convey and transfer and the ${transfereeWord} ${purchaserAgree} to purchase the aforesaid Flat and five Shares of Rs.50/- each, bearing distinctive numbers from <strong>${certFrom}</strong> to <strong>${certTo}</strong>, under Share Certificate No. <strong>${certNo}</strong>, issued by the said Society in favour of the ${transferorWord} TOGETHER WITH ${sellerPronoun} occupancy and other rights, title and interest in the said Premises in the said Society and other incidental rights and benefits, free from all encumbrances and liabilities, for a consideration of <strong>${considerationText}</strong> payable by the ${transfereeWord} to the ${transferorWord}.</p>`
       : `<p style="text-align: justify; line-height: 1.5; margin-bottom: 15px;">2. The ${transferorWord} ${sellerAgree} to convey and transfer and the ${transfereeWord} ${purchaserAgree} to purchase the aforesaid Flat and five/ten Shares of Rs.50/- each, to be issued by the said Society in favour of the ${transferorWord} TOGETHER WITH ${sellerPronoun} occupancy and other rights, title and interest in the said Premises in the said Society and other incidental rights and benefits, free from all encumbrances and liabilities, for a consideration of <strong>${considerationText}</strong> payable by the ${transfereeWord} to the ${transferorWord}.</p>`;
 
-    // POINT 5 - HANDOVER SUB-CLAUSES
     let point5Clauses = "";
     if (isShareCertIssued) {
       point5Clauses = `
@@ -749,285 +750,553 @@ On Or Towards The West By :  <strong>${westBoundary}</strong></p>
     setAgreement(finalAgreement);
   }, []);
 
+  // =========================================================================
+  // ICONS (FROM DOCUMENT PREVIEW)
+  // =========================================================================
+  const Icons = {
+    doc: (
+      <svg
+        className="w-5 h-5"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"
+        ></path>
+      </svg>
+    ),
+    checkCircle: (
+      <svg
+        className="w-4 h-4 text-green-500 shrink-0"
+        fill="currentColor"
+        viewBox="0 0 20 20"
+      >
+        <path
+          fillRule="evenodd"
+          d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+          clipRule="evenodd"
+        ></path>
+      </svg>
+    ),
+    undo: (
+      <svg
+        className="w-4 h-4"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"
+        ></path>
+      </svg>
+    ),
+    redo: (
+      <svg
+        className="w-4 h-4"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M21 10h-10a8 8 0 00-8 8v2M21 10l-6 6m6-6l-6-6"
+        ></path>
+      </svg>
+    ),
+    download: (
+      <svg
+        className="w-4 h-4 shrink-0"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+        ></path>
+      </svg>
+    ),
+    save: (
+      <svg
+        className="w-4 h-4 shrink-0"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"
+        ></path>
+      </svg>
+    ),
+    chevronDown: (
+      <svg
+        className="w-4 h-4 shrink-0"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M19 9l-7 7-7-7"
+        ></path>
+      </svg>
+    ),
+    menu: (
+      <svg
+        className="w-6 h-6 shrink-0"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M4 6h16M4 12h16M4 18h16"
+        ></path>
+      </svg>
+    ),
+    close: (
+      <svg
+        className="w-6 h-6 shrink-0"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M6 18L18 6M6 6l12 12"
+        ></path>
+      </svg>
+    ),
+  };
+
+  // =========================================================================
+  // RENDER (UI UPDATED WITH EXACT USER GRADIENT)
+  // =========================================================================
   return (
-    <div
-      className="min-h-screen p-4 sm:p-8 bg-cover bg-center bg-fixed relative"
-      style={{ backgroundImage: `url(${bgImage})` }}
-    >
-      <div className="max-w-5xl mx-auto">
-        {/* HEADER */}
-        <div className="backdrop-blur-sm border-b border-slate-200 p-4 shadow-sm flex flex-col md:flex-row justify-between items-center gap-4 bg-white/70">
-          {/* LOGO AND HEADING */}
-          <div className="flex items-center gap-3">
+    <>
+      <style>
+        {`
+          .font-futura {
+            font-family: "Futura PT", system-ui, -apple-system, sans-serif;
+          }
+          .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+          .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+          .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 0px; }
+          .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+          .hide-scrollbar::-webkit-scrollbar { display: none; }
+          .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        `}
+      </style>
+
+      <div className="h-screen w-screen flex bg-[#f4f5f7] font-futura text-slate-800 overflow-hidden relative">
+        {/* ================= MOBILE HEADER ================= */}
+        <div className="md:hidden absolute top-0 left-0 right-0 h-16 bg-white shadow-sm flex items-center justify-between px-4 border-b border-slate-200 z-30 rounded-none">
+          <button
+            className="text-slate-600 hover:text-slate-900 focus:outline-none rounded-none"
+            onClick={() => setIsSidebarOpen(true)}
+          >
+            {Icons.menu}
+          </button>
+          <img
+            src={logoImage}
+            alt="Draftonaut"
+            className="h-16 object-contain cursor-pointer"
+            onClick={() => navigate("/")}
+          />
+          <div className="w-6"></div>
+        </div>
+
+        {/* ================= MOBILE SIDEBAR OVERLAY ================= */}
+        {isSidebarOpen && (
+          <div
+            className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-40 md:hidden rounded-none"
+            onClick={() => setIsSidebarOpen(false)}
+          />
+        )}
+
+        {/* ================= LEFT SIDEBAR ================= */}
+        <div
+          className={`
+          fixed md:relative inset-y-0 left-0 w-70 md:w-65 bg-white border-r border-slate-200 flex flex-col shrink-0 z-50 transform transition-transform duration-300 ease-in-out rounded-none
+          ${isSidebarOpen ? "translate-x-0" : "-translate-x-full"} md:translate-x-0
+        `}
+        >
+          {/* LOGO & MOBILE CLOSE */}
+          <div className="px-6 py-5 md:py-6 border-b border-slate-200 flex justify-between md:justify-center items-center rounded-none">
             <img
               src={logoImage}
-              alt="Company Logo"
-              className="h-17 w-auto object-contain"
+              alt="Draftonaut"
+              className="h-10 md:h-16 object-contain cursor-pointer"
+              onClick={() => navigate("/")}
             />
+            <button
+              className="md:hidden text-slate-500 hover:text-slate-800 focus:outline-none rounded-none"
+              onClick={() => setIsSidebarOpen(false)}
+            >
+              {Icons.close}
+            </button>
           </div>
 
-          <div className="flex items-center gap-3 flex-wrap justify-center w-full md:w-auto">
-            {/* Document Size */}
-            <div className="flex items-center space-x-2 bg-slate-50 p-2 rounded border border-slate-200">
-              <label className="text-sm font-semibold text-slate-700">
-                Size:
-              </label>
+          {/* NAVIGATION WRAPPER */}
+          <div className="flex-1 overflow-y-auto px-3 py-4 flex flex-col gap-1 custom-scrollbar rounded-none">
+            <h3 className="px-3 text-xs font-bold text-slate-400 mb-2 mt-2 tracking-wider">
+              DOCUMENTS
+            </h3>
 
-              <select
-                value={pageSize}
-                onChange={(e) => setPageSize(e.target.value)}
-                className="border border-slate-300 rounded px-2 py-1 text-sm bg-white outline-none focus:border-blue-500 cursor-pointer"
-              >
-                <option value="A4">A4 (210 x 297 mm)</option>
-                <option value="Legal">Legal (8.5 x 14 in)</option>
-              </select>
+            {/* Static active document representing the current agreement draft (Gradient applied) */}
+            <button
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-none text-sm transition-colors text-left font-bold text-white shadow-sm"
+              style={gradientStyle}
+              onClick={() => setIsSidebarOpen(false)}
+            >
+              {Icons.doc}
+              <span className="truncate">Agreement Draft</span>
+            </button>
+          </div>
+
+          {/* USER PROFILE STUB (Gradient applied) */}
+          <div className="p-4 border-t border-slate-200 flex items-center gap-3 hover:bg-slate-50 cursor-pointer transition-colors rounded-none">
+            <div
+              className="w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm shrink-0 text-slate-900"
+              style={gradientStyle}
+            >
+              {auth.currentUser?.email
+                ? auth.currentUser.email.substring(0, 2).toUpperCase()
+                : "OP"}
+            </div>
+            <div className="flex flex-col flex-1 min-w-0">
+              <span className="text-sm font-bold text-slate-800 truncate">
+                {auth.currentUser?.email || "User"}
+              </span>
+              <span className="text-xs text-slate-500">Free Plan</span>
+            </div>
+          </div>
+        </div>
+
+        {/* ================= MAIN WORKSPACE ================= */}
+        <div className="flex-1 flex flex-col min-w-0 bg-[#f9fafc] pt-16 md:pt-0 h-full rounded-none">
+          {/* TOP ACTION BAR */}
+          <div className="bg-white border-b border-slate-200 px-4 md:px-6 py-3 md:py-0 md:h-18 flex flex-col xl:flex-row items-start xl:items-center justify-between shrink-0 z-10 gap-4 xl:gap-0 rounded-none">
+            {/* Left: Title & Status */}
+            <div className="flex flex-col w-full xl:w-auto">
+              <div className="flex items-start md:items-center gap-2">
+                <div className="mt-1 md:mt-0">{Icons.checkCircle}</div>
+                <h1 className="text-base md:text-lg font-bold text-slate-800 leading-tight pr-2">
+                  Agreement Draft
+                </h1>
+              </div>
+              <span className="text-[11px] md:text-xs text-slate-400 ml-6">
+                All changes saved
+              </span>
             </div>
 
-            {/* DOWNLOAD AS WORD */}
-            <button
-              onClick={exportToWord}
-              className="px-4 py-2 bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 transition shadow-sm rounded"
-            >
-              DOCX
-            </button>
-
-            {/* DOWNLOAD AS PDF */}
-            <button
-              onClick={exportToPDF}
-              className="px-4 py-2 bg-white text-red-500 text-sm font-medium hover:bg-red-500 hover:text-white transition shadow-sm border border-red-500 rounded"
-            >
-              PDF
-            </button>
-
-            {/* Save Draft Button */}
-            <button
-              onClick={saveDraft}
-              className="px-4 py-2 bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700 transition shadow-sm rounded"
-            >
-              Save Draft
-            </button>
-          </div>
-        </div>
-
-        {/* EDITOR CANVAS - REMOVED w-full and overflow-x-auto to let CSS max-width scale it naturally */}
-        <div className="shadow-2xl pb-4">
-          <Editor
-            key={pageSize}
-            onInit={(evt, editor) => (editorRef.current = editor)}
-            value={agreement}
-            onEditorChange={(newContent) => setAgreement(newContent)}
-            init={{
-              height: 850,
-              menubar: true,
-              license_key: "gpl",
-              skin: false,
-              content_css: false,
-              plugins: [
-                "advlist",
-                "autolink",
-                "lists",
-                "link",
-                "image",
-                "charmap",
-                "preview",
-                "anchor",
-                "searchreplace",
-                "visualblocks",
-                "code",
-                "fullscreen",
-                "insertdatetime",
-                "media",
-                "table",
-                "wordcount",
-                "pagebreak",
-              ],
-              toolbar:
-                "fontfamily fontsize | undo redo | " +
-                "bold italic underline | alignleft aligncenter alignright alignjustify | " +
-                "bullist numlist | pagebreak | print",
-              font_family_formats:
-                "Cambria=cambria,georgia,serif; Arial=arial,helvetica,sans-serif; Courier New=courier new,courier,monospace; Times margin=times new roman,times,serif; Roboto=roboto,sans-serif;",
-              font_size_formats: "8pt 10pt 11pt 12pt 14pt 18pt 24pt 36pt",
-              content_style: `
-                @media print {
-                  @page {
-                    size: ${currentLayout.printSize};
-                    margin: 25.4mm;
-                  }
-                  body {
-                    margin: 0 !important;
-                    padding: 0 !important;
-                    box-shadow: none !important;
-                    width: 100% !important;
-                  }
-                }
-                html {
-                  background-color: transparent; 
-                  padding: 1rem 0;
-                }
-                body { 
-                  width: 100%; 
-                  max-width: ${currentLayout.width}; 
-                  min-height: ${currentLayout.minHeight}; 
-                  box-sizing: border-box;
-                  margin: 0 auto !important; 
-                  padding: 15mm; 
-                  background-color: #ffffff;
-                  box-shadow: 0 4px 10px rgba(0,0,0,0.15);
-                  font-family: Cambria, Georgia, serif; 
-                  font-size: 14pt; 
-                  line-height: 1.5;
-                }
-                @media screen and (max-width: 600px) {
-                  body {
-                    padding: 8mm; /* Slightly smaller padding on mobile to save space */
-                  }
-                }
-                .mce-pagebreak {
-                  border: 1px dashed #ccc;
-                  margin: 15px 0;
-                  display: block;
-                  width: 100%;
-                  page-break-before: always;
-                }
-                p {
-                  margin: 0 0 15px 0;
-                }
-              `,
-            }}
-          />
-        </div>
-      </div>
-
-      {/* Floating Toggle Button */}
-      <button
-        onClick={() => setIsChatOpen(!isChatOpen)}
-        className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 p-4 bg-indigo-600 text-white rounded-full shadow-lg hover:bg-indigo-700 transition-colors z-50 flex items-center justify-center"
-        title="Open Clause Assistant"
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          className="h-6 w-6"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"
-          />
-        </svg>
-      </button>
-
-      {/* Chatbot Window */}
-      {isChatOpen && (
-        <div className="fixed bottom-20 right-4 sm:bottom-24 sm:right-6 w-[calc(100vw-2rem)] sm:w-96 max-h-[75vh] sm:max-h-128 h-full bg-white rounded-xl shadow-2xl border border-gray-200 flex flex-col z-50 overflow-hidden">
-          {/* Header */}
-          <div className="bg-indigo-600 text-white px-4 py-3 flex justify-between items-center">
-            <h3 className="font-semibold text-lg flex items-center gap-2">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="h-5 w-5"
-                viewBox="0 0 20 20"
-                fill="currentColor"
-              >
-                <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
-              </svg>
-              Clause Assistant
-            </h3>
-            <button
-              onClick={() => setIsChatOpen(false)}
-              className="text-white hover:text-gray-200"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="h-6 w-6"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              </svg>
-            </button>
-          </div>
-
-          {/* Quick Actions */}
-          <div className="bg-gray-50 p-2 border-b border-gray-200 flex gap-2 overflow-x-auto text-xs whitespace-nowrap">
-            <button
-              onClick={() => handleQuickAction("rephrase")}
-              className="px-3 py-1.5 bg-blue-100 text-blue-700 rounded-full hover:bg-blue-200 font-medium transition"
-            >
-              Rephrase Selected
-            </button>
-            <button
-              onClick={() => handleQuickAction("grammar")}
-              className="px-3 py-1.5 bg-green-100 text-green-700 rounded-full hover:bg-green-200 font-medium transition"
-            >
-              Check Grammar
-            </button>
-            <button
-              onClick={() => setChatInput("Draft a new clause for: ")}
-              className="px-3 py-1.5 bg-purple-100 text-purple-700 rounded-full hover:bg-purple-200 font-medium transition"
-            >
-              New Clause
-            </button>
-          </div>
-
-          {/* Chat Messages */}
-          <div className="flex-1 p-4 overflow-y-auto bg-gray-50 flex flex-col gap-3">
-            {chatMessages.map((msg, idx) => (
-              <div
-                key={idx}
-                className={`max-w-[85%] rounded-lg p-3 text-sm ${
-                  msg.sender === "user"
-                    ? "bg-indigo-600 text-white self-end rounded-br-none"
-                    : "bg-white border border-gray-200 text-gray-800 self-start rounded-bl-none shadow-sm"
-                }`}
-              >
-                {msg.text}
+            {/* Right: Actions */}
+            <div className="flex items-center flex-wrap gap-2 md:gap-3 w-full xl:w-auto">
+              <div className="flex items-center gap-1">
+                <button className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-none transition-colors">
+                  {Icons.undo}
+                </button>
+                <button className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-none transition-colors">
+                  {Icons.redo}
+                </button>
               </div>
-            ))}
-            <div ref={chatEndRef} />
+
+              <div className="w-px h-6 bg-slate-200 mx-1 hidden sm:block"></div>
+
+              {/* Page Size Dropdown */}
+              <div className="relative shrink-0 grow sm:grow-0">
+                <select
+                  value={pageSize}
+                  onChange={(e) => setPageSize(e.target.value)}
+                  className="w-full sm:w-auto appearance-none pl-3 md:pl-4 pr-8 py-2 md:py-2.5 border border-slate-200 rounded-none text-[13px] md:text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:border-[#8D81F2] cursor-pointer transition-colors"
+                >
+                  <option value="A4">A4 Size</option>
+                  <option value="Legal">Legal Size</option>
+                </select>
+                <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+                  {Icons.chevronDown}
+                </div>
+              </div>
+
+              {/* DOWNLOAD DROPDOWN BUTTON (Outline styled with #8D81F2) */}
+              <div
+                className="relative shrink-0 grow sm:grow-0"
+                ref={downloadMenuRef}
+              >
+                <button
+                  onClick={() => setIsDownloadMenuOpen(!isDownloadMenuOpen)}
+                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-3 md:px-4 py-2 md:py-2.5 border border-[#8D81F2] text-[#8D81F2] rounded-none text-[13px] md:text-sm font-bold bg-[#f8f7ff] hover:bg-[#efedff] transition-colors"
+                >
+                  {Icons.download} Download {Icons.chevronDown}
+                </button>
+
+                {isDownloadMenuOpen && (
+                  <div className="absolute top-full right-0 left-0 sm:left-auto mt-2 w-full sm:w-48 bg-white border border-slate-200 shadow-xl rounded-none py-2 flex flex-col z-50">
+                    <button
+                      onClick={exportToPDF}
+                      className="text-left px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-[#8D81F2] transition-colors rounded-none"
+                    >
+                      Download as PDF
+                    </button>
+                    <button
+                      onClick={exportToWord}
+                      className="text-left px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-[#8D81F2] transition-colors rounded-none"
+                    >
+                      Download as Word (.doc)
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* SAVE BUTTON (Gradient applied) */}
+              <button
+                onClick={saveDraft}
+                style={gradientStyle}
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 md:px-5 py-2 md:py-2.5 text-white hover:opacity-90 rounded-none text-[13px] md:text-sm font-bold shadow-sm transition-all active:scale-95 shrink-0"
+              >
+                {Icons.save} Save Document
+              </button>
+            </div>
           </div>
 
-          {/* Input Area */}
-          <div className="p-3 bg-white border-t border-gray-200 flex gap-2">
-            <input
-              type="text"
-              value={chatInput}
-              onChange={(e) => setChatInput(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleSendMessage()}
-              placeholder="Ask me to draft or modify..."
-              className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
-            />
-            <button
-              onClick={() => handleSendMessage()}
-              className="bg-indigo-600 text-white p-2 rounded-lg hover:bg-indigo-700 transition"
+          {/* EDITOR AREA */}
+          <div className="flex-1 overflow-y-auto p-4 md:p-8 flex justify-center relative bg-[#f3f4f6] custom-scrollbar rounded-none">
+            <div
+              className="bg-white shadow-lg ring-1 ring-slate-900/5 transition-all duration-300 w-full mb-10 rounded-none"
+              style={{ maxWidth: pageSize === "Legal" ? "816px" : "794px" }}
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="h-5 w-5"
-                viewBox="0 0 20 20"
-                fill="currentColor"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414l3-3a1 1 0 000-1.414z"
-                  clipRule="evenodd"
-                />
-              </svg>
-            </button>
+              <Editor
+                key={pageSize}
+                onInit={(evt, editor) => (editorRef.current = editor)}
+                value={agreement}
+                onEditorChange={(newContent) => setAgreement(newContent)}
+                init={{
+                  height: pageSize === "Legal" ? 1200 : 1056,
+                  menubar: false,
+                  statusbar: false,
+                  license_key: "gpl",
+                  skin: false,
+                  content_css: false,
+                  plugins: [
+                    "advlist",
+                    "autolink",
+                    "lists",
+                    "link",
+                    "image",
+                    "charmap",
+                    "preview",
+                    "anchor",
+                    "searchreplace",
+                    "visualblocks",
+                    "code",
+                    "fullscreen",
+                    "insertdatetime",
+                    "media",
+                    "table",
+                    "wordcount",
+                    "pagebreak",
+                  ],
+                  toolbar:
+                    "fontfamily fontsize | undo redo | bold italic underline | alignleft aligncenter alignright alignjustify | bullist numlist | table pagebreak print | removeformat",
+                  font_family_formats:
+                    "Cambria=cambria,georgia,serif; Arial=arial,helvetica,sans-serif; Courier New=courier new,courier,monospace; Times margin=times new roman,times,serif; Roboto=roboto,sans-serif;",
+                  font_size_formats: "8pt 10pt 11pt 12pt 14pt 18pt 24pt 36pt",
+                  content_style: `
+                    @media print {
+                      @page {
+                        size: ${currentLayout.printSize};
+                        margin: 25.4mm;
+                      }
+                      body {
+                        margin: 0 !important;
+                        padding: 0 !important;
+                        box-shadow: none !important;
+                        width: 100% !important;
+                      }
+                    }
+                    html {
+                      background-color: transparent; 
+                    }
+                    body { 
+                      font-family: Cambria, Georgia, serif; 
+                      font-size: 14pt; 
+                      line-height: 1.5;
+                      padding: 48px 64px; 
+                      color: #000;
+                      background: #fff;
+                    }
+                    @media screen and (max-width: 600px) {
+                      body {
+                        padding: 24px 16px;
+                      }
+                    }
+                    .mce-pagebreak {
+                      border: 1px dashed #ccc;
+                      margin: 15px 0;
+                      display: block;
+                      width: 100%;
+                      page-break-before: always;
+                    }
+                    p {
+                      margin: 0 0 15px 0;
+                    }
+                  `,
+                }}
+              />
+            </div>
           </div>
         </div>
-      )}
-    </div>
+
+        {/* ================= CHATBOT UI ================= */}
+        {/* Floating Toggle (Gradient applied) */}
+        <button
+          onClick={() => setIsChatOpen(!isChatOpen)}
+          style={gradientStyle}
+          className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 p-4 text-slate-900 rounded-full shadow-lg hover:opacity-90 transition-colors z-50 flex items-center justify-center"
+          title="Open Clause Assistant"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            className="h-6 w-6"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"
+            />
+          </svg>
+        </button>
+
+        {isChatOpen && (
+          <div className="fixed bottom-20 right-4 sm:bottom-24 sm:right-6 w-[calc(100vw-2rem)] sm:w-96 max-h-[75vh] sm:max-h-128 h-full bg-white rounded-xl shadow-2xl border border-gray-200 flex flex-col z-50 overflow-hidden">
+            {/* Header (Gradient applied) */}
+            <div
+              style={gradientStyle}
+              className="text-slate-900 px-4 py-3 flex justify-between items-center"
+            >
+              <h3 className="font-bold text-lg flex items-center gap-2">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="h-5 w-5"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                >
+                  <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
+                </svg>
+                Clause Assistant
+              </h3>
+              <button
+                onClick={() => setIsChatOpen(false)}
+                className="text-slate-900 hover:text-slate-700"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="h-6 w-6"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+              </button>
+            </div>
+
+            <div className="bg-gray-50 p-2 border-b border-gray-200 flex gap-2 overflow-x-auto text-xs whitespace-nowrap hide-scrollbar">
+              <button
+                onClick={() => handleQuickAction("rephrase")}
+                className="px-3 py-1.5 bg-[#f8f7ff] text-[#8D81F2] rounded-full hover:bg-[#efedff] font-bold transition"
+              >
+                Rephrase Selected
+              </button>
+              <button
+                onClick={() => handleQuickAction("grammar")}
+                className="px-3 py-1.5 bg-green-100 text-green-700 rounded-full hover:bg-green-200 font-bold transition"
+              >
+                Check Grammar
+              </button>
+              <button
+                onClick={() => setChatInput("Draft a new clause for: ")}
+                className="px-3 py-1.5 bg-purple-100 text-purple-700 rounded-full hover:bg-purple-200 font-bold transition"
+              >
+                New Clause
+              </button>
+            </div>
+
+            <div className="flex-1 p-4 overflow-y-auto bg-gray-50 flex flex-col gap-3 custom-scrollbar">
+              {chatMessages.map((msg, idx) => (
+                <div
+                  key={idx}
+                  className={`max-w-[85%] rounded-lg p-3 text-sm font-medium ${msg.sender === "user" ? "text-slate-900 self-end rounded-br-none shadow-sm" : "bg-white border border-gray-200 text-gray-800 self-start rounded-bl-none shadow-sm"}`}
+                  style={msg.sender === "user" ? gradientStyle : {}}
+                >
+                  {msg.text}
+                </div>
+              ))}
+              <div ref={chatEndRef} />
+            </div>
+
+            <div className="p-3 bg-white border-t border-gray-200 flex gap-2">
+              <input
+                type="text"
+                value={chatInput}
+                onChange={(e) => setChatInput(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleSendMessage()}
+                placeholder="Ask me to draft or modify..."
+                className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#8D81F2] focus:ring-1 focus:ring-[#8D81F2]"
+              />
+              {/* Send Button (Gradient applied) */}
+              <button
+                onClick={() => handleSendMessage()}
+                style={gradientStyle}
+                className="text-slate-900 p-2 rounded-lg hover:opacity-90 transition shadow-sm"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="h-5 w-5"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414l3-3a1 1 0 000-1.414z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </>
   );
 }
 

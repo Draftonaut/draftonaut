@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import logo from "../assets/logoblue.png";
@@ -10,21 +10,25 @@ function UploadDocument() {
   const [loading, setLoading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
 
+  // Cleanup object URLs to prevent memory leaks
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
   const handleSelectedFile = (selectedFile) => {
     if (!selectedFile) return;
-
     setFile(selectedFile);
 
-    // PDF Preview
-    if (selectedFile.type === "application/pdf") {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+
+    if (
+      selectedFile.type === "application/pdf" ||
+      selectedFile.type.startsWith("image/")
+    ) {
       setPreviewUrl(URL.createObjectURL(selectedFile));
-    }
-    // Image Preview
-    else if (selectedFile.type.startsWith("image/")) {
-      setPreviewUrl(URL.createObjectURL(selectedFile));
-    }
-    // DOC/DOCX
-    else {
+    } else {
       setPreviewUrl("");
     }
   };
@@ -34,51 +38,49 @@ function UploadDocument() {
     handleSelectedFile(selectedFile);
   };
 
+  const handleDrag = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === "dragenter" || e.type === "dragover") {
+      setDragActive(true);
+    } else if (e.type === "dragleave") {
+      setDragActive(false);
+    }
+  };
+
   const handleDrop = (e) => {
     e.preventDefault();
+    e.stopPropagation();
     setDragActive(false);
-
-    const droppedFile = e.dataTransfer.files[0];
-    handleSelectedFile(droppedFile);
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleSelectedFile(e.dataTransfer.files[0]);
+    }
   };
 
-  const handleDragOver = (e) => {
-    e.preventDefault();
-    setDragActive(true);
-  };
-
-  const handleDragLeave = () => {
-    setDragActive(false);
+  const clearFile = () => {
+    setFile(null);
+    setPreviewUrl("");
   };
 
   const uploadFile = async () => {
-    if (!file) {
-      alert("Please select a document.");
-      return;
-    }
+    if (!file) return;
 
     try {
       setLoading(true);
-
       const formData = new FormData();
       formData.append("document", file);
 
       const response = await axios.post(
         "https://draftonaut.onrender.com/upload",
         formData,
-        {
-          headers: {
-            "Content-Type": "multipart/form-data",
-          },
-        },
+        { headers: { "Content-Type": "multipart/form-data" } },
       );
 
       localStorage.setItem("pdfText", response.data.extractedText || "");
-      alert("Information Extracted Successfully");
       navigate("/review-data");
     } catch (error) {
-      console.log(error);
-      alert("Upload Failed");
+      console.error("Upload Error:", error);
+      alert("Upload Failed. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -86,78 +88,83 @@ function UploadDocument() {
 
   return (
     <div
-      /* STRICTLY locks the layout to exactly 100vh and completely hides scrollbars */
-      className="h-screen w-screen overflow-hidden bg-white flex flex-col"
-      style={{
-        fontFamily: "Futura PT, Futura, sans-serif",
-      }}
+      className="h-screen w-screen overflow-hidden bg-[#F8FAFC] flex flex-col text-slate-900"
+      style={{ fontFamily: "'Futura PT', sans-serif" }}
     >
-      {/* 1. HEADER: Removed bottom padding (pb-1) to pull it closer to the content below */}
-      <header className="shrink-0 w-full flex justify-center items-center pt-4 lg:pt-6 pb-1 z-20">
+      {/* --- TOP NAVIGATION --- */}
+      <nav
+        className="shrink-0 h-16 w-full border-b border-slate-200 px-6 flex items-center justify-between z-20"
+        style={{
+          background:
+            "radial-gradient(circle, rgba(141, 129, 242, 1) 0%, rgba(255, 255, 255, 1) 100%)",
+        }}
+      >
         <img
           src={logo}
           alt="Draftonaut"
-          className="h-15 lg:h-15 object-contain cursor-pointer transition-transform hover:opacity-80"
+          className="h-14 object-contain cursor-pointer hover:opacity-70 transition-opacity"
           onClick={() => navigate("/")}
         />
-      </header>
+      </nav>
 
-      {/* 2. MAIN CONTENT WRAPPER: Removed top padding (pt-1) to close the gap to the logo */}
-      <main className="flex-1 min-h-0 w-full flex items-center justify-center px-4 lg:px-6 pt-1 pb-4 lg:pb-6 z-10">
-        {/* INNER CONTAINER: Fills main height exactly, flex-col layout */}
-        <div className="w-full max-w-5xl h-full flex flex-col">
-          {/* HEADER TEXT: Reduced bottom margin to save vertical space */}
-          <div className="shrink-0 text-center mb-3 lg:mb-5">
-            <div className="inline-flex items-center justify-center px-4 py-1 mb-2 bg-blue-50 text-[#0269ff] text-[10px] font-bold uppercase tracking-widest">
-              AI Powered Extraction
+      {/* --- MAIN DASHBOARD AREA --- */}
+      <main className="flex-1 min-h-0 p-4 lg:p-8 flex justify-center items-center">
+        {/* Main Card Container */}
+        <div className="w-full max-w-7xl h-full bg-white rounded-none shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-200 overflow-hidden flex flex-col lg:flex-row">
+          {/* LEFT SIDE: UPLOAD CONTROLS (40% width) */}
+          <section className="w-full lg:w-[40%] h-full p-6 lg:p-10 flex flex-col border-r border-slate-100 bg-white z-10">
+            {/* Header / Intro */}
+            <div className="shrink-0 mb-8">
+              <h1 className="text-2xl font-semibold tracking-tight text-slate-900 mb-2">
+                Extract Document Data
+              </h1>
+              <p className="text-sm text-slate-500 leading-relaxed">
+                Upload your legal agreement or contract. Our system will
+                securely process the document and extract the necessary clauses
+                automatically.
+              </p>
             </div>
-            <h1 className="text-xl lg:text-3xl font-bold text-slate-800 tracking-tight">
-              Upload Previous Agreement
-            </h1>
-            <p className="text-xs lg:text-sm text-slate-500 mt-1 max-w-xl mx-auto hidden sm:block">
-              Provide your existing document, and our AI will automatically
-              extract the necessary legal clauses and data.
-            </p>
-          </div>
 
-          {/* ================= SPLIT CONTENT AREA ================= */}
-          {/* This area scales dynamically based on available screen height */}
-          <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-6 lg:gap-10 items-stretch">
-            {/* LEFT COLUMN: UPLOAD SECTION */}
-            <section className="flex-1 min-h-0 flex flex-col">
-              <div className="shrink-0 flex items-center justify-between mb-3">
-                <h2 className="text-xs lg:text-sm font-bold text-slate-800 flex items-center gap-2">
-                  <span className="w-5 h-5 bg-[#0269ff] text-white flex items-center justify-center text-[10px]">
-                    1
-                  </span>
-                  Document Upload
-                </h2>
-              </div>
+            {/* Drag & Drop Area */}
+            <div className="flex-1 min-h-0 flex flex-col justify-center">
+              {!file ? (
+                <div
+                  onDragEnter={handleDrag}
+                  onDragLeave={handleDrag}
+                  onDragOver={handleDrag}
+                  onDrop={handleDrop}
+                  className={`
+                    relative w-full rounded-none border-2 border-dashed flex flex-col items-center justify-center p-8 transition-all duration-300 ease-out
+                    ${
+                      dragActive
+                        ? "border-indigo-500 bg-indigo-50/50 scale-[1.02]"
+                        : "border-slate-300 hover:border-indigo-400 bg-slate-50 hover:bg-slate-50/80"
+                    }
+                  `}
+                >
+                  <div className="w-14 h-14 bg-white rounded-none shadow-sm border border-slate-200 flex items-center justify-center mb-4 text-indigo-500">
+                    <svg
+                      className="w-6 h-6"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+                      />
+                    </svg>
+                  </div>
+                  <p className="text-sm font-medium text-slate-700 mb-1">
+                    Drag and drop your file here
+                  </p>
+                  <p className="text-xs text-slate-500 mb-6">
+                    Supports PDF, DOCX, JPG, PNG up to 10MB
+                  </p>
 
-              {/* Drag & Drop Zone: flex-1 allows it to stretch and squash properly */}
-              <div
-                onDrop={handleDrop}
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                className={`
-                  flex-1 min-h-0 relative border-2 border-dashed p-4 flex flex-col items-center justify-center text-center transition-all duration-200 bg-slate-50/50
-                  ${
-                    dragActive
-                      ? "border-[#0269ff] bg-blue-50/30"
-                      : "border-slate-200 hover:border-[#0269ff]/50"
-                  }
-                `}
-              >
-                <div className="text-3xl lg:text-4xl mb-2 opacity-80">📁</div>
-                <p className="font-bold text-slate-700 text-sm lg:text-base tracking-tight">
-                  Drag & Drop Files Here
-                </p>
-                <p className="text-[9px] lg:text-[10px] font-semibold text-slate-400 mt-1 uppercase tracking-widest">
-                  PDF, DOC, DOCX, JPG, PNG
-                </p>
-
-                <div className="mt-4 shrink-0">
-                  <label className="cursor-pointer inline-flex items-center justify-center px-6 py-2 bg-white border border-slate-200 text-slate-700 text-xs font-bold uppercase tracking-wider hover:text-[#0269ff] hover:border-[#0269ff] transition-all shadow-sm">
+                  <label className="cursor-pointer bg-white px-5 py-2.5 rounded-none border border-slate-200 shadow-sm text-sm font-medium text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-all">
                     Browse Files
                     <input
                       type="file"
@@ -167,162 +174,100 @@ function UploadDocument() {
                     />
                   </label>
                 </div>
-              </div>
-
-              {/* Selected File Details */}
-              <div className="shrink-0 mt-3 h-14 lg:h-16 w-full">
-                {file ? (
-                  <div className="h-full p-3 bg-[#0269ff]/5 border border-[#0269ff]/20 animate-fade-in flex items-center justify-between">
-                    <div className="pr-3 overflow-hidden">
-                      <p className="font-bold text-[#0269ff] text-xs truncate">
+              ) : (
+                /* Selected File Card */
+                <div className="w-full bg-slate-50 border border-slate-200 rounded-none p-5 fade-in flex flex-col justify-center">
+                  <div className="flex items-start gap-4">
+                    <div className="w-12 h-12 shrink-0 bg-white rounded-none shadow-sm border border-slate-200 flex items-center justify-center text-indigo-600">
+                      <svg
+                        className="w-6 h-6"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth="2"
+                          d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                        />
+                      </svg>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold text-slate-900 truncate">
                         {file.name}
                       </p>
-                      <p className="text-[9px] font-semibold text-slate-500 mt-0.5 uppercase tracking-wider">
-                        {(file.size / 1024 / 1024).toFixed(2)} MB
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        {(file.size / 1024 / 1024).toFixed(2)} MB • Ready to
+                        process
                       </p>
                     </div>
-                    <div className="text-green-600 bg-green-50 px-2 py-1 text-[9px] font-bold uppercase tracking-widest shrink-0">
-                      Ready
-                    </div>
                   </div>
-                ) : (
-                  <div className="h-full flex items-center justify-center gap-4 text-[9px] lg:text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                    <p className="flex items-center gap-1.5">
-                      <span className="text-[#0269ff]">✔</span> PDF
-                    </p>
-                    <p className="flex items-center gap-1.5">
-                      <span className="text-[#0269ff]">✔</span> Word
-                    </p>
-                    <p className="flex items-center gap-1.5">
-                      <span className="text-[#0269ff]">✔</span> Images
-                    </p>
-                  </div>
-                )}
-              </div>
-            </section>
 
-            {/* RIGHT COLUMN: PREVIEW SECTION */}
-            <section className="flex-1 min-h-0 flex flex-col">
-              <div className="shrink-0 flex items-center justify-between mb-3 lg:pt-0 pt-4 border-t border-slate-100 lg:border-none">
-                <h2 className="text-xs lg:text-sm font-bold text-slate-800 flex items-center gap-2">
-                  <span className="w-5 h-5 bg-[#0269ff] text-white flex items-center justify-center text-[10px]">
-                    2
-                  </span>
-                  Document Preview
-                </h2>
-              </div>
-
-              {/* Preview Box: Fully flexible */}
-              <div className="flex-1 min-h-0 relative flex flex-col items-center justify-center">
-                {/* No File State */}
-                {!file && (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-400 p-4 text-center">
-                    <svg
-                      className="w-10 h-10 mb-2 text-slate-200"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
+                  <div className="mt-6 flex gap-3">
+                    <button
+                      onClick={clearFile}
+                      className="flex-1 px-4 py-2 bg-white border border-slate-200 rounded-none text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors"
                     >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={1}
-                        d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                      />
-                    </svg>
-                    <p className="text-[10px] lg:text-xs font-bold uppercase tracking-widest text-slate-300">
-                      Preview Area
-                    </p>
+                      Replace
+                    </button>
                   </div>
-                )}
-
-                {/* PDF Preview */}
-                {file?.type === "application/pdf" && (
-                  <iframe
-                    src={previewUrl}
-                    title="PDF Preview"
-                    className="w-full h-full animate-fade-in border-none bg-slate-50/50"
-                  />
-                )}
-
-                {/* Image Preview */}
-                {file?.type?.startsWith("image/") && (
-                  <img
-                    src={previewUrl}
-                    alt="Preview"
-                    className="w-full h-full object-contain animate-fade-in"
-                  />
-                )}
-
-                {/* DOC/DOCX Fallback */}
-                {(file?.name?.endsWith(".doc") ||
-                  file?.name?.endsWith(".docx")) && (
-                  <div className="h-full w-full flex flex-col items-center justify-center text-slate-500 animate-fade-in">
-                    <div className="text-5xl lg:text-7xl mb-3">📄</div>
-                    <p className="font-bold text-slate-800 text-xs lg:text-sm px-4 text-center truncate w-full max-w-sm">
-                      {file.name}
-                    </p>
-                    <p className="mt-2 text-[9px] font-bold uppercase tracking-widest text-slate-400">
-                      Visual preview unavailable for Word Docs
-                    </p>
-                  </div>
-                )}
-              </div>
-            </section>
-          </div>
-
-          {/* ================= FOOTER BUTTON ================= */}
-          <div className="shrink-0 mt-4 lg:mt-6 pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="hidden sm:flex flex-col">
-              <span className="text-[9px] text-slate-400 font-bold uppercase tracking-widest">
-                Step 2 of 2
-              </span>
-              <span className="text-xs lg:text-sm font-semibold text-slate-800">
-                Process Document
-              </span>
+                </div>
+              )}
             </div>
 
-            <button
-              onClick={uploadFile}
-              disabled={loading || !file}
-              className={`
-                w-full sm:w-auto h-10 lg:h-12 px-6 lg:px-8 text-xs font-bold tracking-widest uppercase shadow-md transition-all duration-200 flex justify-center items-center gap-2 lg:gap-3
-                ${
-                  loading || !file
-                    ? "bg-slate-200 text-slate-400 shadow-none cursor-not-allowed"
-                    : "bg-[#0269ff] text-white hover:bg-[#0256d6] shadow-[#0269ff]/30 hover:shadow-[#0269ff]/50 hover:-translate-y-0.5"
-                }
-              `}
-            >
-              {loading ? (
-                <>
+            {/* Bottom Action Button */}
+            <div className="shrink-0 mt-8 pt-6 border-t border-slate-100">
+              <button
+                onClick={uploadFile}
+                disabled={loading || !file}
+                className={`
+                  relative w-full h-12 rounded-none text-sm font-semibold transition-all duration-200 flex justify-center items-center overflow-hidden
+                  ${
+                    loading || !file
+                      ? "bg-slate-100 text-slate-400 cursor-not-allowed"
+                      : "bg-[#0269FF] text-white hover:bg-[#0269FF] shadow-lg shadow-slate-900/20 hover:-translate-y-0.5"
+                  }
+                `}
+              >
+                {loading ? (
+                  <div className="flex items-center gap-2">
+                    <svg
+                      className="animate-spin h-4 w-4 text-slate-400"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                      ></circle>
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                      ></path>
+                    </svg>
+                    Extracting Data...
+                  </div>
+                ) : (
+                  "Process Document"
+                )}
+              </button>
+            </div>
+          </section>
+
+          {/* RIGHT SIDE: LIVE PREVIEW (60% width) */}
+          <section className="w-full lg:w-[60%] h-[40vh] lg:h-full bg-slate-50 relative">
+            {/* Empty State */}
+            {!file && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-400">
+                <div className="w-24 h-24 mb-4 rounded-full bg-white shadow-sm border border-slate-100 flex items-center justify-center">
                   <svg
-                    className="animate-spin h-3.5 w-3.5 text-white"
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                  >
-                    <circle
-                      className="opacity-25"
-                      cx="12"
-                      cy="12"
-                      r="10"
-                      stroke="currentColor"
-                      strokeWidth="4"
-                    ></circle>
-                    <path
-                      className="opacity-75"
-                      fill="currentColor"
-                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                    ></path>
-                  </svg>
-                  Extracting...
-                </>
-              ) : (
-                <>
-                  Extract Information
-                  <svg
-                    className="w-3.5 h-3.5"
+                    className="w-10 h-10 text-slate-200"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -330,32 +275,81 @@ function UploadDocument() {
                     <path
                       strokeLinecap="round"
                       strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M13 10V3L4 14h7v7l9-11h-7z"
+                      strokeWidth="1"
+                      d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                    />
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="1"
+                      d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
                     />
                   </svg>
-                </>
-              )}
-            </button>
-          </div>
+                </div>
+                <p className="text-sm font-medium text-slate-400">
+                  Preview will appear here
+                </p>
+              </div>
+            )}
+
+            {/* PDF Preview */}
+            {file?.type === "application/pdf" && (
+              <iframe
+                src={`${previewUrl}#toolbar=0`}
+                title="PDF Preview"
+                className="w-full h-full fade-in border-none bg-transparent p-4 lg:p-8"
+              />
+            )}
+
+            {/* Image Preview */}
+            {file?.type?.startsWith("image/") && (
+              <div className="w-full h-full p-4 lg:p-12 flex items-center justify-center fade-in">
+                <img
+                  src={previewUrl}
+                  alt="Document Preview"
+                  className="max-w-full max-h-full rounded-none shadow-sm border border-slate-200 object-contain bg-white"
+                />
+              </div>
+            )}
+
+            {/* Word Document Fallback */}
+            {(file?.name?.endsWith(".doc") ||
+              file?.name?.endsWith(".docx")) && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center fade-in bg-slate-50">
+                <div className="w-20 h-20 mb-4 bg-white rounded-none shadow-sm border border-slate-200 flex items-center justify-center text-blue-500">
+                  <span className="text-3xl font-bold font-serif">W</span>
+                </div>
+                <p className="font-semibold text-slate-900 text-lg">
+                  {file.name}
+                </p>
+                <p className="mt-1 text-sm text-slate-500">
+                  Ready for extraction (Preview unavailable for Word)
+                </p>
+              </div>
+            )}
+          </section>
         </div>
       </main>
 
-      <style jsx="true">{`
-        .animate-fade-in {
-          animation: fadeIn 0.3s ease-out;
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
+        .fade-in {
+          animation: slideUpFade 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
-        @keyframes fadeIn {
+        @keyframes slideUpFade {
           from {
             opacity: 0;
-            transform: translateY(4px);
+            transform: translateY(12px);
           }
           to {
             opacity: 1;
             transform: translateY(0);
           }
         }
-      `}</style>
+      `,
+        }}
+      />
     </div>
   );
 }
