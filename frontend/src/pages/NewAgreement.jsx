@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import logo from "../assets/logoblue.png";
 import bgImage from "../assets/formbg.webp";
@@ -61,10 +61,10 @@ const InputField = ({
             value={formatLegalDate(value) || ""}
             readOnly
             placeholder="Select a date..."
-            className="w-full h-11 px-4 text-sm border border-slate-200 bg-slate-50 text-slate-800 outline-none rounded-none cursor-pointer focus:bg-white focus:border-[#0269ff] transition-all duration-200"
+            className="w-full h-11 px-4 text-sm border border-slate-200 bg-slate-50 text-slate-800 outline-none rounded-none cursor-pointer focus:bg-white focus:border-[#8D81F2] transition-all duration-200"
           />
           <svg
-            className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#0269ff] pointer-events-none"
+            className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#8D81F2] pointer-events-none"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -103,7 +103,7 @@ const InputField = ({
         className={`w-full h-11 px-4 text-sm border text-slate-800 outline-none rounded-none transition-all duration-200 ${
           readOnly
             ? "bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed font-semibold"
-            : "bg-slate-50 border-slate-200 focus:bg-white focus:border-[#0269ff] focus:ring-4 focus:ring-[#0269ff]/10 hover:border-slate-300"
+            : "bg-slate-50 border-slate-200 focus:bg-white focus:border-[#8D81F2] focus:ring-4 focus:ring-[#8D81F2]/10 hover:border-slate-300"
         }`}
       />
     </div>
@@ -126,7 +126,7 @@ const SelectField = ({
       name={name}
       value={value}
       onChange={onChange}
-      className="w-full h-11 px-4 text-sm border border-slate-200 bg-slate-50 text-slate-800 outline-none rounded-none transition-all duration-200 focus:bg-white focus:border-[#0269ff] focus:ring-4 focus:ring-[#0269ff]/10 hover:border-slate-300 cursor-pointer appearance-none"
+      className="w-full h-11 px-4 text-sm border border-slate-200 bg-slate-50 text-slate-800 outline-none rounded-none transition-all duration-200 focus:bg-white focus:border-[#8D81F2] focus:ring-4 focus:ring-[#8D81F2]/10 hover:border-slate-300 cursor-pointer appearance-none"
       style={{
         backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E")`,
         backgroundRepeat: "no-repeat",
@@ -152,6 +152,7 @@ const SelectField = ({
 // =========================================================================
 function NewAgreement() {
   const navigate = useNavigate();
+  const scrollRef = useRef(null); // Ref for precise scroll tracking
 
   // Dynamic States for Sellers and Purchasers
   const [sellers, setSellers] = useState([
@@ -199,6 +200,15 @@ function NewAgreement() {
     loanBankName: "",
   });
 
+  // =========================================================================
+  // USER CUSTOM GRADIENT STYLE
+  // =========================================================================
+  const gradientStyle = {
+    backgroundColor: "#8D81F2",
+    backgroundImage:
+      "linear-gradient(311deg, rgba(141, 129, 242, 1) 0%, rgba(255, 255, 255, 1) 100%)",
+  };
+
   // --- Automatic Calculations & Logic ---
   const totalConsiderationNum = Number(property.totalConsideration) || 0;
   const loanAmountNum = Number(property.loanAmount) || 0;
@@ -232,16 +242,15 @@ function NewAgreement() {
   // =========================================================================
   useEffect(() => {
     const observerOptions = {
-      root: null,
-      rootMargin: "50px", // Triggers slightly before element enters the viewport
-      threshold: 0.1, // 10% of the element must be visible
+      root: scrollRef.current, // Target the specific scroll container
+      rootMargin: "50px",
+      threshold: 0.1,
     };
 
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
           entry.target.classList.add("is-visible");
-          // Unobserve so it only animates once per load
           observer.unobserve(entry.target);
         }
       });
@@ -364,14 +373,23 @@ function NewAgreement() {
   };
 
   return (
+    // Fixed: Removed the conflicting 'relative' class so this container properly spans the whole screen.
     <div
-      className="h-screen w-screen bg-cover bg-center bg-no-repeat relative overflow-hidden bg-slate-50 lg:bg-transparent"
+      className="fixed inset-0 w-full h-full bg-slate-50 overflow-hidden font-futura"
       style={{
-        backgroundImage: `url(${bgImage})`,
         fontFamily: "Futura PT, Futura, sans-serif",
       }}
     >
-      {/* 1. DESKTOP LOGO: Hidden on mobile */}
+      {/* 1. DESKTOP LOGO BACKGROUND: Hidden on mobile */}
+      <div
+        className="absolute inset-0 z-0 hidden lg:block"
+        style={{
+          backgroundImage: `url(${bgImage})`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          backgroundRepeat: "no-repeat",
+        }}
+      />
       <div className="hidden lg:block absolute top-6 left-12 z-20">
         <img
           src={logo}
@@ -381,23 +399,29 @@ function NewAgreement() {
         />
       </div>
 
-      {/* 2. MOBILE HEADER: Fixed top, white bg, perfectly centered */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-white z-50 flex items-center justify-center border-b border-slate-200 shadow-sm">
-        <img
-          src={logo}
-          alt="LegalTech"
-          className="h-14 sobject-contain cursor-pointer"
-          onClick={() => navigate("/")}
-        />
-      </div>
+      {/* 3. RIGHT SIDE: Form Container mapped with scrollRef */}
+      <div
+        ref={scrollRef}
+        className="absolute right-0 top-0 h-full w-full lg:w-1/2 flex flex-col bg-white lg:bg-white/95 lg:backdrop-blur-md lg:border-l border-white/40 z-10 lg:shadow-[-20px_0_40px_rgba(0,0,0,0.1)] overflow-y-auto custom-scrollbar"
+      >
+        {/* 2. MOBILE HEADER: Inside scroll container but sticky/top to avoid layout break */}
+        <div
+          className="w-full flex justify-center lg:hidden py-2 shadow-sm shrink-0"
+          style={gradientStyle}
+        >
+          <img
+            src={logo}
+            alt="LegalTech"
+            className="h-14 object-contain brightness-0 invert cursor-pointer"
+            onClick={() => navigate("/")}
+          />
+        </div>
 
-      {/* 3. RIGHT SIDE: Form Container */}
-      <div className="absolute top-16 lg:top-0 right-0 w-full lg:w-1/2 h-[calc(100%-4rem)] lg:h-full flex flex-col bg-white lg:bg-white/95 lg:backdrop-blur-md lg:border-l border-white/40 z-10 lg:shadow-[-20px_0_40px_rgba(0,0,0,0.1)]">
-        {/* Scrollable Form Area with Custom Scroller */}
-        <div className="flex-1 overflow-y-auto p-5 md:p-10 lg:p-12 custom-scrollbar space-y-10 pb-20">
+        {/* Form Area */}
+        <div className="w-full max-w-3xl mx-auto p-5 md:p-10 lg:p-12 flex flex-col space-y-10 pb-20">
           {/* Header Title */}
           <div className="border-b border-slate-200 pb-6 text-center lg:text-left pt-2 lg:pt-0 animate-on-scroll">
-            <div className="inline-flex items-center justify-center px-3 py-1 mb-4 bg-blue-50 border border-blue-100 text-[#0269ff] text-[10px] font-bold uppercase tracking-widest rounded-none">
+            <div className="inline-flex items-center justify-center px-3 py-1 mb-4 bg-[#f8f7ff] border border-[#efedff] text-[#8D81F2] text-[10px] font-bold uppercase tracking-widest rounded-none">
               AI Powered Agreement
             </div>
             <h1 className="text-2xl md:text-3xl font-bold text-slate-800 tracking-tight">
@@ -412,7 +436,7 @@ function NewAgreement() {
           <section className="animate-on-scroll">
             <div className="flex items-center justify-between mb-5">
               <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-                <span className="w-6 h-6 bg-[#0269ff] text-white flex items-center justify-center text-xs rounded-none">
+                <span className="w-6 h-6 bg-[#8D81F2] text-white flex items-center justify-center text-xs rounded-none">
                   1
                 </span>
                 Seller Details
@@ -433,7 +457,7 @@ function NewAgreement() {
               {sellers.map((seller, index) => (
                 <div
                   key={`seller-${index}`}
-                  className="relative p-5 md:p-6 bg-white border border-slate-200 shadow-sm transition hover:border-blue-200 rounded-none animate-on-scroll"
+                  className="relative p-5 md:p-6 bg-white border border-slate-200 shadow-sm transition hover:border-[#8D81F2]/40 rounded-none animate-on-scroll"
                   style={{ transitionDelay: `${index * 0.1}s` }}
                 >
                   {sellers.length > 1 && (
@@ -444,7 +468,7 @@ function NewAgreement() {
                       Remove
                     </button>
                   )}
-                  <h3 className="text-xs font-bold text-[#0269ff] mb-4 uppercase tracking-wider">
+                  <h3 className="text-xs font-bold text-[#8D81F2] mb-4 uppercase tracking-wider">
                     Seller #{index + 1}
                   </h3>
                   <div className="grid md:grid-cols-2 gap-4 md:gap-5">
@@ -506,7 +530,7 @@ function NewAgreement() {
                   panCard: "",
                 })
               }
-              className="mt-4 px-4 py-2 text-[#0269ff] bg-blue-50 hover:bg-blue-100 text-xs font-bold uppercase tracking-wide transition flex items-center gap-2 rounded-none animate-on-scroll"
+              className="mt-4 px-4 py-2 text-[#8D81F2] bg-[#f8f7ff] hover:bg-[#efedff] text-xs font-bold uppercase tracking-wide transition flex items-center gap-2 rounded-none animate-on-scroll"
             >
               <svg
                 className="w-4 h-4"
@@ -529,7 +553,7 @@ function NewAgreement() {
           <section>
             <div className="flex items-center justify-between mb-5 pt-6 border-t border-slate-200 animate-on-scroll">
               <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-                <span className="w-6 h-6 bg-[#0269ff] text-white flex items-center justify-center text-xs rounded-none">
+                <span className="w-6 h-6 bg-[#8D81F2] text-white flex items-center justify-center text-xs rounded-none">
                   2
                 </span>
                 Purchaser Details
@@ -550,7 +574,7 @@ function NewAgreement() {
               {purchasers.map((purchaser, index) => (
                 <div
                   key={`purchaser-${index}`}
-                  className="relative p-5 md:p-6 bg-white border border-slate-200 shadow-sm transition hover:border-blue-200 rounded-none animate-on-scroll"
+                  className="relative p-5 md:p-6 bg-white border border-slate-200 shadow-sm transition hover:border-[#8D81F2]/40 rounded-none animate-on-scroll"
                   style={{ transitionDelay: `${index * 0.1}s` }}
                 >
                   {purchasers.length > 1 && (
@@ -563,7 +587,7 @@ function NewAgreement() {
                       Remove
                     </button>
                   )}
-                  <h3 className="text-xs font-bold text-[#0269ff] mb-4 uppercase tracking-wider">
+                  <h3 className="text-xs font-bold text-[#8D81F2] mb-4 uppercase tracking-wider">
                     Purchaser #{index + 1}
                   </h3>
                   <div className="grid md:grid-cols-2 gap-4 md:gap-5">
@@ -625,7 +649,7 @@ function NewAgreement() {
                   panCard: "",
                 })
               }
-              className="mt-4 px-4 py-2 text-[#0269ff] bg-blue-50 hover:bg-blue-100 text-xs font-bold uppercase tracking-wide transition flex items-center gap-2 rounded-none animate-on-scroll"
+              className="mt-4 px-4 py-2 text-[#8D81F2] bg-[#f8f7ff] hover:bg-[#efedff] text-xs font-bold uppercase tracking-wide transition flex items-center gap-2 rounded-none animate-on-scroll"
             >
               <svg
                 className="w-4 h-4"
@@ -648,7 +672,7 @@ function NewAgreement() {
           <section className="animate-on-scroll">
             <div className="flex items-center justify-between mb-5 pt-6 border-t border-slate-200">
               <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-                <span className="w-6 h-6 bg-[#0269ff] text-white flex items-center justify-center text-xs rounded-none">
+                <span className="w-6 h-6 bg-[#8D81F2] text-white flex items-center justify-center text-xs rounded-none">
                   3
                 </span>
                 Property & Consideration
@@ -708,9 +732,9 @@ function NewAgreement() {
                           isShareCertificateIssued: true,
                         })
                       }
-                      className="w-4 h-4 accent-[#0269ff] cursor-pointer"
+                      className="w-4 h-4 accent-[#8D81F2] cursor-pointer"
                     />
-                    <span className="text-sm text-slate-700 font-semibold group-hover:text-[#0269ff] transition-colors">
+                    <span className="text-sm text-slate-700 font-semibold group-hover:text-[#8D81F2] transition-colors">
                       Issued
                     </span>
                   </label>
@@ -728,9 +752,9 @@ function NewAgreement() {
                           shareDistinctiveNumberTo: "",
                         })
                       }
-                      className="w-4 h-4 accent-[#0269ff] cursor-pointer"
+                      className="w-4 h-4 accent-[#8D81F2] cursor-pointer"
                     />
-                    <span className="text-sm text-slate-700 font-semibold group-hover:text-[#0269ff] transition-colors">
+                    <span className="text-sm text-slate-700 font-semibold group-hover:text-[#8D81F2] transition-colors">
                       Not Issued
                     </span>
                   </label>
@@ -890,7 +914,7 @@ function NewAgreement() {
                 />
               </div>
 
-              <div className="md:col-span-2 mt-2 p-4 bg-[#0269ff]/5 border border-[#0269ff]/20 rounded-none animate-on-scroll">
+              <div className="md:col-span-2 mt-2 p-4 bg-[#8D81F2]/5 border border-[#8D81F2]/20 rounded-none animate-on-scroll">
                 <InputField
                   label="Balance Amount To Be Paid (Auto-Calculated)"
                   type="number"
@@ -907,7 +931,7 @@ function NewAgreement() {
           <section>
             <div className="flex items-center justify-between mb-5 pt-6 border-t border-slate-200 animate-on-scroll">
               <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-                <span className="w-6 h-6 bg-[#0269ff] text-white flex items-center justify-center text-xs rounded-none">
+                <span className="w-6 h-6 bg-[#8D81F2] text-white flex items-center justify-center text-xs rounded-none">
                   4
                 </span>
                 Payment History
@@ -918,7 +942,7 @@ function NewAgreement() {
               {payments.map((payment, index) => (
                 <div
                   key={`payment-${index}`}
-                  className="relative p-5 md:p-6 bg-white border border-slate-200 shadow-sm transition hover:border-blue-200 rounded-none animate-on-scroll"
+                  className="relative p-5 md:p-6 bg-white border border-slate-200 shadow-sm transition hover:border-[#8D81F2]/40 rounded-none animate-on-scroll"
                   style={{ transitionDelay: `${index * 0.1}s` }}
                 >
                   {payments.length > 1 && (
@@ -929,7 +953,7 @@ function NewAgreement() {
                       Remove
                     </button>
                   )}
-                  <h3 className="text-xs font-bold text-[#0269ff] mb-5 uppercase tracking-wider">
+                  <h3 className="text-xs font-bold text-[#8D81F2] mb-5 uppercase tracking-wider">
                     Transaction #{index + 1}
                   </h3>
 
@@ -947,10 +971,10 @@ function NewAgreement() {
                     </div>
 
                     {payment.paymentType === "Part Payment" && (
-                      <div className="md:col-span-2 grid md:grid-cols-2 gap-4 md:gap-5 p-4 md:p-5 bg-[#0269ff]/5 border border-[#0269ff]/30 relative overflow-hidden animate-fade-in rounded-none">
-                        <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-[#0269ff]"></div>
+                      <div className="md:col-span-2 grid md:grid-cols-2 gap-4 md:gap-5 p-4 md:p-5 bg-[#8D81F2]/5 border border-[#8D81F2]/30 relative overflow-hidden animate-fade-in rounded-none">
+                        <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-[#8D81F2]"></div>
                         <div className="md:col-span-2">
-                          <p className="text-xs font-bold text-[#0269ff] uppercase flex items-center gap-1.5">
+                          <p className="text-xs font-bold text-[#8D81F2] uppercase flex items-center gap-1.5">
                             <svg
                               className="w-4 h-4"
                               fill="currentColor"
@@ -1059,7 +1083,7 @@ function NewAgreement() {
                   transactionDetails: "",
                 })
               }
-              className="mt-5 px-4 py-2 text-[#0269ff] bg-blue-50 hover:bg-blue-100 text-xs font-bold uppercase tracking-wide transition flex items-center gap-2 rounded-none animate-on-scroll"
+              className="mt-5 px-4 py-2 text-[#8D81F2] bg-[#f8f7ff] hover:bg-[#efedff] text-xs font-bold uppercase tracking-wide transition flex items-center gap-2 rounded-none animate-on-scroll"
             >
               <svg
                 className="w-4 h-4"
@@ -1090,7 +1114,8 @@ function NewAgreement() {
             </div>
             <button
               onClick={handleContinue}
-              className="w-full sm:w-auto h-12 px-8 bg-[#0269ff] text-white text-sm font-bold tracking-widest uppercase hover:bg-[#0256d6] shadow-lg shadow-[#0269ff]/30 hover:shadow-[#0269ff]/50 transition-all duration-200 flex justify-center items-center gap-2 rounded-none"
+              style={gradientStyle}
+              className="w-full sm:w-auto h-12 px-8 text-white text-sm font-bold tracking-widest uppercase hover:opacity-90 shadow-lg shadow-[#8D81F2]/30 hover:shadow-[#8D81F2]/50 transition-all duration-200 flex justify-center items-center gap-2 rounded-none"
             >
               Upload Documents
               <svg

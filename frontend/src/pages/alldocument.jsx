@@ -108,6 +108,15 @@ function AllDocuments() {
     .map((doc) => doc.id);
 
   // =========================================================================
+  // USER CUSTOM GRADIENT STYLE
+  // =========================================================================
+  const gradientStyle = {
+    backgroundColor: "#8D81F2",
+    backgroundImage:
+      "linear-gradient(311deg, rgba(141, 129, 242, 1) 0%, rgba(255, 255, 255, 1) 100%)",
+  };
+
+  // =========================================================================
   // SCROLL ANIMATION OBSERVER
   // =========================================================================
   useEffect(() => {
@@ -248,7 +257,7 @@ function AllDocuments() {
       {/* ERROR TOAST */}
       {showError && (
         <div className="fixed top-8 left-1/2 z-100 animate-toast font-futura">
-          <div className="bg-red-500 text-white px-6 py-3.5 shadow-xl shadow-red-500/20 flex items-center gap-3 border border-red-400">
+          <div className="bg-red-500 text-white px-6 py-3.5 shadow-xl shadow-red-500/20 flex items-center gap-3 border border-red-400 rounded">
             <svg
               className="w-5 h-5 shrink-0"
               fill="none"
@@ -269,9 +278,10 @@ function AllDocuments() {
         </div>
       )}
 
-      <div className="h-screen w-full relative overflow-hidden font-futura">
+      {/* Changed to fixed inset-0 to prevent mobile double scroll issues */}
+      <div className="fixed inset-0 w-full overflow-hidden font-futura">
         <div
-          className="fixed inset-0 z-0"
+          className="absolute inset-0 z-0"
           style={{
             backgroundImage: `url(${bgImage})`,
             backgroundSize: "cover",
@@ -287,17 +297,25 @@ function AllDocuments() {
         />
 
         <div className="absolute right-0 top-0 h-full w-full lg:w-1/2 z-10 flex flex-col bg-white/95 backdrop-blur-md shadow-2xl overflow-y-auto custom-slim-scroll">
-          <div className="w-full flex flex-col px-5 sm:px-10 lg:px-12 max-w-5xl mx-auto pt-4 pb-12">
-            <div className="w-full flex justify-center lg:hidden mb-2 animate-on-scroll">
-              <img src={logo} alt="Logo" className="h-15 object-contain" />
-            </div>
+          {/* ================= MOBILE LOGO HEADER ================= */}
+          <div
+            className="w-full flex justify-center lg:hidden py-2 shadow-sm shrink-0"
+            style={gradientStyle}
+          >
+            <img
+              src={logo}
+              alt="Logo"
+              className="h-14 object-contain brightness-0 invert"
+            />
+          </div>
 
+          <div className="w-full flex flex-col px-5 sm:px-10 lg:px-12 max-w-5xl mx-auto  lg:pt-10 pb-12">
             <div className="mb-3 flex items-center gap-2 animate-on-scroll">
-              <h1 className="text-2xl mt-7 sm:text-3xl font-semibold text-slate-900 tracking-tight">
+              <h1 className="text-2xl mt-4 sm:text-3xl font-semibold text-slate-900 tracking-tight">
                 Select your Legal Templates
               </h1>
               <svg
-                className="w-5 h-5 text-slate-400 mt-8"
+                className="w-5 h-5 text-slate-400 mt-5 sm:mt-8"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -640,10 +658,12 @@ function AllDocuments() {
               className="mt-8 pt-6 border-t border-slate-200 animate-on-scroll"
               style={{ transitionDelay: "0.2s" }}
             >
+              {/* Added style={gradientStyle} to use the custom purple gradient here */}
               <button
                 type="button"
                 onClick={handleContinue}
-                className="w-full bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white py-3.5 md:py-4 text-sm sm:text-base md:text-lg font-semibold transition-all shadow-lg shadow-blue-600/20 flex justify-center items-center gap-2"
+                style={gradientStyle}
+                className="w-full text-white py-3.5 md:py-4 rounded-none text-sm sm:text-base md:text-lg font-bold transition-all shadow-lg hover:opacity-90 active:scale-[0.98] flex justify-center items-center gap-2"
               >
                 Continue with {selectedDocs.length} Document
                 {selectedDocs.length !== 1 ? "s" : ""}

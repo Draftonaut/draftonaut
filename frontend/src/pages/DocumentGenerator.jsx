@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 
 import bgImage from "../assets/formbg.webp";
@@ -9,7 +9,6 @@ import { indemnityBondTemplate } from "../templates/IndemnityBondTemplate";
 import { commonFormTemplate } from "../templates/CommonFormTemplate";
 import { affidavitTemplate } from "../templates/Affidavittemplate";
 
-// ---> NEW: Import Annexure A Template here!
 import { annexureATemplate } from "../templates/annexureATemplate";
 import { consentLetterTemplate } from "../templates/consentLetterTemplate";
 import { affidavitLoanTemplate } from "../templates/affidavitLoanTemplate";
@@ -17,7 +16,7 @@ import { nocTemplate } from "../templates/nocTemplate";
 
 const SectionHeader = ({ number, title }) => (
   <div className="flex items-center mt-8 mb-4">
-    <div className="w-7 h-7 bg-[#0055ff] text-white flex items-center justify-center font-bold rounded-sm mr-3 text-base">
+    <div className="w-7 h-7 bg-[#8D81F2] text-white flex items-center justify-center font-bold rounded-sm mr-3 text-base">
       {number}
     </div>
     <h2 className="text-xl font-extrabold text-slate-900">{title}</h2>
@@ -32,13 +31,14 @@ const Label = ({ children }) => (
 
 const Input = ({ className = "", ...props }) => (
   <input
-    className={`w-full bg-white border border-slate-200 p-2.5 outline-none focus:border-[#0055ff] transition-colors text-slate-700 rounded-sm text-sm placeholder:text-slate-400 ${className}`}
+    className={`w-full bg-white border border-slate-200 p-2.5 outline-none focus:border-[#8D81F2] transition-colors text-slate-700 rounded-sm text-sm placeholder:text-slate-400 ${className}`}
     {...props}
   />
 );
 
 function DocumentGenerator() {
   const navigate = useNavigate();
+  const scrollRef = useRef(null); // Added ref for perfect scroll tracking
 
   const selectedDocs = useMemo(() => {
     return JSON.parse(localStorage.getItem("selectedDocuments") || "[]");
@@ -70,34 +70,40 @@ function DocumentGenerator() {
   ]);
 
   // =========================================================================
+  // USER CUSTOM GRADIENT STYLE
+  // =========================================================================
+  const gradientStyle = {
+    backgroundColor: "#8D81F2",
+    backgroundImage:
+      "linear-gradient(311deg, rgba(141, 129, 242, 1) 0%, rgba(255, 255, 255, 1) 100%)",
+  };
+
+  // =========================================================================
   // SCROLL ANIMATION OBSERVER
   // =========================================================================
   useEffect(() => {
     const observerOptions = {
-      root: null,
-      rootMargin: "50px", // Triggers slightly before element enters the viewport
-      threshold: 0.1, // 10% of the element must be visible
+      root: scrollRef.current, // Tracks scroll inside the specific panel
+      rootMargin: "50px",
+      threshold: 0.1,
     };
 
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
           entry.target.classList.add("is-visible");
-          // Unobserve so it only animates once per load
           observer.unobserve(entry.target);
         }
       });
     }, observerOptions);
 
-    // Re-select elements that are not yet visible.
-    // This allows newly added Sellers/Purchasers to animate in dynamically!
     const elements = document.querySelectorAll(
       ".animate-on-scroll:not(.is-visible)",
     );
     elements.forEach((el) => observer.observe(el));
 
     return () => observer.disconnect();
-  }, [sellers.length, purchasers.length]); // Dependency array ensures dynamic fields get observed
+  }, [sellers.length, purchasers.length]);
 
   const handleFileUpload = async (event) => {
     const file = event.target.files[0];
@@ -264,7 +270,6 @@ function DocumentGenerator() {
         html: affidavitTemplate(finalData),
       });
 
-    // ---> NEW: ANNEXURE A ADDED HERE <---
     if (selectedDocs.includes("Annexure A"))
       documents.push({
         title: "Annexure A",
@@ -298,9 +303,13 @@ function DocumentGenerator() {
   };
 
   return (
-    <div className="h-screen w-screen overflow-hidden relative bg-slate-50">
+    // Fixed: Removed the conflicting 'relative' class so this container properly spans the whole screen.
+    <div className="fixed inset-0 w-full h-full overflow-hidden bg-slate-50 font-futura">
       <style>
         {`
+          .font-futura {
+            font-family: "Futura PT", system-ui, -apple-system, sans-serif;
+          }
           .custom-scrollbar::-webkit-scrollbar {
             width: 6px;
           }
@@ -331,8 +340,10 @@ function DocumentGenerator() {
           }
         `}
       </style>
+
+      {/* Background container locked with absolute inset-0 */}
       <div
-        className="fixed inset-0 hidden lg:block"
+        className="absolute inset-0 z-0 hidden lg:block"
         style={{
           backgroundImage: `url(${bgImage})`,
           backgroundSize: "cover",
@@ -346,21 +357,30 @@ function DocumentGenerator() {
         className="fixed top-6 left-12 h-15 object-contain z-50 hidden lg:block"
       />
 
-      <div className="absolute right-0 top-0 h-screen w-full lg:w-[55%] xl:w-[50%] flex flex-col items-center justify-start bg-white shadow-[-20px_0_40px_rgba(0,0,0,0.05)] overflow-y-auto custom-scrollbar">
-        <div className="w-full max-w-3xl p-6 lg:p-10">
-          <div className="w-full flex justify-center lg:hidden mb-8 animate-on-scroll">
-            <img
-              src={logo}
-              alt="Logo"
-              className="h-15 md:h-16 object-contain"
-            />
-          </div>
+      {/* Added ref={scrollRef} here to make scroll animations trigger flawlessly */}
+      <div
+        ref={scrollRef}
+        className="absolute right-0 top-0 h-full w-full lg:w-[55%] xl:w-[50%] z-10 flex flex-col bg-white shadow-[-20px_0_40px_rgba(0,0,0,0.05)] overflow-y-auto custom-scrollbar"
+      >
+        {/* ================= MOBILE LOGO HEADER ================= */}
+        <div
+          className="w-full flex justify-center lg:hidden py-2 shadow-sm shrink-0"
+          style={gradientStyle}
+        >
+          <img
+            src={logo}
+            alt="Logo"
+            className="h-14 object-contain brightness-0 invert"
+          />
+        </div>
 
+        {/* Form Content Wrapper */}
+        <div className="w-full max-w-3xl mx-auto p-6 lg:p-10 flex flex-col">
           <div
             className="mb-6 animate-on-scroll"
             style={{ transitionDelay: "0.1s" }}
           >
-            <div className="inline-block bg-[#f0f5ff] text-[#0055ff] font-bold text-[10px] px-2.5 py-1 mb-3 rounded-sm tracking-widest uppercase border border-[#d6e4ff]">
+            <div className="inline-block bg-[#f8f7ff] text-[#8D81F2] font-bold text-[10px] px-2.5 py-1 mb-3 rounded-sm tracking-widest uppercase border border-[#efedff]">
               AI Powered Agreement
             </div>
             <h1 className="text-2xl lg:text-3xl font-extrabold text-slate-900 mb-2 tracking-tight">
@@ -391,12 +411,12 @@ function DocumentGenerator() {
             />
             <label
               htmlFor="ai-autofill-upload"
-              className={`flex items-center justify-center w-full py-4 bg-[#f8fafc] border border-slate-300 hover:border-[#0055ff] hover:bg-[#f0f5ff] transition-all rounded-md cursor-pointer group ${
+              className={`flex items-center justify-center w-full py-4 bg-[#f8fafc] border border-slate-300 hover:border-[#8D81F2] transition-all rounded-md cursor-pointer group ${
                 isExtracting ? "opacity-60 cursor-not-allowed" : ""
               }`}
             >
               <svg
-                className="w-5 h-5 mr-3 text-slate-400 group-hover:text-[#0055ff] transition-colors"
+                className="w-5 h-5 mr-3 text-slate-400 group-hover:text-[#8D81F2] transition-colors"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -408,15 +428,15 @@ function DocumentGenerator() {
                   d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
                 />
               </svg>
-              <span className="text-sm font-bold text-slate-600 group-hover:text-[#0055ff] transition-colors tracking-wide">
+              <span className="text-sm font-bold text-slate-600 group-hover:text-[#8D81F2] transition-colors tracking-wide">
                 UPLOAD DOCUMENT TO AUTO-FILL
               </span>
             </label>
 
             {isExtracting && (
-              <div className="absolute inset-0 bg-white/90 z-20 flex flex-col items-center justify-center backdrop-blur-xs rounded-md">
-                <div className="w-6 h-6 border-3 border-[#0055ff] border-t-transparent rounded-full animate-spin mb-2"></div>
-                <span className="text-xs font-bold text-[#0055ff] tracking-wide">
+              <div className="absolute inset-0 bg-white/90 z-20 flex flex-col items-center justify-center backdrop-blur-sm rounded-md">
+                <div className="w-6 h-6 border-3 border-[#8D81F2] border-t-transparent rounded-full animate-spin mb-2"></div>
+                <span className="text-xs font-bold text-[#8D81F2] tracking-wide">
                   Extracting Data...
                 </span>
               </div>
@@ -492,7 +512,7 @@ function DocumentGenerator() {
                     placeholder="Enter the complete address here..."
                     value={formData.propertyAddress}
                     onChange={handleChange}
-                    className="w-full bg-white border border-slate-200 p-2.5 outline-none focus:border-[#0055ff] transition-colors text-slate-700 text-sm rounded-sm placeholder:text-slate-400 h-16 resize-none"
+                    className="w-full bg-white border border-slate-200 p-2.5 outline-none focus:border-[#8D81F2] transition-colors text-slate-700 text-sm rounded-sm placeholder:text-slate-400 h-16 resize-none"
                   />
                 </div>
                 <div>
@@ -582,7 +602,7 @@ function DocumentGenerator() {
               style={{ transitionDelay: `${index * 0.1}s` }}
             >
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-[#0055ff] font-bold text-xs tracking-widest uppercase">
+                <h3 className="text-[#8D81F2] font-bold text-xs tracking-widest uppercase">
                   Seller #{index + 1}
                 </h3>
                 {sellers.length > 1 && (
@@ -602,7 +622,7 @@ function DocumentGenerator() {
                     onChange={(e) =>
                       updateSeller(index, "title", e.target.value)
                     }
-                    className="w-full bg-white border border-slate-200 p-2.5 outline-none focus:border-[#0055ff] text-slate-700 text-sm rounded-sm appearance-none cursor-pointer"
+                    className="w-full bg-white border border-slate-200 p-2.5 outline-none focus:border-[#8D81F2] text-slate-700 text-sm rounded-sm appearance-none cursor-pointer"
                   >
                     <option value="Shri">Shri</option>
                     <option value="Smt.">Smt.</option>
@@ -645,7 +665,7 @@ function DocumentGenerator() {
 
           <button
             onClick={addSeller}
-            className="flex items-center gap-2 bg-[#f0f5ff] text-[#0055ff] text-xs font-bold px-4 py-2 rounded-sm hover:bg-[#e0edff] transition-colors mb-6 animate-on-scroll"
+            className="flex items-center gap-2 bg-[#f8f7ff] text-[#8D81F2] text-xs font-bold px-4 py-2 rounded-sm hover:bg-[#efedff] transition-colors mb-6 animate-on-scroll"
           >
             <span className="text-lg leading-none font-normal">+</span> ADD
             ANOTHER SELLER
@@ -673,7 +693,7 @@ function DocumentGenerator() {
               style={{ transitionDelay: `${index * 0.1}s` }}
             >
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-[#0055ff] font-bold text-xs tracking-widest uppercase">
+                <h3 className="text-[#8D81F2] font-bold text-xs tracking-widest uppercase">
                   Purchaser #{index + 1}
                 </h3>
                 {purchasers.length > 1 && (
@@ -693,7 +713,7 @@ function DocumentGenerator() {
                     onChange={(e) =>
                       updatePurchaser(index, "title", e.target.value)
                     }
-                    className="w-full bg-white border border-slate-200 p-2.5 outline-none focus:border-[#0055ff] text-slate-700 text-sm rounded-sm appearance-none cursor-pointer"
+                    className="w-full bg-white border border-slate-200 p-2.5 outline-none focus:border-[#8D81F2] text-slate-700 text-sm rounded-sm appearance-none cursor-pointer"
                   >
                     <option value="Shri">Shri</option>
                     <option value="Smt.">Smt.</option>
@@ -740,7 +760,7 @@ function DocumentGenerator() {
 
           <button
             onClick={addPurchaser}
-            className="flex items-center gap-2 bg-[#f0f5ff] text-[#0055ff] text-xs font-bold px-4 py-2 rounded-sm hover:bg-[#e0edff] transition-colors mb-8 animate-on-scroll"
+            className="flex items-center gap-2 bg-[#f8f7ff] text-[#8D81F2] text-xs font-bold px-4 py-2 rounded-sm hover:bg-[#efedff] transition-colors mb-8 animate-on-scroll"
           >
             <span className="text-lg leading-none font-normal">+</span> ADD
             ANOTHER PURCHASER
@@ -755,7 +775,8 @@ function DocumentGenerator() {
             </button>
             <button
               onClick={handleGenerate}
-              className="bg-[#0055ff] text-white px-8 py-2.5 text-sm font-bold shadow-md hover:bg-blue-700 transition-colors"
+              style={gradientStyle}
+              className="text-white px-8 py-2.5 text-sm font-bold shadow-md hover:opacity-90 transition-colors rounded-sm"
             >
               Generate Documents
             </button>
