@@ -9,7 +9,7 @@ import {
 import { onAuthStateChanged } from "firebase/auth";
 
 // Import your logo from the assets folder here
-import logo from "./assets/logoblue.png"; // <--- UPDATE EXTENSION IF NEEDED (.svg, .jpg, etc)
+import logo from "./assets/logoblue.png";
 
 // Firebase setup
 import { auth } from "./firebase";
@@ -26,14 +26,24 @@ import DocumentGenerator from "./pages/DocumentGenerator";
 import DocumentPreview from "./pages/DocumentPreview";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
-import Pricing from "./pages/Pricing"; // <--- ADDED PRICING IMPORT HERE (Adjust path if needed)
+import Pricing from "./pages/Pricing";
 
-// NEW: Imported the MOU Form and MOU Template
+// MOU Form and MOU Template
 import Mou from "./pages/MouInputForm";
-import MouTemplate from "./templates/MouTemplate"; // <--- ADDED MOU TEMPLATE
+import MouTemplate from "./templates/MouTemplate";
 
-// NEW: Imported the Heirship Form
-import NewHeirship from "./pages/heirship"; // <--- ADDED HEIRSHIP IMPORT HERE (Adjust path if needed)
+// Heirship Form
+import NewHeirship from "./pages/heirship";
+
+// Will Form
+import NewWill from "./pages/NewWill";
+
+// =========================================================
+// ---> THE FIX: ACTIVATED LEAVE AND LICENSE IMPORT <---
+// =========================================================
+import LeaveAndLicense from "./pages/LeaveAndLicense";
+
+// import Reconveyance from "./pages/Reconveyance"; // Leave commented until you make the file
 
 // =====================================
 // PROTECTED ROUTE COMPONENT
@@ -41,7 +51,7 @@ import NewHeirship from "./pages/heirship"; // <--- ADDED HEIRSHIP IMPORT HERE (
 
 function ProtectedRoute({ children }) {
   const [user, setUser] = useState(undefined);
-  const location = useLocation(); // 1. Added useLocation to track where they clicked
+  const location = useLocation();
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -86,7 +96,6 @@ function ProtectedRoute({ children }) {
     );
   }
 
-  // 2. Updated this line so it sends them to login, but remembers their location!
   return user ? (
     children
   ) : (
@@ -105,11 +114,7 @@ function App() {
         {/* ---------------- Public Routes ---------------- */}
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
-
-        {/* <--- ADDED THE PRICING ROUTE HERE ---> */}
         <Route path="/pricing" element={<Pricing />} />
-
-        {/* 3. THIS IS THE FIX: The Dashboard is now public so everyone can see it! */}
         <Route path="/" element={<Dashboard />} />
 
         {/* ---------------- Protected Routes ---------------- */}
@@ -178,7 +183,7 @@ function App() {
           }
         />
 
-        {/* Declaration / Indemnity / Common Form Generator - FIXED ROUTING */}
+        {/* Declaration / Indemnity / Common Form Generator */}
         <Route
           path="/document-generator"
           element={
@@ -197,7 +202,7 @@ function App() {
           }
         />
 
-        {/* NEW: MOU Document Form Route */}
+        {/* MOU Document Form Route */}
         <Route
           path="/mou"
           element={
@@ -207,7 +212,7 @@ function App() {
           }
         />
 
-        {/* NEW: MOU Template Preview Route */}
+        {/* MOU Template Preview Route */}
         <Route
           path="/mou-preview"
           element={
@@ -217,7 +222,7 @@ function App() {
           }
         />
 
-        {/* NEW: Heirship Document Form Route */}
+        {/* Heirship Document Form Route */}
         <Route
           path="/heirship"
           element={
@@ -226,6 +231,40 @@ function App() {
             </ProtectedRoute>
           }
         />
+
+        {/* Will Document Route */}
+        <Route
+          path="/new-will"
+          element={
+            <ProtectedRoute>
+              <NewWill />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* ========================================================= */}
+        {/* ---> THE FIX: ACTIVATED LEAVE AND LICENSE ROUTE <---      */}
+        {/* ========================================================= */}
+        <Route
+          path="/leave-and-license"
+          element={
+            <ProtectedRoute>
+              <LeaveAndLicense />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Reconveyance Deed Route (Keep commented until component is ready) */}
+        {/* 
+        <Route
+          path="/reconveyance"
+          element={
+            <ProtectedRoute>
+              <Reconveyance />
+            </ProtectedRoute>
+          }
+        /> 
+        */}
 
         {/* ---------------- Catch-All Invalid Route ---------------- */}
         <Route path="*" element={<Navigate to="/" />} />

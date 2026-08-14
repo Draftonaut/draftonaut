@@ -15,6 +15,11 @@ import mouImg from "../assets/affidavit.png";
 import giftDeedImg from "../assets/affidavit.png";
 import heirshipImg from "../assets/affidavit.png";
 
+// New Document Imports
+import willImg from "../assets/affidavit.png";
+import leaveLicenseImg from "../assets/affidavit.png";
+import reconveyanceImg from "../assets/affidavit.png";
+
 function AllDocuments() {
   const navigate = useNavigate();
   const [selectedDocs, setSelectedDocs] = useState([]);
@@ -45,6 +50,24 @@ function AllDocuments() {
       title: "Heirship (CIDCO Transfer)",
       type: "standalone",
       image: heirshipImg,
+    },
+    {
+      id: "Will",
+      title: "Will",
+      type: "standalone",
+      image: willImg,
+    },
+    {
+      id: "Leave and License",
+      title: "Leave and License",
+      type: "standalone",
+      image: leaveLicenseImg,
+    },
+    {
+      id: "Reconveyence Deed",
+      title: "Reconveyence Deed",
+      type: "standalone",
+      image: reconveyanceImg,
     },
     {
       id: "Declaration",
@@ -202,6 +225,12 @@ function AllDocuments() {
       navigate("/new-gift-deed");
     } else if (selectedDocs.includes("Heirship")) {
       navigate("/heirship");
+    } else if (selectedDocs.includes("Will")) {
+      navigate("/new-will");
+    } else if (selectedDocs.includes("Leave and License")) {
+      navigate("/leave-and-license");
+    } else if (selectedDocs.includes("Reconveyence Deed")) {
+      navigate("/reconveyance");
     } else {
       navigate("/document-generator");
     }
@@ -658,7 +687,6 @@ function AllDocuments() {
               className="mt-8 pt-6 border-t border-slate-200 animate-on-scroll"
               style={{ transitionDelay: "0.2s" }}
             >
-              {/* Added style={gradientStyle} to use the custom purple gradient here */}
               <button
                 type="button"
                 onClick={handleContinue}
