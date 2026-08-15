@@ -12,6 +12,7 @@ function Navbar({ onMyWorkClick }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [companyDropdownOpen, setCompanyDropdownOpen] = useState(false);
 
   const handleLogout = async () => {
     try {
@@ -41,7 +42,7 @@ function Navbar({ onMyWorkClick }) {
         {/* Desktop Logo */}
         <img
           src={logo}
-          alt="LegalTech"
+          alt="Draftonaut"
           className="hidden md:block h-10 md:h-15 object-contain cursor-pointer"
           onClick={() => navigate("/")}
         />
@@ -49,25 +50,85 @@ function Navbar({ onMyWorkClick }) {
         {/* Mobile Logo */}
         <img
           src={mobileLogo}
-          alt="LegalTech"
+          alt="Draftonaut"
           className="block md:hidden h-12 object-contain cursor-pointer"
           onClick={() => navigate("/")}
         />
 
         {/* Desktop Navigation */}
-        <div className="hidden md:flex gap-8 ml-auto mr-8">
+        <div className="hidden md:flex items-center gap-8 ml-auto mr-8">
           <button
             onClick={onMyWorkClick}
-            className=" font-sans text-white hover:text-blue-600 transition rounded-none"
+            className="font-sans text-white hover:text-blue-600 transition rounded-none"
           >
             My Work
           </button>
           <button
             onClick={() => navigate("/pricing")}
-            className=" font-sans  text-white hover:text-blue-600 transition rounded-none"
+            className="font-sans text-white hover:text-blue-600 transition rounded-none"
           >
             Pricing
           </button>
+
+          {/* Desktop "Company" Dropdown for Compliance Pages */}
+          <div
+            className="relative"
+            onMouseEnter={() => setCompanyDropdownOpen(true)}
+            onMouseLeave={() => setCompanyDropdownOpen(false)}
+          >
+            <button className="font-sans text-white hover:text-blue-600 transition flex items-center gap-1.5 rounded-none py-2">
+              Company
+              <svg
+                className={`w-4 h-4 transition-transform duration-200 ${companyDropdownOpen ? "rotate-180" : ""}`}
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M19 9l-7 7-7-7"
+                />
+              </svg>
+            </button>
+
+            {/* Dropdown Menu */}
+            {companyDropdownOpen && (
+              <div className="absolute top-full left-0 w-56 bg-white shadow-xl border border-slate-200 py-2 rounded-none animate-in fade-in slide-in-from-top-2 duration-200">
+                <button
+                  onClick={() => navigate("/about-us")}
+                  className="w-full text-left px-5 py-2.5 text-sm text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition-colors"
+                >
+                  About Us
+                </button>
+                <button
+                  onClick={() => navigate("/contact-us")}
+                  className="w-full text-left px-5 py-2.5 text-sm text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition-colors"
+                >
+                  Contact Us
+                </button>
+                <button
+                  onClick={() => navigate("/privacy-policy")}
+                  className="w-full text-left px-5 py-2.5 text-sm text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition-colors"
+                >
+                  Privacy Policy
+                </button>
+                <button
+                  onClick={() => navigate("/terms-and-conditions")}
+                  className="w-full text-left px-5 py-2.5 text-sm text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition-colors"
+                >
+                  Terms & Conditions
+                </button>
+                <button
+                  onClick={() => navigate("/refund-policy")}
+                  className="w-full text-left px-5 py-2.5 text-sm text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition-colors"
+                >
+                  Refund Policy
+                </button>
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="flex items-center gap-4">
@@ -155,13 +216,13 @@ function Navbar({ onMyWorkClick }) {
 
       {/* Modern Glassmorphism Mobile Dropdown */}
       {mobileMenuOpen && (
-        <div className="md:hidden absolute top-20 left-4 right-4 bg-white/95 backdrop-blur-xl shadow-2xl border border-slate-200/50 flex flex-col overflow-hidden transition-all duration-300 rounded-none">
+        <div className="md:hidden absolute top-20 left-4 right-4 max-h-[80vh] overflow-y-auto bg-white/95 backdrop-blur-xl shadow-2xl border border-slate-200/50 flex flex-col transition-all duration-300 rounded-none">
           <button
             onClick={() => {
               onMyWorkClick();
               setMobileMenuOpen(false);
             }}
-            className="p-4 border-b border-slate-100 text-left  text-slate-700 hover:bg-slate-50 active:bg-slate-100 transition-colors rounded-none"
+            className="p-4 border-b border-slate-100 text-left font-semibold text-slate-800 hover:bg-slate-50 active:bg-slate-100 transition-colors rounded-none"
           >
             My Work
           </button>
@@ -170,19 +231,72 @@ function Navbar({ onMyWorkClick }) {
               navigate("/pricing");
               setMobileMenuOpen(false);
             }}
-            className="p-4 border-b border-slate-100 text-left font-semibold text-slate-700 hover:bg-slate-50 active:bg-slate-100 transition-colors rounded-none"
+            className="p-4 border-b border-slate-100 text-left font-semibold text-slate-800 hover:bg-slate-50 active:bg-slate-100 transition-colors rounded-none"
           >
             Pricing
           </button>
+
+          {/* Mobile Compliance Links */}
+          <div className="bg-slate-50 py-2">
+            <p className="px-4 py-2 text-xs font-bold text-slate-400 uppercase tracking-wider">
+              Company
+            </p>
+            <button
+              onClick={() => {
+                navigate("/about-us");
+                setMobileMenuOpen(false);
+              }}
+              className="w-full p-4 border-b border-slate-100 text-left text-sm text-slate-600 hover:bg-white transition-colors"
+            >
+              About Us
+            </button>
+            <button
+              onClick={() => {
+                navigate("/contact-us");
+                setMobileMenuOpen(false);
+              }}
+              className="w-full p-4 border-b border-slate-100 text-left text-sm text-slate-600 hover:bg-white transition-colors"
+            >
+              Contact Us
+            </button>
+            <button
+              onClick={() => {
+                navigate("/privacy-policy");
+                setMobileMenuOpen(false);
+              }}
+              className="w-full p-4 border-b border-slate-100 text-left text-sm text-slate-600 hover:bg-white transition-colors"
+            >
+              Privacy Policy
+            </button>
+            <button
+              onClick={() => {
+                navigate("/terms-and-conditions");
+                setMobileMenuOpen(false);
+              }}
+              className="w-full p-4 border-b border-slate-100 text-left text-sm text-slate-600 hover:bg-white transition-colors"
+            >
+              Terms & Conditions
+            </button>
+            <button
+              onClick={() => {
+                navigate("/refund-policy");
+                setMobileMenuOpen(false);
+              }}
+              className="w-full p-4 border-b border-slate-100 text-left text-sm text-slate-600 hover:bg-white transition-colors"
+            >
+              Refund Policy
+            </button>
+          </div>
+
           {userEmail ? (
             <button
               onClick={handleLogout}
-              className="p-4 text-left font-semibold text-red-500 hover:bg-red-50 active:bg-red-100 transition-colors truncate rounded-none"
+              className="p-4 text-left font-semibold text-red-500 hover:bg-red-50 active:bg-red-100 transition-colors truncate rounded-none mt-2"
             >
               Logout ({userEmail})
             </button>
           ) : (
-            <div className="p-4">
+            <div className="p-4 mt-2">
               <button
                 onClick={() => {
                   handleLogin();
@@ -313,7 +427,7 @@ function Dashboard() {
           }}
         />
 
-        <div className="min-h-[120vh]">
+        <div className="min-h-screen">
           <Navbar
             onMyWorkClick={() =>
               handleProtectedAction(() => setShowPopup(true))

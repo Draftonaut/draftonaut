@@ -138,6 +138,8 @@ export const leaveAndLicenseTemplate = (data) => {
 
   let licensorsFormatted = "";
   let licensorPossessive = "their";
+  let iWeSayReceived = isPluralLicensor ? "WE SAY RECEIVED" : "I SAY RECEIVED";
+  let licensorLabel = isPluralLicensor ? "LICENSORS" : "LICENSOR";
 
   if (lCount > 0) {
     const formattedLicensors = licensors.map((l, idx) => {
@@ -215,7 +217,7 @@ export const leaveAndLicenseTemplate = (data) => {
   const pStyle =
     "font-family: Cambria, serif; font-size: 12pt; text-align: justify; line-height: 1.5; margin-bottom: 12pt; color: #000000;";
   const pStyleLeft =
-    "font-family: Cambria, serif; font-size: 12pt; text-align: left; line-height: 1.5; color: #000000;";
+    "font-family: Cambria, serif; font-size: 12pt; text-align: left; line-height: 1.5; margin: 0; padding: 0; color: #000000;";
   const centerStyle =
     "font-family: Cambria, serif; font-size: 12pt; text-align: center; margin-bottom: 12pt; color: #000000;";
   const titleStyle =
@@ -223,16 +225,18 @@ export const leaveAndLicenseTemplate = (data) => {
   const liStyle = "text-align: justify; margin-bottom: 12pt; line-height: 1.5;";
 
   // ==========================================
-  // SIGNATURE BLOCK GENERATOR (Matches screenshot perfectly)
+  // SIGNATURE BLOCK GENERATOR (Main Agreement)
+  // Stacked Vertically - Matches Screenshot
   // ==========================================
   const licensorSignaturesHtml = licensors
     .map(
       (l) => `
-    <p align="left" style="${pStyleLeft} margin-bottom: 5pt;">SIGNED AND DELIVERED</p>
-    <p align="left" style="${pStyleLeft} font-weight: bold; margin-bottom: 5pt;">${l.title} ${l.fullName}</p>
-    <p align="left" style="${pStyleLeft} margin-bottom: 5pt;">by the Within named LICENSOR</p>
-    <p align="left" style="${pStyleLeft} margin-bottom: 15pt;">in the presence of............</p>
-    <p align="left" style="${pStyleLeft} margin-bottom: 30pt;">1.</p>
+    <p align="left" style="${pStyleLeft}">SIGNED AND DELIVERED</p>
+    <p align="left" style="${pStyleLeft} font-weight: bold;">${l.title} ${l.fullName}</p>
+    <p align="left" style="${pStyleLeft}">by the Within named LICENSOR</p>
+    <p align="left" style="${pStyleLeft}">in the presence of............</p>
+    <p align="left" style="${pStyleLeft}">1.</p>
+    <br><br>
     <p align="left" style="${pStyleLeft} margin-bottom: 30pt;">2.</p>
   `,
     )
@@ -241,13 +245,22 @@ export const leaveAndLicenseTemplate = (data) => {
   const licenseeSignaturesHtml = licensees
     .map(
       (l) => `
-    <p align="left" style="${pStyleLeft} margin-bottom: 5pt;">SIGNED AND DELIVERED</p>
-    <p align="left" style="${pStyleLeft} margin-bottom: 5pt;">by the within named LICENSEE</p>
-    <p align="left" style="${pStyleLeft} font-weight: bold; margin-bottom: 5pt;">${l.title} ${l.fullName}</p>
-    <p align="left" style="${pStyleLeft} margin-bottom: 15pt;">in the presence of ------------</p>
-    <p align="left" style="${pStyleLeft} margin-bottom: 30pt;">1.</p>
+    <p align="left" style="${pStyleLeft}">SIGNED AND DELIVERED</p>
+    <p align="left" style="${pStyleLeft}">by the within named LICENSEE</p>
+    <p align="left" style="${pStyleLeft} font-weight: bold;">${l.title} ${l.fullName}</p>
+    <p align="left" style="${pStyleLeft}">in the presence of ------------</p>
+    <p align="left" style="${pStyleLeft}">1.</p>
+    <br><br>
     <p align="left" style="${pStyleLeft} margin-bottom: 30pt;">2.</p>
   `,
+    )
+    .join("");
+
+  // Licensors exact names for receipt
+  const licensorNamesHtml = licensors
+    .map(
+      (l) =>
+        `<p style="${pStyleLeft} font-weight: bold; margin-bottom: 5pt;">(${l.title} ${l.fullName})</p>`,
     )
     .join("");
 
@@ -257,7 +270,7 @@ export const leaveAndLicenseTemplate = (data) => {
   return `
     <p align="center" style="${titleStyle}"><strong><u>AGREEMENT OF LEAVE & LICENCE</u></strong></p>
     
-    <p align="justify" style="${pStyle}">
+    <p align="center" style="${pStyle}">
         This Agreement made at <strong>${execution.place}</strong>, this <strong>${execDate.day}</strong> day of <strong>${execDate.monthName} ${execDate.yearNum}</strong>,
     </p>
 
@@ -279,9 +292,12 @@ export const leaveAndLicenseTemplate = (data) => {
 
     <p align="justify" style="${pStyle}">
         <strong>AND WHEREAS</strong>, the LICENSEE approached the LICENSOR with a request to grant permission to use and occupy the said Premises for <strong>${property.purpose}</strong> purpose on Leave & License. 
-        <strong>AND WHEREAS</strong> the LICENSOR has agreed to grant Leave & License to the Licensee on the following terms and condition. <strong>NOW THIS AGREEMENT WITNESSETH AS FOLLOWS:-</strong>
+        <strong>AND WHEREAS</strong> the LICENSOR has agreed to grant Leave & License to the Licensee on the following terms and condition.
     </p>
 
+    <p align="left" style="font-family: Cambria, serif; font-size: 12pt; text-align: left; color: #000000; margin-bottom: 12pt;">
+        <strong><u>NOW THIS AGREEMENT WITNESSETH AS FOLLOWS:-</u></strong>
+    </p>
     <ol style="font-family: Cambria, serif; font-size: 12pt; color: #000000; padding-left: 24pt; margin-bottom: 12pt;">
         <li style="${liStyle}">
             The Licensor hereby grants unto the Licensee its permission and Licence to use for a period of <strong>${terms.durationMonths} MONTHS</strong> from (<strong>${startDate.formatted}</strong> to <strong>${endDate.formatted}</strong>), the said licensed premises together with all fixtures fittings in the said Licensed premises, lying and being there, until terminated by the efflux of time unless determined earlier by the Licensor/Licensee.
@@ -431,31 +447,45 @@ export const leaveAndLicenseTemplate = (data) => {
     <br>
     
     ${licensorSignaturesHtml}
-
+    
     ${licenseeSignaturesHtml}
 
-    <br><br>
+    <!-- ======================================================= -->
+    <!-- RECEIPT SECTION (NEW PAGE & EXACT IMAGE LAYOUT) -->
+    <!-- ======================================================= -->
+    <div style="page-break-before: always; mso-break-type: page-break;"></div>
 
-    <p align="center" style="${centerStyle}"><strong><u>RECEIPT</u></strong></p>
+    <p align="center" style="${titleStyle}"><strong><u>RECEIPT</u></strong></p>
 
     <p align="justify" style="${pStyle}">
-        Received the sum of <strong>Rs. ${depositFormatted}/- (RUPEES ${depositInWords})</strong> in <strong>${terms.depositMode}</strong>, dated <strong>${depositDate.formatted}</strong> from <strong>${licenseesNamesOnly}</strong>, the Licensee herein above named towards the Security Deposit in respect of <strong>${property.address}</strong>, to be paid under this Agreement.
-    </p>
-
-    <p align="left" style="${pStyleLeft} margin-top: 20pt;">
-        I SAY RECEIVED<br><br>
-        <strong>Rs. ${depositFormatted}/-</strong>
+        Received the sum of <strong>Rs. ${depositFormatted}/-(RUPEES ${depositInWords})</strong> in <strong>${terms.depositMode}</strong>, dated <strong>${depositDate.formatted}</strong> from <strong>${licenseesNamesOnly}</strong>, the Licensee herein above named towards the Security Deposit in respect of <strong>${property.address}</strong>, to be paid under this Agreement.
     </p>
 
     <br>
 
-    ${licensors.map((l) => `<p align="left" style="${pStyleLeft} font-weight: bold; margin-bottom: 5pt;">(${l.title} ${l.fullName})</p>`).join("")}
-    <p align="left" style="${pStyleLeft} margin-bottom: 20pt;">LICENSOR</p>
+    <p style="font-family: Cambria, serif; font-size: 12pt; margin-left: 50%; text-align: center; color: #000000; line-height: 1.8;">
+        ${iWeSayReceived}<br>
+        <strong>Rs. ${depositFormatted}/-</strong>
+    </p>
 
-    <p align="left" style="${pStyleLeft}">
-        WITNESS:<br><br>
-        1. _______________________________________________<br><br>
-        2. _______________________________________________
+    <br><br><br><br>
+
+    ${licensors.map((l) => `<p style="font-family: Cambria, serif; font-size: 12pt; margin-left: 50%; text-align: center; color: #000000; font-weight: bold; line-height: 1.5;">(${l.title} ${l.fullName})</p>`).join("")}
+
+    <p align="left" style="font-family: Cambria, serif; font-size: 12pt; text-align: left; color: #000000; font-weight: bold; margin-top: 10pt;">
+        ${licensorLabel}
+    </p>
+
+    <p align="left" style="font-family: Cambria, serif; font-size: 12pt; text-align: left; color: #000000; font-weight: bold; text-decoration: underline; margin-top: 10pt; margin-bottom: 10pt;">
+        WITNESS:
+    </p>
+
+    <p align="left" style="font-family: Cambria, serif; font-size: 12pt; text-align: left; color: #000000; margin-bottom: 40pt;">
+        1. 
+    </p>
+
+    <p align="left" style="font-family: Cambria, serif; font-size: 12pt; text-align: left; color: #000000; margin-bottom: 20pt;">
+        2. 
     </p>
   `;
 };

@@ -38,12 +38,20 @@ import NewHeirship from "./pages/heirship";
 // Will Form
 import NewWill from "./pages/NewWill";
 
-// =========================================================
-// ---> THE FIX: ACTIVATED LEAVE AND LICENSE IMPORT <---
-// =========================================================
+// Leave and License
 import LeaveAndLicense from "./pages/LeaveAndLicense";
 
-// import Reconveyance from "./pages/Reconveyance"; // Leave commented until you make the file
+// Reconveyance
+import Reconveyance from "./pages/Reconveyance";
+
+// =========================================================
+// ---> THE FIX: IMPORTED COMPLIANCE PAGES <---
+// =========================================================
+import AboutUs from "./pages/AboutUs";
+import ContactUs from "./pages/ContactUs";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
+import TermsConditions from "./pages/TermsConditions";
+import RefundPolicy from "./pages/RefundPolicy";
 
 // =====================================
 // PROTECTED ROUTE COMPONENT
@@ -65,7 +73,6 @@ function ProtectedRoute({ children }) {
   if (user === undefined) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        {/* Custom style for glow and fade effect */}
         <style>
           {`
             @keyframes glow-fade {
@@ -85,8 +92,6 @@ function ProtectedRoute({ children }) {
             }
           `}
         </style>
-
-        {/* Using the imported logo variable here */}
         <img
           src={logo}
           alt="Loading App..."
@@ -116,6 +121,15 @@ function App() {
         <Route path="/signup" element={<Signup />} />
         <Route path="/pricing" element={<Pricing />} />
         <Route path="/" element={<Dashboard />} />
+
+        {/* ========================================================= */}
+        {/* ---> THE FIX: ADDED ROUTES FOR COMPLIANCE PAGES <---      */}
+        {/* ========================================================= */}
+        <Route path="/about-us" element={<AboutUs />} />
+        <Route path="/contact-us" element={<ContactUs />} />
+        <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+        <Route path="/terms-and-conditions" element={<TermsConditions />} />
+        <Route path="/refund-policy" element={<RefundPolicy />} />
 
         {/* ---------------- Protected Routes ---------------- */}
         <Route
@@ -163,7 +177,6 @@ function App() {
           }
         />
 
-        {/* Continue Editing Saved Draft */}
         <Route
           path="/draft/:id"
           element={
@@ -173,7 +186,6 @@ function App() {
           }
         />
 
-        {/* All Documents Selection Page */}
         <Route
           path="/all-documents"
           element={
@@ -183,7 +195,6 @@ function App() {
           }
         />
 
-        {/* Declaration / Indemnity / Common Form Generator */}
         <Route
           path="/document-generator"
           element={
@@ -202,7 +213,6 @@ function App() {
           }
         />
 
-        {/* MOU Document Form Route */}
         <Route
           path="/mou"
           element={
@@ -212,7 +222,6 @@ function App() {
           }
         />
 
-        {/* MOU Template Preview Route */}
         <Route
           path="/mou-preview"
           element={
@@ -222,7 +231,6 @@ function App() {
           }
         />
 
-        {/* Heirship Document Form Route */}
         <Route
           path="/heirship"
           element={
@@ -232,7 +240,6 @@ function App() {
           }
         />
 
-        {/* Will Document Route */}
         <Route
           path="/new-will"
           element={
@@ -242,9 +249,6 @@ function App() {
           }
         />
 
-        {/* ========================================================= */}
-        {/* ---> THE FIX: ACTIVATED LEAVE AND LICENSE ROUTE <---      */}
-        {/* ========================================================= */}
         <Route
           path="/leave-and-license"
           element={
@@ -254,8 +258,6 @@ function App() {
           }
         />
 
-        {/* Reconveyance Deed Route (Keep commented until component is ready) */}
-        {/* 
         <Route
           path="/reconveyance"
           element={
@@ -263,8 +265,7 @@ function App() {
               <Reconveyance />
             </ProtectedRoute>
           }
-        /> 
-        */}
+        />
 
         {/* ---------------- Catch-All Invalid Route ---------------- */}
         <Route path="*" element={<Navigate to="/" />} />

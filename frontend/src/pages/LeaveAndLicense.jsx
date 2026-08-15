@@ -2,10 +2,68 @@ import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import logo from "../assets/logoblue.png";
 import bgImage from "../assets/formbg.webp";
+import camBg from "../assets/background.webp";
 import {
   leaveAndLicenseTemplate,
   numberToWords,
 } from "../templates/leaveAndLicenseTemplate";
+
+// =========================================================================
+// REAL AI OCR INTEGRATION (LOCAL DEVELOPMENT)
+// =========================================================================
+const extractPanDataWithAI = async (file) => {
+  const formData = new FormData();
+  formData.append("image", file);
+
+  try {
+    const response = await fetch(
+      "https://draftonaut.onrender.com/extract-pan",
+      {
+        method: "POST",
+        body: formData,
+      },
+    );
+
+    if (!response.ok) {
+      throw new Error(`Server Error: ${response.status}`);
+    }
+
+    const apiData = await response.json();
+    console.log("Success! Data received from API:", apiData);
+
+    return {
+      fullName: apiData.extractedName || "",
+      dob: apiData.dateOfBirth || "",
+      panNumber: apiData.panNumber || "",
+      gender: apiData.gender || "",
+    };
+  } catch (error) {
+    console.error("AI Extraction Error:", error);
+    throw error;
+  }
+};
+
+const calculateAgeFromDOB = (dobString) => {
+  if (!dobString) return "";
+  const parts = dobString.split("/");
+  if (parts.length !== 3) return "";
+  const birthDate = new Date(parts[2], parts[1] - 1, parts[0]);
+  const today = new Date();
+  let age = today.getFullYear() - birthDate.getFullYear();
+  const m = today.getMonth() - birthDate.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+    age--;
+  }
+  return age.toString();
+};
+
+const guessTitleFromGender = (gender) => {
+  if (!gender) return "Mr.";
+  const g = gender.toUpperCase();
+  if (g === "MALE" || g === "M") return "Mr.";
+  if (g === "FEMALE" || g === "F") return "Mrs.";
+  return "Mr.";
+};
 
 // =========================================================================
 // DATE FORMATTER & BULLETPROOF AUTO DATE ENGINE
@@ -213,7 +271,6 @@ export default function LeaveAndLicense() {
   const todayISO = new Date().toISOString().split("T")[0];
   const initialEndDate = calculateEndDate(todayISO, 11);
 
-  // EXPLICIT DROPDOWN LIST FOR NAVI MUMBAI LOCATIONS
   const executionPlaces = [
     "Vashi, Navi Mumbai",
     "Nerul, Navi Mumbai",
@@ -232,6 +289,8 @@ export default function LeaveAndLicense() {
     "Kalamboli, Navi Mumbai",
   ];
 
+  // --- Form States ---
+  const [isUploading, setIsUploading] = useState({ type: null, index: null });
   const [execution, setExecution] = useState({ place: "", date: todayISO });
 
   const [licensorsAddress, setLicensorsAddress] = useState("");
@@ -257,7 +316,17 @@ export default function LeaveAndLicense() {
     rentDueDate: "5th",
     securityDeposit: "",
     depositDate: todayISO,
-    depositMode: "Online Transfer", // Default updated from G.P.
+    depositMode: "Online Transfer",
+  });
+
+  // --- Camera States ---
+  const videoRef = useRef(null);
+  const canvasRef = useRef(null);
+  const [cameraState, setCameraState] = useState({
+    isOpen: false,
+    type: null,
+    index: null,
+    stream: null,
   });
 
   const gradientStyle = {
@@ -287,6 +356,124 @@ export default function LeaveAndLicense() {
     return () => observer.disconnect();
   }, [licensors.length, licensees.length]);
 
+  // =========================================================================
+  // CAMERA & UPLOAD HANDLERS
+  // =========================================================================
+  useEffect(() => {
+    return () => {
+      if (cameraState.stream) {
+        cameraState.stream.getTracks().forEach((track) => track.stop());
+      }
+    };
+  }, [cameraState.stream]);
+
+  useEffect(() => {
+    if (cameraState.isOpen && videoRef.current && cameraState.stream) {
+      videoRef.current.srcObject = cameraState.stream;
+    }
+  }, [cameraState.isOpen, cameraState.stream]);
+
+  const openCamera = async (index, type) => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment" },
+      });
+      setCameraState({ isOpen: true, type, index, stream });
+    } catch (err) {
+      console.error("Camera access error:", err);
+      alert(
+        "Could not access the camera. Please ensure you have granted permission in your browser.",
+      );
+    }
+  };
+
+  const closeCamera = () => {
+    if (cameraState.stream) {
+      cameraState.stream.getTracks().forEach((track) => track.stop());
+    }
+    setCameraState({ isOpen: false, type: null, index: null, stream: null });
+  };
+
+  const capturePhoto = () => {
+    if (videoRef.current && canvasRef.current) {
+      const video = videoRef.current;
+      const canvas = canvasRef.current;
+
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) {
+            alert("Failed to capture image.");
+            return;
+          }
+          const file = new File([blob], "webcam-capture.jpg", {
+            type: "image/jpeg",
+          });
+
+          processExtractedPanData(file, cameraState.index, cameraState.type);
+          closeCamera();
+        },
+        "image/jpeg",
+        0.95,
+      );
+    }
+  };
+
+  const processExtractedPanData = async (file, index, type) => {
+    if (!file) return;
+
+    setIsUploading({ type, index });
+
+    try {
+      const extractedData = await extractPanDataWithAI(file);
+      const calculatedAge = calculateAgeFromDOB(extractedData.dob);
+      const guessedTitle = guessTitleFromGender(extractedData.gender);
+
+      if (type === "licensor") {
+        const updatedLicensors = [...licensors];
+        updatedLicensors[index] = {
+          ...updatedLicensors[index],
+          title: guessedTitle || updatedLicensors[index].title,
+          fullName: extractedData.fullName || updatedLicensors[index].fullName,
+          age: calculatedAge || updatedLicensors[index].age,
+          panCard: extractedData.panNumber || updatedLicensors[index].panCard,
+        };
+        setLicensors(updatedLicensors);
+      } else {
+        const updatedLicensees = [...licensees];
+        updatedLicensees[index] = {
+          ...updatedLicensees[index],
+          title: guessedTitle || updatedLicensees[index].title,
+          fullName: extractedData.fullName || updatedLicensees[index].fullName,
+          age: calculatedAge || updatedLicensees[index].age,
+          panCard: extractedData.panNumber || updatedLicensees[index].panCard,
+        };
+        setLicensees(updatedLicensees);
+      }
+    } catch (error) {
+      console.error("OCR Extraction failed:", error);
+      alert(
+        "Failed to extract details from the provided PAN card. Please check your API.",
+      );
+    } finally {
+      setIsUploading({ type: null, index: null });
+    }
+  };
+
+  const handlePanUpload = (event, index, type) => {
+    const file = event.target.files[0];
+    processExtractedPanData(file, index, type);
+    event.target.value = null;
+  };
+
+  // =========================================================================
+  // STANDARD FORM HANDLERS
+  // =========================================================================
   const handleArrayChange = (index, e, state, setState) => {
     const updatedArray = state.map((item, i) =>
       i === index ? { ...item, [e.target.name]: e.target.value } : item,
@@ -313,7 +500,6 @@ export default function LeaveAndLicense() {
   };
 
   const handleContinue = () => {
-    // Validate Place Selection
     if (!execution.place) {
       alert("Please select a Place of Agreement before continuing.");
       return;
@@ -451,22 +637,127 @@ export default function LeaveAndLicense() {
               {licensors.map((licensor, index) => (
                 <div
                   key={`licensor-${index}`}
-                  className="relative p-5 md:p-6 bg-white border border-slate-200 shadow-sm transition hover:border-[#8D81F2]/40 rounded-none animate-on-scroll"
+                  className="p-5 md:p-6 bg-white border border-slate-200 shadow-sm transition hover:border-[#8D81F2]/40 rounded-none animate-on-scroll"
                   style={{ transitionDelay: `${index * 0.1}s` }}
                 >
-                  {licensors.length > 1 && (
-                    <button
-                      onClick={() =>
-                        removeField(index, licensors, setLicensors)
-                      }
-                      className="absolute top-4 right-4 text-[10px] bg-red-50 text-red-600 px-2 py-1 hover:bg-red-100 font-bold uppercase tracking-wider transition rounded-none"
-                    >
-                      Remove
-                    </button>
-                  )}
-                  <h3 className="text-xs font-bold text-[#8D81F2] mb-4 uppercase tracking-wider">
-                    LICENSOR #{index + 1}
-                  </h3>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                    <h3 className="text-xs font-bold text-[#8D81F2] uppercase tracking-wider">
+                      LICENSOR #{index + 1}
+                    </h3>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex gap-1.5">
+                        {/* PC File Upload Button */}
+                        <div className="relative inline-block overflow-hidden">
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) =>
+                              handlePanUpload(e, index, "licensor")
+                            }
+                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                            title="Upload PAN Card Image"
+                          />
+                          <button
+                            type="button"
+                            className="flex items-center gap-2 px-3 py-1.5 bg-[#f8f7ff] text-[#8D81F2] text-[10px] font-bold uppercase tracking-wider border border-[#efedff] hover:bg-[#efedff] transition whitespace-nowrap"
+                            disabled={
+                              isUploading.type === "licensor" &&
+                              isUploading.index === index
+                            }
+                          >
+                            {isUploading.type === "licensor" &&
+                            isUploading.index === index ? (
+                              <>
+                                <svg
+                                  className="animate-spin h-3.5 w-3.5"
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <circle
+                                    className="opacity-25"
+                                    cx="12"
+                                    cy="12"
+                                    r="10"
+                                    stroke="currentColor"
+                                    strokeWidth="4"
+                                  ></circle>
+                                  <path
+                                    className="opacity-75"
+                                    fill="currentColor"
+                                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                  ></path>
+                                </svg>
+                                Extracting...
+                              </>
+                            ) : (
+                              <>
+                                <svg
+                                  className="w-3.5 h-3.5"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth="2"
+                                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
+                                  ></path>
+                                </svg>
+                                Upload
+                              </>
+                            )}
+                          </button>
+                        </div>
+
+                        {/* PC Custom Camera Modal Button */}
+                        <button
+                          type="button"
+                          onClick={() => openCamera(index, "licensor")}
+                          className="flex items-center gap-2 px-3 py-1.5 bg-slate-100 text-slate-700 text-[10px] font-bold uppercase tracking-wider border border-slate-200 hover:bg-slate-200 transition whitespace-nowrap"
+                          disabled={
+                            isUploading.type === "licensor" &&
+                            isUploading.index === index
+                          }
+                        >
+                          <svg
+                            className="w-3.5 h-3.5"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth="2"
+                              d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
+                            ></path>
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth="2"
+                              d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"
+                            ></path>
+                          </svg>
+                          Camera
+                        </button>
+                      </div>
+
+                      {licensors.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            removeField(index, licensors, setLicensors)
+                          }
+                          className="text-[10px] bg-red-50 text-red-600 px-3 py-1.5 border border-red-100 hover:bg-red-100 font-bold uppercase tracking-wider transition rounded-none"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 sm:gap-4">
                     <SelectField
@@ -567,22 +858,127 @@ export default function LeaveAndLicense() {
               {licensees.map((licensee, index) => (
                 <div
                   key={`licensee-${index}`}
-                  className="relative p-5 md:p-6 bg-white border border-slate-200 shadow-sm transition hover:border-[#8D81F2]/40 rounded-none animate-on-scroll"
+                  className="p-5 md:p-6 bg-white border border-slate-200 shadow-sm transition hover:border-[#8D81F2]/40 rounded-none animate-on-scroll"
                   style={{ transitionDelay: `${index * 0.1}s` }}
                 >
-                  {licensees.length > 1 && (
-                    <button
-                      onClick={() =>
-                        removeField(index, licensees, setLicensees)
-                      }
-                      className="absolute top-4 right-4 text-[10px] bg-red-50 text-red-600 px-2 py-1 hover:bg-red-100 font-bold uppercase tracking-wider transition rounded-none"
-                    >
-                      Remove
-                    </button>
-                  )}
-                  <h3 className="text-xs font-bold text-[#8D81F2] mb-4 uppercase tracking-wider">
-                    LICENSEE #{index + 1}
-                  </h3>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                    <h3 className="text-xs font-bold text-[#8D81F2] uppercase tracking-wider">
+                      LICENSEE #{index + 1}
+                    </h3>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex gap-1.5">
+                        {/* PC File Upload Button */}
+                        <div className="relative inline-block overflow-hidden">
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) =>
+                              handlePanUpload(e, index, "licensee")
+                            }
+                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                            title="Upload PAN Card Image"
+                          />
+                          <button
+                            type="button"
+                            className="flex items-center gap-2 px-3 py-1.5 bg-[#f8f7ff] text-[#8D81F2] text-[10px] font-bold uppercase tracking-wider border border-[#efedff] hover:bg-[#efedff] transition whitespace-nowrap"
+                            disabled={
+                              isUploading.type === "licensee" &&
+                              isUploading.index === index
+                            }
+                          >
+                            {isUploading.type === "licensee" &&
+                            isUploading.index === index ? (
+                              <>
+                                <svg
+                                  className="animate-spin h-3.5 w-3.5"
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <circle
+                                    className="opacity-25"
+                                    cx="12"
+                                    cy="12"
+                                    r="10"
+                                    stroke="currentColor"
+                                    strokeWidth="4"
+                                  ></circle>
+                                  <path
+                                    className="opacity-75"
+                                    fill="currentColor"
+                                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                  ></path>
+                                </svg>
+                                Extracting...
+                              </>
+                            ) : (
+                              <>
+                                <svg
+                                  className="w-3.5 h-3.5"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth="2"
+                                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
+                                  ></path>
+                                </svg>
+                                Upload
+                              </>
+                            )}
+                          </button>
+                        </div>
+
+                        {/* PC Custom Camera Modal Button */}
+                        <button
+                          type="button"
+                          onClick={() => openCamera(index, "licensee")}
+                          className="flex items-center gap-2 px-3 py-1.5 bg-slate-100 text-slate-700 text-[10px] font-bold uppercase tracking-wider border border-slate-200 hover:bg-slate-200 transition whitespace-nowrap"
+                          disabled={
+                            isUploading.type === "licensee" &&
+                            isUploading.index === index
+                          }
+                        >
+                          <svg
+                            className="w-3.5 h-3.5"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth="2"
+                              d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
+                            ></path>
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth="2"
+                              d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"
+                            ></path>
+                          </svg>
+                          Camera
+                        </button>
+                      </div>
+
+                      {licensees.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            removeField(index, licensees, setLicensees)
+                          }
+                          className="text-[10px] bg-red-50 text-red-600 px-3 py-1.5 border border-red-100 hover:bg-red-100 font-bold uppercase tracking-wider transition rounded-none"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 sm:gap-4">
                     <SelectField
@@ -765,7 +1161,6 @@ export default function LeaveAndLicense() {
                       : ""
                   }
                 />
-                {/* G.P WAS REMOVED FROM THIS DROPDOWN */}
                 <SelectField
                   label="DEPOSIT PAYMENT MODE"
                   name="depositMode"
@@ -830,6 +1225,84 @@ export default function LeaveAndLicense() {
         </div>
       </div>
 
+      {/* ========================================================================= */}
+      {/* COMPACT, STACKED CAMERA MODAL (PAN CARD RATIO) */}
+      {/* ========================================================================= */}
+      {cameraState.isOpen && (
+        <div
+          className="fixed inset-0 z-100 flex items-center justify-start p-4 sm:p-8 md:pl-16 lg:pl-24 animate-fade-in"
+          style={{
+            backgroundImage: `url(${camBg})`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+            fontFamily: "Futura PT, Futura, sans-serif",
+          }}
+        >
+          <div className="absolute inset-0 pointer-events-none"></div>
+          <div className="w-full max-w-sm flex flex-col relative z-10 rounded-none p-6">
+            <div className="text-center mb-4">
+              <h3 className="text-3xl font-bold text-white tracking-tight">
+                Scan PAN Card
+              </h3>
+              <p className="text-xs text-white mt-1 uppercase tracking-widest">
+                Align card inside the frame
+              </p>
+            </div>
+            <div className="w-full bg-black relative flex items-center justify-center aspect-8/5 overflow-hidden mb-4 border border-slate-200 shadow-inner">
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                className="absolute inset-0 w-full h-full object-cover"
+              ></video>
+              <div className="absolute inset-4 pointer-events-none border-[3px] border-[#8D81F2] shadow-[0_0_0_9999px_rgba(0,0,0,0.5)] z-20"></div>
+            </div>
+            <div className="flex items-center gap-3 w-full">
+              <button
+                onClick={capturePhoto}
+                style={gradientStyle}
+                className="flex-1 flex items-center justify-center gap-3 px-6 py-4 text-white font-bold uppercase tracking-widest rounded-full hover:opacity-90 transition shadow-none border-2 border-transparent"
+              >
+                <svg
+                  className="w-5 h-5 shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2.5"
+                    d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
+                  ></path>
+                  <circle cx="12" cy="13" r="3" strokeWidth="2.5"></circle>
+                </svg>
+                Capture Image
+              </button>
+              <button
+                onClick={closeCamera}
+                className="w-12 h-12 shrink-0 bg-red-600 text-white rounded-full flex items-center justify-center hover:bg-red-700 transition shadow-lg cursor-pointer"
+              >
+                <svg
+                  className="w-6 h-6"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2.5}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+              </button>
+            </div>
+          </div>
+          <canvas ref={canvasRef} className="hidden"></canvas>
+        </div>
+      )}
+
       <style jsx="true">{`
         .custom-scrollbar::-webkit-scrollbar {
           width: 5px;
@@ -854,6 +1327,19 @@ export default function LeaveAndLicense() {
         .animate-on-scroll.is-visible {
           opacity: 1;
           transform: translateY(0);
+        }
+        .animate-fade-in {
+          animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+          from {
+            opacity: 0;
+            transform: translateY(-5px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
         }
       `}</style>
     </div>
