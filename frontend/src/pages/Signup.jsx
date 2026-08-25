@@ -35,21 +35,35 @@ function Signup() {
 
   return (
     <>
-      {/* Changed h-screen to h-[100dvh] for perfect mobile browser height adaptation */}
+      {/* 
+        This style block completely hides the physical scrollbar across all browsers 
+        while allowing the content to fit perfectly. 
+      */}
+      <style>{`
+        .no-scrollbar::-webkit-scrollbar {
+          display: none;
+        }
+        .no-scrollbar {
+          -ms-overflow-style: none;  /* IE and Edge */
+          scrollbar-width: none;  /* Firefox */
+        }
+      `}</style>
+
+      {/* fixed inset-0 prevents the body itself from scrolling */}
       <div className="fixed inset-0 h-dvh w-full flex items-end md:items-center justify-start overflow-hidden font-['futura-pt',sans-serif]">
         {/* Background Image with Dark Overlay for readability */}
         <img
           src={bgImage}
           alt="Background"
-          className="absolute inset-0 w-full h-full object-cover z-0"
+          className="absolute inset-0 w-full h-full object-cover z-0 pointer-events-none"
         />
 
         {/* Top Navbar Logo Position */}
-        <div className="absolute top-0 left-0 p-6 w-full z-20 flex justify-center md:justify-start">
+        <div className="absolute top-0 left-0 p-6 w-full z-20 flex justify-center md:justify-start pointer-events-none">
           <img
             src={logoblue}
             alt="Draftnaut"
-            className="h-12 mt-2 object-contain block md:hidden"
+            className="h-16 mt-2 object-contain block md:hidden"
           />
           <img
             src={logo}
@@ -58,8 +72,8 @@ function Signup() {
           />
         </div>
 
-        {/* Signup Card Container - Removed h-[75vh] to let it fit naturally */}
-        <div className="relative z-10 w-full h-auto md:max-w-xl ml-0 md:ml-20 px-0 md:px-15 pt-0 md:pt-7">
+        {/* Signup Card Container - Added no-scrollbar to hide it completely */}
+        <div className="relative z-10 w-full max-h-dvh overflow-y-auto no-scrollbar md:max-w-xl ml-0 md:ml-20 px-0 md:px-15 pt-20 md:pt-7">
           <form
             onSubmit={handleSignup}
             className="
@@ -70,6 +84,7 @@ function Signup() {
               rounded-t-[2.5rem] md:rounded-none 
               flex flex-col
               w-full
+              mt-auto
             "
           >
             {/* Logo at the TOP of the Form */}
@@ -182,7 +197,6 @@ function Signup() {
               disabled={loading}
               className="
                   w-full
-                  font-bold md:font-semibold
                   transition
                   h-11 md:h-12
                   bg-[#4361EE] md:bg-white
@@ -241,25 +255,11 @@ function Signup() {
               Already have an account?
               <Link
                 to="/login"
-                className="ml-1 text-[#4361EE] md:text-white hover:underline font-bold md:font-semibold"
+                className="ml-1 text-[#4361EE] md:text-white hover:underline "
               >
                 Sign In
               </Link>
             </p>
-
-            {/* Logo at the BOTTOM of the Form */}
-            <div className="flex justify-center md:justify-start w-full mt-3 opacity-50 pb-2 md:pb-0">
-              <img
-                src={logoblue}
-                alt="Draftnaut"
-                className="h-5 object-contain block md:hidden"
-              />
-              <img
-                src={logo}
-                alt="Draftnaut"
-                className="h-6 object-contain hidden md:block"
-              />
-            </div>
           </form>
         </div>
       </div>
