@@ -35,7 +35,8 @@ function Login() {
 
   return (
     <>
-      <div className="fixed inset-0 h-screen w-full flex items-end md:items-center justify-start overflow-hidden font-['futura-pt',sans-serif]">
+      {/* Changed h-screen to h-[100dvh] for perfect mobile browser height adaptation */}
+      <div className="fixed inset-0 h-dvh w-full flex items-end md:items-center justify-start overflow-hidden font-['futura-pt',sans-serif]">
         {/* Background Image with Dark Overlay for readability */}
         <img
           src={bgImage}
@@ -43,13 +44,13 @@ function Login() {
           className="absolute inset-0 w-full h-full object-cover z-0"
         />
 
-        {/* Top Navbar Logo Position - Visible on both Mobile and Desktop */}
+        {/* Top Navbar Logo Position */}
         <div className="absolute top-0 left-0 p-6 w-full z-20 flex justify-center md:justify-start">
           {/* Mobile Top Logo */}
           <img
             src={logoblue}
             alt="Draftnaut"
-            className="h-16 mt-2 object-contain block md:hidden"
+            className="h-12 mt-2 object-contain block md:hidden"
           />
           {/* Desktop Top Logo */}
           <img
@@ -59,26 +60,26 @@ function Login() {
           />
         </div>
 
-        {/* Login Card Container */}
-        <div className="relative z-10 w-full h-[75vh] md:h-auto md:max-w-xl ml-0 md:ml-20 px-0 md:px-15 pt-0 md:pt-7">
+        {/* Login Card Container - Changed to h-auto to fit naturally without scrolling */}
+        <div className="relative z-10 w-full h-auto md:max-w-xl ml-0 md:ml-20 px-0 md:px-15 pt-0 md:pt-7">
           <form
             onSubmit={handleLogin}
             className="
               bg-white md:bg-white/10 
               md:backdrop-blur-md 
-              p-8 md:p-6 
+              px-6 py-7 md:p-8 
               shadow-[0_-10px_40px_rgba(0,0,0,0.1)] md:shadow-2xl 
               rounded-t-[2.5rem] md:rounded-none 
-              h-full overflow-y-auto md:overflow-visible
               flex flex-col
+              w-full
             "
           >
             {/* Logo at the TOP of the Form */}
-            <div className="flex justify-center md:justify-start w-full mb-6 md:mb-4">
+            <div className="flex justify-center md:justify-start w-full mb-4 md:mb-6">
               <img
                 src={logoblue}
                 alt="Draftnaut"
-                className="h-14 object-contain block md:hidden"
+                className="h-10 object-contain block md:hidden"
               />
               <img
                 src={logo}
@@ -88,8 +89,8 @@ function Login() {
             </div>
 
             {/* Email */}
-            <div className="mb-4">
-              <label className="block md:hidden text-[11px] text-[#0269FF] mb-1.5 ml-1">
+            <div className="mb-3 md:mb-4">
+              <label className="block md:hidden text-[11px] text-[#0269FF] mb-1 ml-1">
                 Email
               </label>
               <input
@@ -103,7 +104,7 @@ function Login() {
                   px-4
                   outline-none
                   transition
-                  h-11 md:h-12
+                  h-10 md:h-12
                   bg-white
                   border
                   border-gray-200 md:border-[#0269FF]
@@ -118,8 +119,8 @@ function Login() {
             </div>
 
             {/* Password */}
-            <div className="mb-4">
-              <label className="block md:hidden text-[11px] text-[#0269FF] mb-1.5 ml-1">
+            <div className="mb-3 md:mb-4">
+              <label className="block md:hidden text-[11px] text-[#0269FF] mb-1 ml-1">
                 Password
               </label>
               <input
@@ -133,7 +134,7 @@ function Login() {
                   px-4
                   outline-none
                   transition
-                  h-11 md:h-12
+                  h-10 md:h-12
                   bg-white
                   border
                   border-gray-200 md:border-[#0269FF]
@@ -148,7 +149,7 @@ function Login() {
             </div>
 
             {/* Remember + Forgot */}
-            <div className="flex justify-between items-center text-[11px] md:text-xs text-gray-700 md:text-[#0269FF] mb-6 md:mb-5 px-1 md:px-0">
+            <div className="flex justify-between items-center text-[11px] md:text-xs text-gray-700 md:text-[#0269FF] mb-4 md:mb-5 px-1 md:px-0">
               <label className="flex items-center gap-2 cursor-pointer md:font-normal">
                 <input
                   type="checkbox"
@@ -161,7 +162,7 @@ function Login() {
 
               <button
                 type="button"
-                className=" text-[#4361EE] md:font-normal md:text-[#0269FF] hover:underline md:hover:no-underline md:hover:text-white/80 transition"
+                className="text-[#4361EE] md:font-normal md:text-[#0269FF] hover:underline md:hover:no-underline md:hover:text-white/80 transition"
               >
                 Forgot password?
               </button>
@@ -173,6 +174,7 @@ function Login() {
               disabled={loading}
               className="
                   w-full
+                  font-bold md:font-semibold
                   transition
                   h-11 md:h-12
                   bg-[#4361EE] md:bg-white
@@ -180,7 +182,6 @@ function Login() {
                   rounded-none
                   text-sm md:text-base
                   hover:bg-[#344ec7] md:hover:bg-gray-100
-                  mb-5 md:mb-0
                 "
             >
               {loading ? "Signing In..." : "Sign in"}
@@ -189,7 +190,7 @@ function Login() {
             {/* --- MOBILE ONLY: Social Logins --- */}
             <div className="block md:hidden">
               {/* Divider */}
-              <div className="flex items-center mb-5 mt-2">
+              <div className="flex items-center my-4">
                 <hr className="grow border-gray-200" />
                 <span className="px-3 text-[10px] text-gray-400 font-medium">
                   Sign in with
@@ -198,7 +199,7 @@ function Login() {
               </div>
 
               {/* Social Icons */}
-              <div className="flex justify-center gap-4 mb-2">
+              <div className="flex justify-center gap-4">
                 {/* Google */}
                 <button
                   type="button"
@@ -228,22 +229,22 @@ function Login() {
               </div>
             </div>
 
-            <p className="text-center md:text-left text-[11px] md:text-sm text-gray-500 md:text-white mt-auto md:mt-6 pb-2 md:pb-0 font-medium md:font-normal">
+            <p className="text-center md:text-left text-[11px] md:text-sm text-gray-500 md:text-white mt-5 md:mt-6 font-medium md:font-normal">
               Don't have an account?
               <Link
                 to="/signup"
-                className="ml-1 text-[#4361EE] md:text-white hover:underline"
+                className="ml-1 text-[#4361EE] md:text-white hover:underline font-bold md:font-semibold"
               >
                 Register
               </Link>
             </p>
 
             {/* Logo at the BOTTOM of the Form */}
-            <div className="flex justify-center md:justify-start w-full mt-4 opacity-50">
+            <div className="flex justify-center md:justify-start w-full mt-3 opacity-50 pb-2 md:pb-0">
               <img
                 src={logoblue}
                 alt="Draftnaut"
-                className="h-6 object-contain block md:hidden"
+                className="h-5 object-contain block md:hidden"
               />
               <img
                 src={logo}
