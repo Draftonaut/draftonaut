@@ -48,7 +48,7 @@ function UploadDocument() {
   }, []);
 
   // =========================================================================
-  // AZURE HISTORY EXTRACTION HANDLER
+  // HISTORY EXTRACTION HANDLER
   // =========================================================================
   const handleFileUpload = async (event) => {
     const file = event.target.files[0];
@@ -59,7 +59,7 @@ function UploadDocument() {
     formData.append("document", file);
 
     try {
-      // THIS ROUTE STRICTLY USES AZURE ON YOUR RENDER BACKEND
+      // NOTE: Change this back to http://localhost:5000/api/extract-scanned-history if testing locally!
       const response = await axios.post(
         "https://draftonaut.onrender.com/api/extract-scanned-history",
         formData,
@@ -80,7 +80,7 @@ function UploadDocument() {
         );
       }
     } catch (error) {
-      console.error("Error uploading to Azure route:", error);
+      console.error("Error uploading route:", error);
       alert(
         "Server error: " +
           (error.response?.data?.message ||
@@ -168,7 +168,7 @@ function UploadDocument() {
             style={{ transitionDelay: "0.1s" }}
           >
             <div className="inline-block bg-[#f8f7ff] text-[#8D81F2] font-bold text-[10px] px-2.5 py-1 mb-3 rounded-sm tracking-widest uppercase border border-[#efedff]">
-              Azure AI Processing
+              Smart AI Processing
             </div>
             <h1 className="text-2xl lg:text-3xl font-extrabold text-slate-900 mb-2 tracking-tight">
               Extract Property History
@@ -192,7 +192,8 @@ function UploadDocument() {
           >
             <input
               type="file"
-              accept=".pdf, .png, .jpg, .jpeg"
+              // --> CRITICAL CHANGE: Added .doc and .docx support here
+              accept=".pdf, .png, .jpg, .jpeg, .doc, .docx, application/msword, application/vnd.openxmlformats-officedocument.wordprocessingml.document"
               onChange={handleFileUpload}
               className="hidden"
               id="azure-history-upload"
@@ -221,16 +222,16 @@ function UploadDocument() {
                 UPLOAD PREVIOUS AGREEMENT
               </span>
               <span className="text-xs text-slate-400 mt-2">
-                Supported formats: PDF, JPG, PNG
+                Supported formats: PDF, DOC, DOCX, JPG, PNG
               </span>
             </label>
 
-            {/* Azure Loading Overlay */}
+            {/* Loading Overlay */}
             {isExtracting && (
               <div className="absolute inset-0 bg-white/90 z-20 flex flex-col items-center justify-center backdrop-blur-sm rounded-lg">
                 <div className="w-8 h-8 border-4 border-[#8D81F2] border-t-transparent rounded-full animate-spin mb-3"></div>
                 <span className="text-sm font-bold text-[#8D81F2] tracking-wide">
-                  Azure AI is analyzing history...
+                  AI is analyzing history...
                 </span>
                 <span className="text-xs text-slate-500 mt-1">
                   This may take a moment for large files.

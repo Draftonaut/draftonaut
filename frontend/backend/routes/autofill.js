@@ -5,7 +5,6 @@ const fs = require("fs");
 const pdfParse = require("pdf-parse");
 const mammoth = require("mammoth");
 const WordExtractor = require("word-extractor");
-const Tesseract = require("tesseract.js");
 const OpenAI = require("openai");
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
@@ -171,16 +170,17 @@ router.post("/api/extract", upload.single("document"), async (req, res) => {
 });
 
 // ==========================================
-// 2. PAN CARD ROUTE
+// 2. PAN CARD ROUTE (UPGRADED TO GPT-4o VISION)
 // ==========================================
 router.post("/extract-pan", upload.single("image"), async (req, res) => {
   try {
-    if (!req.file)
+    if (!req.file) {
       return res
         .status(400)
         .json({ success: false, message: "No image uploaded." });
+    }
 
-    console.log("--> RUNNING PAN EXTRACTION <--");
+    console.log("--> RUNNING PAN EXTRACTION (VISION MODEL) <--");
 
     const mimeType = req.file.mimetype;
     const filePath = req.file.path;
@@ -192,15 +192,15 @@ router.post("/extract-pan", upload.single("image"), async (req, res) => {
         .json({ success: false, message: "Unsupported file type." });
     }
 
-    const tesseractResult = await Tesseract.recognize(filePath, "eng");
-    const panText = tesseractResult.data.text;
+    // Read image straight into base64 for GPT-4o
+    const base64Image = fs.readFileSync(filePath).toString("base64");
     const currentDate = new Date().toLocaleDateString("en-IN", {
       timeZone: "Asia/Kolkata",
     });
 
     const response = await openai.chat.completions.create({
       model: "gpt-4o",
-      temperature: 1, // <-- EXPLICITLY SET TO 1 TO OVERRIDE THE API ERROR
+      temperature: 1, // <-- Kept exactly as you requested
       response_format: { type: "json_object" },
       messages: [
         {
@@ -211,22 +211,31 @@ router.post("/extract-pan", upload.single("image"), async (req, res) => {
           CRITICAL INSTRUCTIONS:
           Return a STRICT JSON object mapping EXACTLY to these keys:
           {
-            "extractedfullName": "", 
+            "extractedName": "", 
             "panNumber": "", 
             "age": "", 
             "title": "" 
           }
           
           RULES:
-          - "extractedfullName": The perfect full name printed on the card.
+          - "extractedName": The perfect full name printed on the card. Do NOT include the Father's Name.
           - "panNumber": The exact 10-character alphanumeric PAN number.
           - "age": Calculate the exact current age in years using the Date of Birth on the card and TODAY'S DATE (${currentDate}). Return just the number.
-          - "title": Determine the gender from the name, then pick exactly ONE title from this dropdown list: "Mr.", "Mrs.", "Ms.", "Smt.", "Shri.". 
+          - "title": Determine the gender from the name/photo, then pick exactly ONE title from this dropdown list: "Mr.", "Mrs.", "Ms.", "Smt.", "Shri.". 
           If a specific value is not found, leave the string empty ("").`,
         },
         {
           role: "user",
-          content: `Extract the details from this PAN card text:\n\n${panText}`,
+          content: [
+            {
+              type: "text",
+              text: "Extract the details from this PAN card image.",
+            },
+            {
+              type: "image_url",
+              image_url: { url: `data:${mimeType};base64,${base64Image}` },
+            },
+          ],
         },
       ],
     });
@@ -234,10 +243,13 @@ router.post("/extract-pan", upload.single("image"), async (req, res) => {
     fs.unlinkSync(filePath);
     res.json(JSON.parse(response.choices[0].message.content));
   } catch (error) {
-    if (req.file && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+    console.error("PAN Extraction API Error:", error);
+    if (req.file && fs.existsSync(req.file.path)) {
+      fs.unlinkSync(req.file.path);
+    }
     res
       .status(500)
-      .json({ success: false, message: "Failed to process PAN card." });
+      .json({ success: false, message: "Failed to process PAN card image." });
   }
 });
 
