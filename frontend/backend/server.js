@@ -13,7 +13,7 @@ const mongoose = require("mongoose");
 const connectDB = require("./db");
 const Agreement = require("./models/agreement");
 
-// IMPORT AZURE DOCUMENT INTELLIGENCE (Strictly for History Extraction)
+// IMPORT AZURE DOCUMENT INTELLIGENCE
 const {
   DocumentAnalysisClient,
   AzureKeyCredential,
@@ -111,7 +111,7 @@ app.post("/upload", upload.single("document"), async (req, res) => {
 });
 
 // =========================
-// EXTRACT FORM DATA (AUTO-FILL) - LOCAL AI DIRECT (WITH .DOC SAFETY NET)
+// EXTRACT FORM DATA (AUTO-FILL) - SMART ROUTER FOR PERFECT DOC/DOCX
 // =========================
 app.post("/api/extract", upload.single("document"), async (req, res) => {
   try {
@@ -126,7 +126,7 @@ app.post("/api/extract", upload.single("document"), async (req, res) => {
     const fileName = req.file.originalname.toLowerCase();
     let extractionContent = [];
 
-    // DIRECT LOCAL EXTRACTION (NO AZURE)
+    // 1. FAST LOCAL EXTRACTION FOR PDF
     if (mimeType === "application/pdf" || fileName.endsWith(".pdf")) {
       const dataBuffer = fs.readFileSync(filePath);
       const pdfData = await pdfParse(dataBuffer);
@@ -136,58 +136,39 @@ app.post("/api/extract", upload.single("document"), async (req, res) => {
           text: `Extract the form data from this document text:\n\n${pdfData.text}`,
         },
       ];
-    } else if (
+    }
+    // 2. SMART ROUTER: SEND ALL .DOC & .DOCX FILES TO AZURE FOR FLAWLESS READING
+    else if (
       mimeType.includes("wordprocessingml") ||
+      mimeType === "application/msword" ||
+      fileName.endsWith(".doc") ||
       fileName.endsWith(".docx")
     ) {
-      const dataBuffer = fs.readFileSync(filePath);
-      const docxData = await mammoth.extractRawText({ buffer: dataBuffer });
-      const extractedText = docxData.value.trim();
+      console.log("Routing Word Document to Azure for perfect extraction...");
+      const fileBuffer = fs.readFileSync(filePath);
+      const poller = await azureClient.beginAnalyzeDocument(
+        "prebuilt-layout",
+        fileBuffer,
+      );
+      const { content: azureExtractedText } = await poller.pollUntilDone();
 
-      if (!extractedText || extractedText.length < 10) {
+      if (!azureExtractedText || azureExtractedText.trim().length < 10) {
         fs.unlinkSync(filePath);
         return res.status(400).json({
           success: false,
-          message: "DOCX file is empty or scanned. Please save as PDF.",
+          message: "Word document is completely empty or unreadable.",
         });
       }
+
       extractionContent = [
         {
           type: "text",
-          text: `Extract the form data from this document text:\n\n${extractedText}`,
+          text: `Extract the form data from this document text:\n\n${azureExtractedText}`,
         },
       ];
     }
-    // OLD .DOC SAFETY NET ADDED HERE
-    else if (mimeType === "application/msword" || fileName.endsWith(".doc")) {
-      try {
-        const extractor = new WordExtractor();
-        const extracted = await extractor.extract(filePath);
-        const extractedText = extracted.getBody().trim();
-
-        if (!extractedText || extractedText.length < 10) {
-          fs.unlinkSync(filePath);
-          return res.status(400).json({
-            success: false,
-            message:
-              "Cannot read this old .doc format. Please save it as a PDF or .docx and upload again.",
-          });
-        }
-        extractionContent = [
-          {
-            type: "text",
-            text: `Extract the form data from this document text:\n\n${extractedText}`,
-          },
-        ];
-      } catch (docError) {
-        fs.unlinkSync(filePath);
-        return res.status(400).json({
-          success: false,
-          message:
-            "This .doc file is unsupported by direct AI extraction. Please save as PDF.",
-        });
-      }
-    } else if (mimeType.startsWith("image/")) {
+    // 3. FAST LOCAL EXTRACTION FOR IMAGES
+    else if (mimeType.startsWith("image/")) {
       const base64Image = fs.readFileSync(filePath).toString("base64");
       extractionContent = [
         {
@@ -206,6 +187,7 @@ app.post("/api/extract", upload.single("document"), async (req, res) => {
         .json({ success: false, message: "Unsupported file type." });
     }
 
+    // SEND EXTRACTED DATA TO OPENAI
     const response = await openai.chat.completions.create({
       model: "gpt-5.6-terra",
       response_format: { type: "json_object" },
@@ -339,7 +321,7 @@ You are strictly forbidden from generating fake history, repeating previous docu
 `;
 
 // =========================
-// UNIVERSAL HISTORY EXTRACTION (THE ONLY ROUTE USING AZURE)
+// UNIVERSAL HISTORY EXTRACTION (AZURE)
 // =========================
 app.post(
   "/api/extract-scanned-history",
@@ -396,7 +378,7 @@ app.post(
 );
 
 // =========================
-// EXTRACT PAN CARD DETAILS - REVERTED TO PREVIOUS TYPE (TESSERACT)
+// EXTRACT PAN CARD DETAILS (TESSERACT)
 // =========================
 app.post("/extract-pan", upload.single("image"), async (req, res) => {
   try {
