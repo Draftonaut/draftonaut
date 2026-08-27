@@ -145,66 +145,43 @@ app.post("/upload", upload.single("document"), async (req, res) => {
 });
 
 // =========================
-// EXTRACT FORM DATA (AUTO-FILL)
+// EXTRACT FORM DATA (AUTO-FILL) - FIXED AND UPGRADED TO AZURE
 // =========================
 app.post("/api/extract", upload.single("document"), async (req, res) => {
   try {
+    console.log("1. Auto-fill request received. Sending file to Azure...");
+
     if (!req.file) {
       return res
         .status(400)
         .json({ success: false, message: "No file uploaded." });
     }
 
-    const mimeType = req.file.mimetype;
     const filePath = req.file.path;
-    let extractionContent = [];
 
-    if (mimeType === "application/pdf") {
-      const dataBuffer = fs.readFileSync(filePath);
-      const pdfData = await pdfParse(dataBuffer);
-      extractionContent = [
-        {
-          type: "text",
-          text: `Extract the form data from this document text:\n\n${pdfData.text}`,
-        },
-      ];
-    } else if (mimeType.includes("wordprocessingml")) {
-      const dataBuffer = fs.readFileSync(filePath);
-      const docxData = await mammoth.extractRawText({ buffer: dataBuffer });
-      extractionContent = [
-        {
-          type: "text",
-          text: `Extract the form data from this document text:\n\n${docxData.value.trim()}`,
-        },
-      ];
-    } else if (mimeType === "application/msword") {
-      const extractor = new WordExtractor();
-      const extracted = await extractor.extract(filePath);
-      extractionContent = [
-        {
-          type: "text",
-          text: `Extract the form data from this document text:\n\n${extracted.getBody().trim()}`,
-        },
-      ];
-    } else if (mimeType.startsWith("image/")) {
-      const base64Image = fs.readFileSync(filePath).toString("base64");
-      extractionContent = [
-        {
-          type: "text",
-          text: "Extract the form data from this document image.",
-        },
-        {
-          type: "image_url",
-          image_url: { url: `data:${mimeType};base64,${base64Image}` },
-        },
-      ];
-    } else {
+    // 1. Process document with Azure Document Intelligence (Handles PDF, DOCX, Images automatically)
+    const fileBuffer = fs.readFileSync(filePath);
+    const poller = await azureClient.beginAnalyzeDocument(
+      "prebuilt-layout",
+      fileBuffer,
+    );
+    const { content: azureExtractedText } = await poller.pollUntilDone();
+
+    console.log(
+      `2. Azure successfully extracted ${azureExtractedText ? azureExtractedText.length : 0} characters for Auto-fill.`,
+    );
+
+    if (!azureExtractedText || azureExtractedText.trim().length < 20) {
       fs.unlinkSync(filePath);
-      return res
-        .status(400)
-        .json({ success: false, message: "Unsupported file type." });
+      return res.status(400).json({
+        success: false,
+        message: "No readable text found for auto-fill.",
+      });
     }
 
+    console.log("3. Sending extracted text to OpenAI for JSON mapping...");
+
+    // 2. Pass the pure text from Azure to OpenAI
     const response = await openai.chat.completions.create({
       model: "gpt-5.6-terra",
       response_format: { type: "json_object" },
@@ -212,20 +189,40 @@ app.post("/api/extract", upload.single("document"), async (req, res) => {
         {
           role: "system",
           content: `You are a highly precise legal document data extractor. 
+          
+          CRITICAL INSTRUCTIONS:
+          1. PROPERTY ADDRESS: Extract the ENTIRE, complete property address word-for-word same to same address which is given below SCHEDULE OF THE FLAT do not change anything & DO NOT ADD THIS  (hereinafter referred the “Said Flat”)and which the said flat is bounded as follows that is to say..
+          2. TITLES: For every person, strictly extract their prefix/title (e.g., "Mr.", "Mrs.", "Shri", "Smt.", "Ms.","miss.") into the "title" field.
+          3. MULTIPLE PARTIES: Scan the entire document. If there are 2, 3, or more sellers/purchasers, you MUST extract ALL of them and add them as separate objects inside the "sellers" and "purchasers" arrays.
+          4. buildingAddress: take only Plot No. ,Sector No. , & place name 
+
           Return a STRICT JSON object mapping EXACTLY to these keys:
           {
-            "placeOfExecution": "", "societyName": "", "flatNo": "", "buildingAddress": "",
-            "propertyAddress": "", "shareCertificateNumber": "", "shareDistinctiveFrom": "",
-            "shareDistinctiveTo": "", "totalConsideration": "", "bankName": "",
-            "sellerAddress": "", "purchaserAddress": "",
+            "placeOfExecution": "",
+            "societyName": "",
+            "flatNo": "",
+            "buildingAddress": "",
+            "propertyAddress": "",
+            "shareCertificateNumber": "",
+            "shareDistinctiveFrom": "",
+            "shareDistinctiveTo": "",
+            "totalConsideration": "",
+            "bankName": "",
+            "sellerAddress": "",
+            "purchaserAddress": "",
             "sellers": [{"title": "", "name": "", "age": "", "pan": ""}],
             "purchasers": [{"title": "", "name": "", "age": "", "pan": ""}]
           }
           If a specific value is not found, leave the string empty (""). Only return valid JSON.`,
         },
-        { role: "user", content: extractionContent },
+        {
+          role: "user",
+          content: `Extract the form data from this document text:\n\n${azureExtractedText}`,
+        },
       ],
     });
+
+    console.log("4. Auto-fill extraction successful. Sending to frontend.");
 
     fs.unlinkSync(filePath);
     res.json(JSON.parse(response.choices[0].message.content));
