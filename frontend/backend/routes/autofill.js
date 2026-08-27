@@ -123,7 +123,7 @@ router.post("/api/extract", upload.single("document"), async (req, res) => {
     }
 
     const response = await openai.chat.completions.create({
-      model: "gpt-4o",
+      model: "gpt-5.6-terra",
       temperature: 0.0, // <-- CRITICAL FIX: Forces zero creativity, exact word-for-word extraction
       response_format: { type: "json_object" },
       messages: [
@@ -135,7 +135,7 @@ router.post("/api/extract", upload.single("document"), async (req, res) => {
           1. PROPERTY ADDRESS: Extract the ENTIRE, complete property address word-for-word same to same address which is given below SCHEDULE OF THE FLAT do not change anything & DO NOT ADD THIS (hereinafter referred the “Said Flat”) and which the said flat is bounded as follows that is to say.. Stop extracting before the boundaries are mentioned.
           2. TITLES: For every person, strictly extract their prefix/title (e.g., "Mr.", "Mrs.", "Shri", "Smt.", "Ms.","miss.") into the "title" field.
           3. MULTIPLE PARTIES: Scan the entire document. If there are 2, 3, or more sellers/purchasers, you MUST extract ALL of them and add them as separate objects inside the "sellers" and "purchasers" arrays.
-          4. BUILDING ADDRESS: STRICTLY extract ONLY the Plot No., Sector No., and Place Name/City. DO NOT include the Flat No., Floor, or Society Name in this field. (Example format: "Plot Nos. 19, 20, 21, & 22, Sector-18, Koparkhairane, Navi Mumbai"). 
+          4. BUILDING ADDRESS: STRICTLY extract ONLY the Plot No., Sector No., and Place Name DO NOT include the Flat No., Floor, or Society Name in this field.& navi mumbai pincode  (Example format: "Plot Nos. 19, 20, 21, & 22, Sector-18, Koparkhairane,"). 
 
           Return a STRICT JSON object mapping EXACTLY to these keys:
           {
@@ -197,7 +197,7 @@ router.post("/extract-pan", upload.single("image"), async (req, res) => {
     });
 
     const response = await openai.chat.completions.create({
-      model: "gpt-4o",
+      model: "gpt-5.6-terra",
       temperature: 0.0,
       response_format: { type: "json_object" },
       messages: [
@@ -209,17 +209,17 @@ router.post("/extract-pan", upload.single("image"), async (req, res) => {
           CRITICAL INSTRUCTIONS:
           Return a STRICT JSON object mapping EXACTLY to these keys:
           {
-            "extractedName": "", 
+            "extractedfullName": "", 
             "panNumber": "", 
             "age": "", 
             "title": "" 
           }
           
           RULES:
-          - "extractedName": The perfect full name printed on the card.
+          - "extractedfullName": The perfect full name printed on the card.Do not add Mother Name
           - "panNumber": The exact 10-character alphanumeric PAN number.
           - "age": Calculate the exact current age in years using the Date of Birth on the card and TODAY'S DATE (${currentDate}). Return just the number.
-          - "title": Determine the gender from the name, then pick exactly ONE title from this dropdown list: "Mr.", "Mrs.", "Miss.", "Smt.", "Shri.". 
+          - "title": Determine the gender from the name, then pick exactly ONE title from this dropdown list: "Mr.", "Mrs.", "Ms.", "Smt.", "Shri.". 
           If a specific value is not found, leave the string empty ("").`,
         },
         {
@@ -251,7 +251,7 @@ router.post("/api/ai-clause", async (req, res) => {
         .json({ success: false, message: "No prompt provided." });
 
     const completion = await openai.chat.completions.create({
-      model: "gpt-4o",
+      model: "gpt-5.6-terra",
       messages: [
         {
           role: "system",
