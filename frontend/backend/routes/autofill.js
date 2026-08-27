@@ -1,0 +1,271 @@
+const express = require("express");
+const router = express.Router();
+const multer = require("multer");
+const fs = require("fs");
+const pdfParse = require("pdf-parse");
+const mammoth = require("mammoth");
+const WordExtractor = require("word-extractor");
+const Tesseract = require("tesseract.js");
+const OpenAI = require("openai");
+
+const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+
+if (!fs.existsSync("uploads")) fs.mkdirSync("uploads");
+
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, "uploads/"),
+  filename: (req, file, cb) => cb(null, Date.now() + "-" + file.originalname),
+});
+const upload = multer({ storage });
+
+// ==========================================
+// 1. AUTOFILL ROUTE (WITH PERFECT ADDRESS PROMPT)
+// ==========================================
+router.post("/api/extract", upload.single("document"), async (req, res) => {
+  try {
+    if (!req.file)
+      return res
+        .status(400)
+        .json({ success: false, message: "No file uploaded." });
+
+    const mimeType = req.file.mimetype;
+    const filePath = req.file.path;
+    const fileName = req.file.originalname.toLowerCase();
+    let extractionContent = [];
+
+    if (mimeType === "application/pdf" || fileName.endsWith(".pdf")) {
+      const dataBuffer = fs.readFileSync(filePath);
+      const pdfData = await pdfParse(dataBuffer);
+      extractionContent = [
+        {
+          type: "text",
+          text: `Extract the form data from this document text:\n\n${pdfData.text}`,
+        },
+      ];
+    } else if (
+      mimeType.includes("wordprocessingml") ||
+      fileName.endsWith(".docx")
+    ) {
+      const dataBuffer = fs.readFileSync(filePath);
+      const docxData = await mammoth.extractRawText({ buffer: dataBuffer });
+      const extractedText = docxData.value.trim();
+      if (!extractedText || extractedText.length < 10)
+        throw new Error("DOCX file is empty");
+      extractionContent = [
+        {
+          type: "text",
+          text: `Extract the form data from this document text:\n\n${extractedText}`,
+        },
+      ];
+    } else if (mimeType === "application/msword" || fileName.endsWith(".doc")) {
+      try {
+        const extractor = new WordExtractor();
+        const extracted = await extractor.extract(filePath);
+        const extractedText = extracted.getBody().trim();
+        if (!extractedText || extractedText.length < 10)
+          throw new Error("Empty Doc");
+
+        extractionContent = [
+          {
+            type: "text",
+            text: `Extract the form data from this document text:\n\n${extractedText}`,
+          },
+        ];
+      } catch (docError) {
+        console.log(
+          "Standard .doc extraction failed. Attempting brute force raw string extraction...",
+        );
+        try {
+          const binaryData = fs.readFileSync(filePath, "binary");
+          const rawStrings = binaryData.match(/[^\x00-\x1F\x7F-\x9F]{4,}/g);
+          const dirtyText = rawStrings ? rawStrings.join(" ") : "";
+
+          if (!dirtyText || dirtyText.length < 50) {
+            fs.unlinkSync(filePath);
+            return res.status(400).json({
+              success: false,
+              message:
+                "Bundle is too heavily formatted for local extraction. Please save as PDF.",
+            });
+          }
+          extractionContent = [
+            {
+              type: "text",
+              text: `Extract the form data from this raw document text dump:\n\n${dirtyText}`,
+            },
+          ];
+        } catch (fatalError) {
+          fs.unlinkSync(filePath);
+          return res.status(400).json({
+            success: false,
+            message:
+              "Local server failed to read this old .doc format. Save as PDF.",
+          });
+        }
+      }
+    } else if (mimeType.startsWith("image/")) {
+      const base64Image = fs.readFileSync(filePath).toString("base64");
+      extractionContent = [
+        {
+          type: "text",
+          text: "Extract the form data from this document image.",
+        },
+        {
+          type: "image_url",
+          image_url: { url: `data:${mimeType};base64,${base64Image}` },
+        },
+      ];
+    } else {
+      fs.unlinkSync(filePath);
+      return res
+        .status(400)
+        .json({ success: false, message: "Unsupported file type." });
+    }
+
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      temperature: 0.0, // <-- CRITICAL FIX: Forces zero creativity, exact word-for-word extraction
+      response_format: { type: "json_object" },
+      messages: [
+        {
+          role: "system",
+          content: `You are a highly precise legal document data extractor. 
+          
+          CRITICAL INSTRUCTIONS:
+          1. PROPERTY ADDRESS: Extract the ENTIRE, complete property address word-for-word same to same address which is given below SCHEDULE OF THE FLAT do not change anything & DO NOT ADD THIS (hereinafter referred the “Said Flat”) and which the said flat is bounded as follows that is to say.. Stop extracting before the boundaries are mentioned.
+          2. TITLES: For every person, strictly extract their prefix/title (e.g., "Mr.", "Mrs.", "Shri", "Smt.", "Ms.","miss.") into the "title" field.
+          3. MULTIPLE PARTIES: Scan the entire document. If there are 2, 3, or more sellers/purchasers, you MUST extract ALL of them and add them as separate objects inside the "sellers" and "purchasers" arrays.
+          4. BUILDING ADDRESS: STRICTLY extract ONLY the Plot No., Sector No., and Place Name/City. DO NOT include the Flat No., Floor, or Society Name in this field. (Example format: "Plot Nos. 19, 20, 21, & 22, Sector-18, Koparkhairane, Navi Mumbai"). 
+
+          Return a STRICT JSON object mapping EXACTLY to these keys:
+          {
+            "placeOfExecution": "",
+            "societyName": "",
+            "flatNo": "",
+            "buildingAddress": "",
+            "propertyAddress": "",
+            "shareCertificateNumber": "",
+            "shareDistinctiveFrom": "",
+            "shareDistinctiveTo": "",
+            "totalConsideration": "",
+            "bankName": "",
+            "sellerAddress": "",
+            "purchaserAddress": "",
+            "sellers": [{"title": "", "name": "", "age": "", "pan": ""}],
+            "purchasers": [{"title": "", "name": "", "age": "", "pan": ""}]
+          }
+          If a specific value is not found, leave the string empty (""). Only return valid JSON.`,
+        },
+        { role: "user", content: extractionContent },
+      ],
+    });
+
+    fs.unlinkSync(filePath);
+    res.json(JSON.parse(response.choices[0].message.content));
+  } catch (error) {
+    if (req.file && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+    res
+      .status(500)
+      .json({ success: false, message: `Backend error: ${error.message}` });
+  }
+});
+
+// ==========================================
+// 2. PAN CARD ROUTE
+// ==========================================
+router.post("/extract-pan", upload.single("image"), async (req, res) => {
+  try {
+    if (!req.file)
+      return res
+        .status(400)
+        .json({ success: false, message: "No image uploaded." });
+    const mimeType = req.file.mimetype;
+    const filePath = req.file.path;
+
+    if (!mimeType.startsWith("image/")) {
+      fs.unlinkSync(filePath);
+      return res
+        .status(400)
+        .json({ success: false, message: "Unsupported file type." });
+    }
+
+    const tesseractResult = await Tesseract.recognize(filePath, "eng");
+    const panText = tesseractResult.data.text;
+
+    const currentDate = new Date().toLocaleDateString("en-IN", {
+      timeZone: "Asia/Kolkata",
+    });
+
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      temperature: 0.0,
+      response_format: { type: "json_object" },
+      messages: [
+        {
+          role: "system",
+          content: `You are a highly precise OCR data extractor for Indian PAN cards. 
+          TODAY'S DATE: ${currentDate}.
+          
+          CRITICAL INSTRUCTIONS:
+          Return a STRICT JSON object mapping EXACTLY to these keys:
+          {
+            "extractedName": "", 
+            "panNumber": "", 
+            "age": "", 
+            "title": "" 
+          }
+          
+          RULES:
+          - "extractedName": The perfect full name printed on the card.
+          - "panNumber": The exact 10-character alphanumeric PAN number.
+          - "age": Calculate the exact current age in years using the Date of Birth on the card and TODAY'S DATE (${currentDate}). Return just the number.
+          - "title": Determine the gender from the name, then pick exactly ONE title from this dropdown list: "Mr.", "Mrs.", "Miss.", "Smt.", "Shri.". 
+          If a specific value is not found, leave the string empty ("").`,
+        },
+        {
+          role: "user",
+          content: `Extract the details from this PAN card text:\n\n${panText}`,
+        },
+      ],
+    });
+
+    fs.unlinkSync(filePath);
+    res.json(JSON.parse(response.choices[0].message.content));
+  } catch (error) {
+    if (req.file && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+    res
+      .status(500)
+      .json({ success: false, message: "Failed to process PAN card." });
+  }
+});
+
+// ==========================================
+// 3. AI CHATBOT ROUTE
+// ==========================================
+router.post("/api/ai-clause", async (req, res) => {
+  try {
+    const { prompt } = req.body;
+    if (!prompt)
+      return res
+        .status(400)
+        .json({ success: false, message: "No prompt provided." });
+
+    const completion = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        {
+          role: "system",
+          content:
+            "You are a highly skilled legal assistant specializing in Maharashtra property law. Return ONLY the finalized text without conversational filler.",
+        },
+        { role: "user", content: prompt },
+      ],
+    });
+
+    res.json({ success: true, reply: completion.choices[0].message.content });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+module.exports = router;
