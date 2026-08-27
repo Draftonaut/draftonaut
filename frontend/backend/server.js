@@ -13,7 +13,7 @@ const mongoose = require("mongoose");
 const connectDB = require("./db");
 const Agreement = require("./models/agreement");
 
-// NEW: IMPORT AZURE DOCUMENT INTELLIGENCE
+// IMPORT AZURE DOCUMENT INTELLIGENCE (Strictly for History Extraction)
 const {
   DocumentAnalysisClient,
   AzureKeyCredential,
@@ -66,43 +66,14 @@ app.get("/", (req, res) => {
 });
 
 // =========================
-// TEST OPENAI
-// =========================
-app.get("/test-openai", async (req, res) => {
-  try {
-    const completion = await openai.chat.completions.create({
-      model: "gpt-5.6-terra",
-      messages: [
-        {
-          role: "user",
-          content: "Say Hello",
-        },
-      ],
-    });
-
-    res.json({
-      success: true,
-      result: completion.choices[0].message.content,
-    });
-  } catch (error) {
-    console.log(error);
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
-  }
-});
-
-// =========================
 // DOCUMENT UPLOAD + EXTRACT TEXT (For Basic Text Preview)
 // =========================
 app.post("/upload", upload.single("document"), async (req, res) => {
   try {
-    if (!req.file) {
+    if (!req.file)
       return res
         .status(400)
         .json({ success: false, message: "No file uploaded." });
-    }
 
     const mimeType = req.file.mimetype;
     const filePath = req.file.path;
@@ -134,54 +105,107 @@ app.post("/upload", upload.single("document"), async (req, res) => {
     });
   } catch (error) {
     console.log(error);
-    if (req.file && fs.existsSync(req.file.path)) {
-      fs.unlinkSync(req.file.path);
-    }
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    if (req.file && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+    res.status(500).json({ success: false, message: error.message });
   }
 });
 
 // =========================
-// EXTRACT FORM DATA (AUTO-FILL) - FIXED AND UPGRADED TO AZURE
+// EXTRACT FORM DATA (AUTO-FILL) - LOCAL AI DIRECT (WITH .DOC SAFETY NET)
 // =========================
 app.post("/api/extract", upload.single("document"), async (req, res) => {
   try {
-    console.log("1. Auto-fill request received. Sending file to Azure...");
-
     if (!req.file) {
       return res
         .status(400)
         .json({ success: false, message: "No file uploaded." });
     }
 
+    const mimeType = req.file.mimetype;
     const filePath = req.file.path;
+    const fileName = req.file.originalname.toLowerCase();
+    let extractionContent = [];
 
-    // 1. Process document with Azure Document Intelligence (Handles PDF, DOCX, Images automatically)
-    const fileBuffer = fs.readFileSync(filePath);
-    const poller = await azureClient.beginAnalyzeDocument(
-      "prebuilt-layout",
-      fileBuffer,
-    );
-    const { content: azureExtractedText } = await poller.pollUntilDone();
+    // DIRECT LOCAL EXTRACTION (NO AZURE)
+    if (mimeType === "application/pdf" || fileName.endsWith(".pdf")) {
+      const dataBuffer = fs.readFileSync(filePath);
+      const pdfData = await pdfParse(dataBuffer);
+      extractionContent = [
+        {
+          type: "text",
+          text: `Extract the form data from this document text:\n\n${pdfData.text}`,
+        },
+      ];
+    } else if (
+      mimeType.includes("wordprocessingml") ||
+      fileName.endsWith(".docx")
+    ) {
+      const dataBuffer = fs.readFileSync(filePath);
+      const docxData = await mammoth.extractRawText({ buffer: dataBuffer });
+      const extractedText = docxData.value.trim();
 
-    console.log(
-      `2. Azure successfully extracted ${azureExtractedText ? azureExtractedText.length : 0} characters for Auto-fill.`,
-    );
+      if (!extractedText || extractedText.length < 10) {
+        fs.unlinkSync(filePath);
+        return res.status(400).json({
+          success: false,
+          message: "DOCX file is empty or scanned. Please save as PDF.",
+        });
+      }
+      extractionContent = [
+        {
+          type: "text",
+          text: `Extract the form data from this document text:\n\n${extractedText}`,
+        },
+      ];
+    }
+    // OLD .DOC SAFETY NET ADDED HERE
+    else if (mimeType === "application/msword" || fileName.endsWith(".doc")) {
+      try {
+        const extractor = new WordExtractor();
+        const extracted = await extractor.extract(filePath);
+        const extractedText = extracted.getBody().trim();
 
-    if (!azureExtractedText || azureExtractedText.trim().length < 20) {
+        if (!extractedText || extractedText.length < 10) {
+          fs.unlinkSync(filePath);
+          return res.status(400).json({
+            success: false,
+            message:
+              "Cannot read this old .doc format. Please save it as a PDF or .docx and upload again.",
+          });
+        }
+        extractionContent = [
+          {
+            type: "text",
+            text: `Extract the form data from this document text:\n\n${extractedText}`,
+          },
+        ];
+      } catch (docError) {
+        fs.unlinkSync(filePath);
+        return res.status(400).json({
+          success: false,
+          message:
+            "This .doc file is unsupported by direct AI extraction. Please save as PDF.",
+        });
+      }
+    } else if (mimeType.startsWith("image/")) {
+      const base64Image = fs.readFileSync(filePath).toString("base64");
+      extractionContent = [
+        {
+          type: "text",
+          text: "Extract the form data from this document image.",
+        },
+        {
+          type: "image_url",
+          image_url: { url: `data:${mimeType};base64,${base64Image}` },
+        },
+      ];
+    } else {
       fs.unlinkSync(filePath);
-      return res.status(400).json({
-        success: false,
-        message: "No readable text found for auto-fill.",
-      });
+      return res
+        .status(400)
+        .json({ success: false, message: "Unsupported file type." });
     }
 
-    console.log("3. Sending extracted text to OpenAI for JSON mapping...");
-
-    // 2. Pass the pure text from Azure to OpenAI
     const response = await openai.chat.completions.create({
       model: "gpt-5.6-terra",
       response_format: { type: "json_object" },
@@ -189,40 +213,20 @@ app.post("/api/extract", upload.single("document"), async (req, res) => {
         {
           role: "system",
           content: `You are a highly precise legal document data extractor. 
-          
-          CRITICAL INSTRUCTIONS:
-          1. PROPERTY ADDRESS: Extract the ENTIRE, complete property address word-for-word same to same address which is given below SCHEDULE OF THE FLAT do not change anything & DO NOT ADD THIS  (hereinafter referred the “Said Flat”)and which the said flat is bounded as follows that is to say..
-          2. TITLES: For every person, strictly extract their prefix/title (e.g., "Mr.", "Mrs.", "Shri", "Smt.", "Ms.","miss.") into the "title" field.
-          3. MULTIPLE PARTIES: Scan the entire document. If there are 2, 3, or more sellers/purchasers, you MUST extract ALL of them and add them as separate objects inside the "sellers" and "purchasers" arrays.
-          4. buildingAddress: take only Plot No. ,Sector No. , & place name 
-
           Return a STRICT JSON object mapping EXACTLY to these keys:
           {
-            "placeOfExecution": "",
-            "societyName": "",
-            "flatNo": "",
-            "buildingAddress": "",
-            "propertyAddress": "",
-            "shareCertificateNumber": "",
-            "shareDistinctiveFrom": "",
-            "shareDistinctiveTo": "",
-            "totalConsideration": "",
-            "bankName": "",
-            "sellerAddress": "",
-            "purchaserAddress": "",
+            "placeOfExecution": "", "societyName": "", "flatNo": "", "buildingAddress": "",
+            "propertyAddress": "", "shareCertificateNumber": "", "shareDistinctiveFrom": "",
+            "shareDistinctiveTo": "", "totalConsideration": "", "bankName": "",
+            "sellerAddress": "", "purchaserAddress": "",
             "sellers": [{"title": "", "name": "", "age": "", "pan": ""}],
             "purchasers": [{"title": "", "name": "", "age": "", "pan": ""}]
           }
           If a specific value is not found, leave the string empty (""). Only return valid JSON.`,
         },
-        {
-          role: "user",
-          content: `Extract the form data from this document text:\n\n${azureExtractedText}`,
-        },
+        { role: "user", content: extractionContent },
       ],
     });
-
-    console.log("4. Auto-fill extraction successful. Sending to frontend.");
 
     fs.unlinkSync(filePath);
     res.json(JSON.parse(response.choices[0].message.content));
@@ -335,27 +339,21 @@ You are strictly forbidden from generating fake history, repeating previous docu
 `;
 
 // =========================
-// UNIVERSAL HISTORY EXTRACTION (100% AZURE PIPELINE)
+// UNIVERSAL HISTORY EXTRACTION (THE ONLY ROUTE USING AZURE)
 // =========================
 app.post(
   "/api/extract-scanned-history",
   upload.single("document"),
   async (req, res) => {
     try {
-      console.log("1. Request received for Universal Extraction");
-
-      if (!req.file) {
+      if (!req.file)
         return res
           .status(400)
           .json({ success: false, message: "No file uploaded." });
-      }
 
       const filePath = req.file.path;
-      let finalExtractedHistory = "";
 
-      console.log("2. Sending file directly to Azure Document Intelligence...");
-
-      // Azure processes ALL formats automatically (PDF, DOCX, JPG, PNG)
+      // AZURE DOCUMENTS ENGINE
       const fileBuffer = fs.readFileSync(filePath);
       const poller = await azureClient.beginAnalyzeDocument(
         "prebuilt-layout",
@@ -363,20 +361,12 @@ app.post(
       );
       const { content: azureExtractedText } = await poller.pollUntilDone();
 
-      console.log(
-        `3. Azure successfully extracted ${azureExtractedText ? azureExtractedText.length : 0} characters of text!`,
-      );
-
       if (!azureExtractedText || azureExtractedText.trim().length < 50) {
         fs.unlinkSync(filePath);
-        return res.status(400).json({
-          success: false,
-          message:
-            "No readable text found in this document. Please check the file.",
-        });
+        return res
+          .status(400)
+          .json({ success: false, message: "No readable text found." });
       }
-
-      console.log("4. Sending pure text to AI for legal drafting...");
 
       const response = await openai.chat.completions.create({
         model: "gpt-5.6-terra",
@@ -394,33 +384,19 @@ app.post(
         ],
       });
 
-      finalExtractedHistory = response.choices[0].message.content;
-
-      console.log("5. AI Processing complete. Sending data to frontend.");
-
       fs.unlinkSync(filePath);
 
-      res.json({
-        success: true,
-        history: finalExtractedHistory,
-      });
+      res.json({ success: true, history: response.choices[0].message.content });
     } catch (error) {
-      console.error("Extraction Error:", error);
-
-      if (req.file && fs.existsSync(req.file.path)) {
+      if (req.file && fs.existsSync(req.file.path))
         fs.unlinkSync(req.file.path);
-      }
-
-      res.status(500).json({
-        success: false,
-        message: error.message,
-      });
+      res.status(500).json({ success: false, message: error.message });
     }
   },
 );
 
 // =========================
-// NEW: EXTRACT PAN CARD DETAILS WITH AZURE
+// EXTRACT PAN CARD DETAILS - REVERTED TO PREVIOUS TYPE (TESSERACT)
 // =========================
 app.post("/extract-pan", upload.single("image"), async (req, res) => {
   try {
@@ -439,12 +415,9 @@ app.post("/extract-pan", upload.single("image"), async (req, res) => {
         .json({ success: false, message: "Unsupported file type." });
     }
 
-    const fileBuffer = fs.readFileSync(filePath);
-    const poller = await azureClient.beginAnalyzeDocument(
-      "prebuilt-layout",
-      fileBuffer,
-    );
-    const { content: panText } = await poller.pollUntilDone();
+    // LOCAL TESSERACT OCR
+    const tesseractResult = await Tesseract.recognize(filePath, "eng");
+    const panText = tesseractResult.data.text;
 
     const response = await openai.chat.completions.create({
       model: "gpt-5.6-terra",
@@ -454,9 +427,7 @@ app.post("/extract-pan", upload.single("image"), async (req, res) => {
           role: "system",
           content: `You are a highly precise OCR data extractor for Indian PAN cards. 
           Return a STRICT JSON object mapping EXACTLY to these keys:
-          {
-            "extractedName": "", "dateOfBirth": "", "panNumber": "", "gender": ""
-          }
+          { "extractedName": "", "dateOfBirth": "", "panNumber": "", "gender": "" }
           If a specific value is not found, leave the string empty ("").`,
         },
         {
