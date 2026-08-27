@@ -13,7 +13,7 @@ const mongoose = require("mongoose");
 const connectDB = require("./db");
 const Agreement = require("./models/agreement");
 
-// IMPORT AZURE DOCUMENT INTELLIGENCE
+// IMPORT AZURE DOCUMENT INTELLIGENCE (Strictly for History Extraction Only)
 const {
   DocumentAnalysisClient,
   AzureKeyCredential,
@@ -97,7 +97,6 @@ app.post("/upload", upload.single("document"), async (req, res) => {
     }
 
     fs.unlinkSync(filePath);
-
     res.json({
       success: true,
       fileName: req.file.originalname,
@@ -111,7 +110,7 @@ app.post("/upload", upload.single("document"), async (req, res) => {
 });
 
 // =========================
-// EXTRACT FORM DATA (AUTO-FILL) - SMART ROUTER FOR PERFECT DOC/DOCX
+// EXTRACT FORM DATA (AUTO-FILL) - STRICTLY LOCAL (ZERO AZURE)
 // =========================
 app.post("/api/extract", upload.single("document"), async (req, res) => {
   try {
@@ -126,8 +125,9 @@ app.post("/api/extract", upload.single("document"), async (req, res) => {
     const fileName = req.file.originalname.toLowerCase();
     let extractionContent = [];
 
-    // 1. FAST LOCAL EXTRACTION FOR PDF
+    // 1. LOCAL PDF EXTRACTION
     if (mimeType === "application/pdf" || fileName.endsWith(".pdf")) {
+      console.log("Local Auto-Fill: Processing PDF");
       const dataBuffer = fs.readFileSync(filePath);
       const pdfData = await pdfParse(dataBuffer);
       extractionContent = [
@@ -137,38 +137,65 @@ app.post("/api/extract", upload.single("document"), async (req, res) => {
         },
       ];
     }
-    // 2. SMART ROUTER: SEND ALL .DOC & .DOCX FILES TO AZURE FOR FLAWLESS READING
+    // 2. LOCAL DOCX EXTRACTION
     else if (
       mimeType.includes("wordprocessingml") ||
-      mimeType === "application/msword" ||
-      fileName.endsWith(".doc") ||
       fileName.endsWith(".docx")
     ) {
-      console.log("Routing Word Document to Azure for perfect extraction...");
-      const fileBuffer = fs.readFileSync(filePath);
-      const poller = await azureClient.beginAnalyzeDocument(
-        "prebuilt-layout",
-        fileBuffer,
-      );
-      const { content: azureExtractedText } = await poller.pollUntilDone();
+      console.log("Local Auto-Fill: Processing DOCX");
+      const dataBuffer = fs.readFileSync(filePath);
+      const docxData = await mammoth.extractRawText({ buffer: dataBuffer });
+      const extractedText = docxData.value.trim();
 
-      if (!azureExtractedText || azureExtractedText.trim().length < 10) {
+      if (!extractedText || extractedText.length < 10) {
         fs.unlinkSync(filePath);
         return res.status(400).json({
           success: false,
-          message: "Word document is completely empty or unreadable.",
+          message: "DOCX file is empty or scanned. Please save as PDF.",
         });
       }
-
       extractionContent = [
         {
           type: "text",
-          text: `Extract the form data from this document text:\n\n${azureExtractedText}`,
+          text: `Extract the form data from this document text:\n\n${extractedText}`,
         },
       ];
     }
-    // 3. FAST LOCAL EXTRACTION FOR IMAGES
+    // 3. LOCAL DOC EXTRACTION (SAFE CATCH)
+    else if (mimeType === "application/msword" || fileName.endsWith(".doc")) {
+      console.log("Local Auto-Fill: Processing DOC");
+      try {
+        const extractor = new WordExtractor();
+        const extracted = await extractor.extract(filePath);
+        const extractedText = extracted.getBody().trim();
+
+        if (!extractedText || extractedText.length < 10) {
+          fs.unlinkSync(filePath);
+          return res.status(400).json({
+            success: false,
+            message:
+              "Cannot read this old .doc format. Please save it as a PDF or .docx and upload again.",
+          });
+        }
+        extractionContent = [
+          {
+            type: "text",
+            text: `Extract the form data from this document text:\n\n${extractedText}`,
+          },
+        ];
+      } catch (docError) {
+        console.log("WordExtractor failed to read .doc");
+        fs.unlinkSync(filePath);
+        return res.status(400).json({
+          success: false,
+          message:
+            "This .doc file format is unsupported by direct AI extraction. Please save as PDF.",
+        });
+      }
+    }
+    // 4. LOCAL IMAGE EXTRACTION
     else if (mimeType.startsWith("image/")) {
+      console.log("Local Auto-Fill: Processing Image");
       const base64Image = fs.readFileSync(filePath).toString("base64");
       extractionContent = [
         {
@@ -187,7 +214,8 @@ app.post("/api/extract", upload.single("document"), async (req, res) => {
         .json({ success: false, message: "Unsupported file type." });
     }
 
-    // SEND EXTRACTED DATA TO OPENAI
+    // 5. SEND TO OPENAI
+    console.log("Sending extracted text to OpenAI for JSON mapping...");
     const response = await openai.chat.completions.create({
       model: "gpt-5.6-terra",
       response_format: { type: "json_object" },
@@ -213,17 +241,17 @@ app.post("/api/extract", upload.single("document"), async (req, res) => {
     fs.unlinkSync(filePath);
     res.json(JSON.parse(response.choices[0].message.content));
   } catch (error) {
-    console.error("Extraction API Error:", error);
+    console.error("Extraction API Error:", error.message);
     if (req.file && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
-    res.status(500).json({
-      success: false,
-      message: "Failed to process document for auto-fill",
-    });
+    // Explicit error response to show in the frontend
+    res
+      .status(500)
+      .json({ success: false, message: `Backend error: ${error.message}` });
   }
 });
 
 // =========================
-// SHARED MASTER PROMPT FOR PROPERTY HISTORY EXTRACTION
+// UNIVERSAL HISTORY EXTRACTION (THE ONLY ROUTE USING AZURE)
 // =========================
 const propertyPrompt = `
 You are a Senior Maharashtra Property Documentation Advocate and Conveyancing Expert.
@@ -245,13 +273,8 @@ Then the generated ownership history must follow the exact same wording style, l
 
 STRICT EXCLUSIONS (IGNORE CIDCO BOILERPLATE):
 You MUST NOT extract, output, or include the generic statutory background clauses regarding CIDCO's incorporation or the government's acquisition of land. 
-Specifically, ABSOLUTELY EXCLUDE and IGNORE paragraphs that resemble the following:
-- "THE CITY AND INDUSTRIAL DEVELOPMENT CORPORATION OF MAHARASHTRA LTD., is a Government Company within the meaning of the Companies Act 1956..."
-- "The State Government has acquired land within the delineated area of Navi Mumbai and vested the same in the Corporation..."
-- "By virtue of being the Development Authority the Corporation has been empowered under Section 118..."
-- Any general recitals about the Maharashtra Regional and Town Planning Act 1966.
 
-However, you MUST STILL START the history with the actual property-specific allotment or lease of the exact plot to the builder/society/person (e.g., "AND WHEREAS by an Agreement to Lease dated... CIDCO allotted the plot...").
+However, you MUST STILL START the history with the actual property-specific allotment or lease of the exact plot to the builder/society/person.
 
 STRICT DRAFTING REQUIREMENTS:
 1. Extract EVERY SINGLE specific ownership transaction appearing anywhere in the document (ignoring the CIDCO boilerplate mentioned above).
@@ -320,9 +343,6 @@ CRITICAL ANTI-HALLUCINATION WARNING:
 You are strictly forbidden from generating fake history, repeating previous documents, or outputting the example names/dates (such as "Mr. A", "Mr. B", or "02.11.2019"). You MUST ONLY extract facts, names, and dates that actually exist in the AGREEMENT TEXT provided below. If the text is empty or unreadable, return "No readable history found in this document."
 `;
 
-// =========================
-// UNIVERSAL HISTORY EXTRACTION (AZURE)
-// =========================
 app.post(
   "/api/extract-scanned-history",
   upload.single("document"),
@@ -332,7 +352,6 @@ app.post(
         return res
           .status(400)
           .json({ success: false, message: "No file uploaded." });
-
       const filePath = req.file.path;
 
       // AZURE DOCUMENTS ENGINE
@@ -367,7 +386,6 @@ app.post(
       });
 
       fs.unlinkSync(filePath);
-
       res.json({ success: true, history: response.choices[0].message.content });
     } catch (error) {
       if (req.file && fs.existsSync(req.file.path))
