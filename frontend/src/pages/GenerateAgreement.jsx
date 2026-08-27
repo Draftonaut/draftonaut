@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { Editor } from "@tinymce/tinymce-react";
 import axios from "axios";
 import { auth } from "../firebase";
@@ -107,6 +107,7 @@ const parseSafeNumber = (val) => {
 
 function GenerateAgreement() {
   const navigate = useNavigate();
+  const location = useLocation(); // <--- IMPORTED ROUTER LOCATION
   const editorRef = useRef(null);
 
   // Core Data States
@@ -312,7 +313,7 @@ function GenerateAgreement() {
   };
 
   // =========================================================================
-  // CORE DRAFTING LOGIC (UNTOUCHED)
+  // CORE DRAFTING LOGIC
   // =========================================================================
   const pageDimensions = {
     A4: { width: "210mm", minHeight: "297mm", printSize: "A4" },
@@ -323,7 +324,16 @@ function GenerateAgreement() {
   useEffect(() => {
     const data = JSON.parse(localStorage.getItem("agreementForm") || "{}");
 
-    let rawHistory = localStorage.getItem("ownershipHistory") || "";
+    // ---> THE FIX: Catch fresh AI history from router state or new local storage key <---
+    let rawHistory =
+      location.state?.newHistory ||
+      localStorage.getItem("extractedHistory") ||
+      localStorage.getItem("ownershipHistory") ||
+      "";
+
+    // Save it back to the standard key so the 'Save Draft' button works correctly
+    localStorage.setItem("ownershipHistory", rawHistory);
+
     rawHistory = rawHistory.replace(/(?<!^)(\d+\.\s*AND WHEREAS)/g, "\n$1");
 
     const formattedHistory = rawHistory
@@ -748,7 +758,7 @@ On Or Towards The West By :  <strong>${westBoundary}</strong></p>
 `;
 
     setAgreement(finalAgreement);
-  }, []);
+  }, [location]); // Ensure location changes trigger re-evaluation
 
   // =========================================================================
   // ICONS (FROM DOCUMENT PREVIEW)

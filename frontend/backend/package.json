@@ -10,7 +10,9 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
+    "@azure/ai-form-recognizer": "^5.1.0",
     "axios": "^1.18.0",
+    "canvas": "^2.11.2",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
@@ -21,6 +23,7 @@
     "nodemon": "^3.1.14",
     "openai": "^6.49.0",
     "pdf-parse": "^1.1.4",
+    "pdf-to-img": "^6.3.0",
     "react-quill": "^2.0.0",
     "sharp": "^0.35.2",
     "tesseract.js": "^7.0.0",

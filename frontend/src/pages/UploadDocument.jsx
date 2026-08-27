@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import logo from "../assets/logoblue.png";
+import logo from "../assets/logoblue.png"; // Adjust path if needed
 
 function UploadDocument() {
   const navigate = useNavigate();
@@ -19,6 +19,18 @@ function UploadDocument() {
 
   const handleSelectedFile = (selectedFile) => {
     if (!selectedFile) return;
+
+    // Add safety check for huge files (15MB limit)
+    if (selectedFile.size > 15 * 1024 * 1024) {
+      alert(
+        "This file is too large for the AI to process. Please compress it to under 15MB.",
+      );
+      return;
+    }
+
+    // INSTANTLY WIPE OLD HISTORY FROM BROWSER MEMORY
+    localStorage.removeItem("extractedHistory");
+
     setFile(selectedFile);
 
     if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -34,6 +46,7 @@ function UploadDocument() {
   };
 
   const handleFileChange = (e) => {
+    e.stopPropagation(); // FIX: Prevents the click from bubbling up
     const selectedFile = e.target.files[0];
     handleSelectedFile(selectedFile);
   };
@@ -57,12 +70,16 @@ function UploadDocument() {
     }
   };
 
-  const clearFile = () => {
+  const clearFile = (e) => {
+    e.stopPropagation(); // FIX: Prevents bubbling
     setFile(null);
     setPreviewUrl("");
   };
 
-  const uploadFile = async () => {
+  const uploadFile = async (e) => {
+    e.preventDefault();
+    e.stopPropagation(); // FIX: Prevents random screen clicks from triggering the upload
+
     if (!file) return;
 
     try {
@@ -70,17 +87,36 @@ function UploadDocument() {
       const formData = new FormData();
       formData.append("document", file);
 
+      // Send to the Universal AI Router in your backend
       const response = await axios.post(
-        "https://draftonaut.onrender.com/upload",
+        "http://localhost:5000/api/extract-scanned-history",
         formData,
         { headers: { "Content-Type": "multipart/form-data" } },
       );
 
-      localStorage.setItem("pdfText", response.data.extractedText || "");
-      navigate("/review-data");
+      if (response.data.success) {
+        // Save the perfectly extracted history to local storage
+        localStorage.setItem("extractedHistory", response.data.history || "");
+
+        // INSTANTLY route the user to the final draft page WITH the new text
+        navigate("/generate-agreement", {
+          state: { newHistory: response.data.history || "" },
+        });
+      } else {
+        alert(
+          "Extraction failed: " + (response.data.message || "Unknown error"),
+        );
+      }
     } catch (error) {
       console.error("Upload Error:", error);
-      alert("Upload Failed. Please try again.");
+      if (!error.response) {
+        alert(
+          "Cannot connect to server. Please make sure your Node backend is running (node server.js).",
+        );
+      } else {
+        const backendError = error.response?.data?.message || "Upload Failed.";
+        alert(`Server Error: ${backendError}`);
+      }
     } finally {
       setLoading(false);
     }
@@ -109,23 +145,21 @@ function UploadDocument() {
 
       {/* --- MAIN DASHBOARD AREA --- */}
       <main className="flex-1 min-h-0 p-4 lg:p-8 flex justify-center items-center">
-        {/* Main Card Container */}
         <div className="w-full max-w-7xl h-full bg-white rounded-none shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-200 overflow-hidden flex flex-col lg:flex-row">
-          {/* LEFT SIDE: UPLOAD CONTROLS (40% width) */}
+          {/* ======================================= */}
+          {/* LEFT SIDE: UPLOAD CONTROLS (40% width)  */}
+          {/* ======================================= */}
           <section className="w-full lg:w-[40%] h-full p-6 lg:p-10 flex flex-col border-r border-slate-100 bg-white z-10">
-            {/* Header / Intro */}
             <div className="shrink-0 mb-8">
               <h1 className="text-2xl font-semibold tracking-tight text-slate-900 mb-2">
-                Extract Document Data
+                Extract Document History
               </h1>
               <p className="text-sm text-slate-500 leading-relaxed">
-                Upload your legal agreement or contract. Our system will
-                securely process the document and extract the necessary clauses
-                automatically.
+                Upload your legal agreement, scanned PDF, or form photo. Our AI
+                will securely process it and perfectly extract the history.
               </p>
             </div>
 
-            {/* Drag & Drop Area */}
             <div className="flex-1 min-h-0 flex flex-col justify-center">
               {!file ? (
                 <div
@@ -161,21 +195,26 @@ function UploadDocument() {
                     Drag and drop your file here
                   </p>
                   <p className="text-xs text-slate-500 mb-6">
-                    Supports PDF, DOCX, JPG, PNG up to 10MB
+                    Supports PDF, DOCX, JPG, PNG up to 15MB
                   </p>
 
-                  <label className="cursor-pointer bg-white px-5 py-2.5 rounded-none border border-slate-200 shadow-sm text-sm font-medium text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-all">
-                    Browse Files
-                    <input
-                      type="file"
-                      accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                      onChange={handleFileChange}
-                      className="hidden"
-                    />
-                  </label>
+                  {/* NOTE: Keep the label strict to the button so it doesn't wrap the whole screen */}
+                  <div className="flex justify-center">
+                    <label
+                      className="cursor-pointer bg-white px-5 py-2.5 rounded-none border border-slate-200 shadow-sm text-sm font-medium text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-all"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      Browse Files
+                      <input
+                        type="file"
+                        accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                        onChange={handleFileChange}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
                 </div>
               ) : (
-                /* Selected File Card */
                 <div className="w-full bg-slate-50 border border-slate-200 rounded-none p-5 fade-in flex flex-col justify-center">
                   <div className="flex items-start gap-4">
                     <div className="w-12 h-12 shrink-0 bg-white rounded-none shadow-sm border border-slate-200 flex items-center justify-center text-indigo-600">
@@ -209,14 +248,13 @@ function UploadDocument() {
                       onClick={clearFile}
                       className="flex-1 px-4 py-2 bg-white border border-slate-200 rounded-none text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors"
                     >
-                      Replace
+                      Replace File
                     </button>
                   </div>
                 </div>
               )}
             </div>
 
-            {/* Bottom Action Button */}
             <div className="shrink-0 mt-8 pt-6 border-t border-slate-100">
               <button
                 onClick={uploadFile}
@@ -251,18 +289,19 @@ function UploadDocument() {
                         d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                       ></path>
                     </svg>
-                    Extracting Data...
+                    Extracting Perfect History...
                   </div>
                 ) : (
-                  "Process Document"
+                  "Extract History & Generate Draft"
                 )}
               </button>
             </div>
           </section>
 
-          {/* RIGHT SIDE: LIVE PREVIEW (60% width) */}
-          <section className="w-full lg:w-[60%] h-[40vh] lg:h-full bg-slate-50 relative">
-            {/* Empty State */}
+          {/* ======================================= */}
+          {/* RIGHT SIDE: DOCUMENT PREVIEW (60%)      */}
+          {/* ======================================= */}
+          <section className="w-full lg:w-[60%] h-[40vh] lg:h-full bg-slate-50 relative flex flex-col">
             {!file && (
               <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-400">
                 <div className="w-24 h-24 mb-4 rounded-full bg-white shadow-sm border border-slate-100 flex items-center justify-center">
@@ -287,12 +326,11 @@ function UploadDocument() {
                   </svg>
                 </div>
                 <p className="text-sm font-medium text-slate-400">
-                  Preview will appear here
+                  Document preview will appear here
                 </p>
               </div>
             )}
 
-            {/* PDF Preview */}
             {file?.type === "application/pdf" && (
               <iframe
                 src={`${previewUrl}#toolbar=0`}
@@ -301,7 +339,6 @@ function UploadDocument() {
               />
             )}
 
-            {/* Image Preview */}
             {file?.type?.startsWith("image/") && (
               <div className="w-full h-full p-4 lg:p-12 flex items-center justify-center fade-in">
                 <img
@@ -312,7 +349,6 @@ function UploadDocument() {
               </div>
             )}
 
-            {/* Word Document Fallback */}
             {(file?.name?.endsWith(".doc") ||
               file?.name?.endsWith(".docx")) && (
               <div className="absolute inset-0 flex flex-col items-center justify-center fade-in bg-slate-50">
@@ -323,7 +359,7 @@ function UploadDocument() {
                   {file.name}
                 </p>
                 <p className="mt-1 text-sm text-slate-500">
-                  Ready for extraction (Preview unavailable for Word)
+                  Ready for extraction
                 </p>
               </div>
             )}
@@ -338,14 +374,8 @@ function UploadDocument() {
           animation: slideUpFade 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
         @keyframes slideUpFade {
-          from {
-            opacity: 0;
-            transform: translateY(12px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
+          from { opacity: 0; transform: translateY(12px); }
+          to { opacity: 1; transform: translateY(0); }
         }
       `,
         }}
