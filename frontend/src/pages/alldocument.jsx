@@ -45,6 +45,13 @@ function AllDocuments() {
       type: "giftDeed",
       image: giftDeedImg,
     },
+    // NEWLY ADDED: Common Form Gift Deed
+    {
+      id: "Common Form Gift Deed",
+      title: "Common Form Gift Deed",
+      type: "giftDeed",
+      image: commonFormImg,
+    },
     {
       id: "Heirship",
       title: "Heirship (CIDCO Transfer)",
@@ -217,10 +224,13 @@ function AllDocuments() {
 
     localStorage.setItem("selectedDocuments", JSON.stringify(selectedDocs));
 
+    // ROUTING LOGIC (Updated to handle Common Form Gift Deed)
     if (selectedDocs.includes("Agreement for Sale")) {
       navigate("/new-agreement");
     } else if (selectedDocs.includes("MOU")) {
       navigate("/mou");
+    } else if (selectedDocs.includes("Common Form Gift Deed")) {
+      navigate("/new-common-form-gift-deed");
     } else if (selectedDocs.includes("Gift Deed")) {
       navigate("/new-gift-deed");
     } else if (selectedDocs.includes("Heirship")) {

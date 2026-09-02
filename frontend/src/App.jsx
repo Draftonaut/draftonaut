@@ -32,6 +32,11 @@ import Pricing from "./pages/Pricing";
 import Mou from "./pages/MouInputForm";
 import MouTemplate from "./templates/MouTemplate";
 
+// =========================================================
+// ---> ADDED: COMMON FORM GIFT DEED <---
+// =========================================================
+import CommonFormGiftDeedInput from "./pages/CommonFormGiftDeedInput";
+import CommonFormTemplate from "./templates/CommonFormTemplate.jsx";
 // Heirship Form
 import NewHeirship from "./pages/heirship";
 
@@ -45,7 +50,7 @@ import LeaveAndLicense from "./pages/LeaveAndLicense";
 import Reconveyance from "./pages/Reconveyance";
 
 // =========================================================
-// ---> THE FIX: IMPORTED COMPLIANCE PAGES <---
+// COMPLIANCE PAGES
 // =========================================================
 import AboutUs from "./pages/AboutUs";
 import ContactUs from "./pages/ContactUs";
@@ -123,7 +128,7 @@ function App() {
         <Route path="/" element={<Dashboard />} />
 
         {/* ========================================================= */}
-        {/* ---> THE FIX: ADDED ROUTES FOR COMPLIANCE PAGES <---      */}
+        {/* COMPLIANCE PAGES                                          */}
         {/* ========================================================= */}
         <Route path="/about-us" element={<AboutUs />} />
         <Route path="/contact-us" element={<ContactUs />} />
@@ -227,6 +232,27 @@ function App() {
           element={
             <ProtectedRoute>
               <MouTemplate />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* ========================================================= */}
+        {/* ---> ADDED: COMMON FORM GIFT DEED ROUTES <---             */}
+        {/* ========================================================= */}
+        <Route
+          path="/new-common-form-gift-deed"
+          element={
+            <ProtectedRoute>
+              <CommonFormGiftDeedInput />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/common-form-gift-deed-preview"
+          element={
+            <ProtectedRoute>
+              <CommonFormTemplate />
             </ProtectedRoute>
           }
         />

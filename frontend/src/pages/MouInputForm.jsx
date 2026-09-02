@@ -325,6 +325,13 @@ function MouInputForm() {
     loanTimeframeDays: "",
     tdsAmount: "",
     tdsAmountWords: "",
+    // POSSESSION TRANCHE FIELDS
+    possessionAmount: "",
+    possessionAmountWords: "",
+    possessionMode: "Cheque",
+    possessionRefNo: "",
+    possessionBank: "",
+    possessionDate: "",
   });
 
   const [partPayments, setPartPayments] = useState([]);
@@ -332,6 +339,7 @@ function MouInputForm() {
 
   const [showToken, setShowToken] = useState(false);
   const [showFullFinal, setShowFullFinal] = useState(false);
+  const [showPossession, setShowPossession] = useState(false);
   const [showLoan, setShowLoan] = useState(false);
   const [showBrokerage, setShowBrokerage] = useState(false);
 
@@ -342,6 +350,7 @@ function MouInputForm() {
     outstandingAmount: "",
     outstandingWords: "",
   });
+
   const [brokerage, setBrokerage] = useState({
     completionTimeframeDays: "",
     sellerBrokerName: "",
@@ -407,7 +416,14 @@ function MouInputForm() {
     "Union Bank of India",
     "IDBI Bank",
   ];
-  const paymentModeOptions = ["Cheque", "RTGS", "NEFT", "UPI", "Cash"];
+  const paymentModeOptions = [
+    "Cheque",
+    "RTGS",
+    "NEFT",
+    "UPI",
+    "Cash",
+    "Demand Draft",
+  ];
   const timingOptions = ["Before Execution", "After Execution"];
 
   // =========================================================================
@@ -443,6 +459,7 @@ function MouInputForm() {
     cashPayments.length,
     showToken,
     showFullFinal,
+    showPossession,
     showLoan,
     showBrokerage,
     mortgage.isMortgaged,
@@ -586,6 +603,7 @@ function MouInputForm() {
       "tokenAmount",
       "fullFinalAmount",
       "loanBalanceAmount",
+      "possessionAmount",
     ];
 
     let cleanValue = value;
@@ -732,8 +750,13 @@ function MouInputForm() {
       },
       financials: {
         ...financials,
+        hasPossessionTranche: showPossession,
         formattedChequeDate: formatPaymentDate(financials.chequeDate),
         formattedFullFinalDate: formatPaymentDate(financials.fullFinalDate),
+        formattedPossessionDate: formatPaymentDate(financials.possessionDate),
+        formattedPossessionLegalDate: formatLegalDate(
+          financials.possessionDate,
+        ),
       },
       partPayments: formattedPartPayments,
       cashPayments: formattedCashPayments,
@@ -761,7 +784,6 @@ function MouInputForm() {
   };
 
   return (
-    // Fixed: Removed the conflicting 'relative' class so this container properly spans the whole screen.
     <div
       className="fixed inset-0 w-full h-full bg-slate-50 overflow-hidden font-futura"
       style={{
@@ -1429,6 +1451,15 @@ function MouInputForm() {
                   >
                     + Part Payment
                   </button>
+                  {!showPossession && (
+                    <button
+                      type="button"
+                      onClick={() => setShowPossession(true)}
+                      className="px-3 py-1.5 bg-white border border-[#8D81F2] text-[#8D81F2] text-[10px] font-bold uppercase rounded-none hover:bg-[#efedff] transition"
+                    >
+                      + Possession Payment
+                    </button>
+                  )}
                   {!showFullFinal && (
                     <button
                       type="button"
@@ -1624,7 +1655,114 @@ function MouInputForm() {
                 </div>
               )}
 
-              {/* 3. FULL & FINAL */}
+              {/* 3. POSSESSION TRANCHE WITH AUTO-RECEIPT NOTICE */}
+              {showPossession && (
+                <div className="p-4 bg-white border border-slate-200 shadow-sm rounded-none relative animate-fade-in animate-on-scroll">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowPossession(false);
+                      setFinancials((prev) => ({
+                        ...prev,
+                        possessionAmount: "",
+                        possessionAmountWords: "",
+                        possessionMode: "Cheque",
+                        possessionRefNo: "",
+                        possessionBank: "",
+                        possessionDate: "",
+                      }));
+                    }}
+                    className="absolute -top-2.5 right-2 text-red-500 text-[10px] font-bold uppercase bg-red-50 px-2 py-1 border border-red-100 hover:bg-red-100 transition"
+                  >
+                    Remove
+                  </button>
+                  <h3 className="text-xs font-bold text-[#8D81F2] mb-4 uppercase tracking-wider">
+                    On Possession Payment
+                  </h3>
+                  <div className="grid md:grid-cols-2 gap-4 mb-4">
+                    <InputField
+                      label="Amount (Rs.)"
+                      name="possessionAmount"
+                      value={financials.possessionAmount}
+                      onChange={handleFinancialsChange}
+                      placeholder="e.g. 5,00,000"
+                    />
+                    <InputField
+                      label="Amount in Words"
+                      name="possessionAmountWords"
+                      value={financials.possessionAmountWords}
+                      onChange={handleFinancialsChange}
+                      readOnly
+                      className="bg-slate-50"
+                    />
+                  </div>
+                  <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-slate-100">
+                    <SelectField
+                      label="Payment Mode"
+                      name="possessionMode"
+                      value={financials.possessionMode}
+                      onChange={handleFinancialsChange}
+                      options={paymentModeOptions}
+                    />
+                    <InputField
+                      label="Date of Possession"
+                      type="date"
+                      name="possessionDate"
+                      value={financials.possessionDate}
+                      onChange={handleFinancialsChange}
+                      isPaymentDate={true}
+                    />
+                    <InputField
+                      label={
+                        financials.possessionMode === "UPI"
+                          ? "Transaction ID"
+                          : "Ref / Cheque No."
+                      }
+                      name="possessionRefNo"
+                      value={financials.possessionRefNo}
+                      onChange={handleFinancialsChange}
+                    />
+                    <InputField
+                      label="Bank Name"
+                      name="possessionBank"
+                      value={financials.possessionBank}
+                      onChange={handleFinancialsChange}
+                    />
+                  </div>
+
+                  {/* AUTO RECEIPT CONFIRMATION UI */}
+                  <div className="mt-4 p-3 bg-[#f8f7ff] border border-[#efedff] flex items-start gap-2">
+                    <span className="text-[#8D81F2] mt-0.5">
+                      <svg
+                        className="w-4 h-4"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth="2"
+                          d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                        />
+                      </svg>
+                    </span>
+                    <div>
+                      <p className="text-xs font-bold text-[#8D81F2] uppercase tracking-wider">
+                        Possession Point & Receipt Auto-Generated
+                      </p>
+                      <p className="text-[11px] text-slate-500 mt-1">
+                        A clause handling physical possession and a dedicated
+                        Possession Receipt annexure will be automatically
+                        generated and attached to your document based on these
+                        tranche details.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* 4. FULL & FINAL */}
               {showFullFinal && (
                 <div className="p-4 bg-white border border-slate-200 shadow-sm rounded-none relative animate-fade-in animate-on-scroll">
                   <button
@@ -1712,7 +1850,7 @@ function MouInputForm() {
                 </div>
               )}
 
-              {/* 4. CASH PAYMENTS */}
+              {/* 5. CASH PAYMENTS */}
               {cashPayments.length > 0 && (
                 <div className="p-4 bg-white border border-slate-200 shadow-sm rounded-none animate-fade-in animate-on-scroll">
                   <h3 className="text-xs font-bold text-[#8D81F2] mb-4 uppercase tracking-wider">
@@ -1770,7 +1908,7 @@ function MouInputForm() {
                 </div>
               )}
 
-              {/* 5. LOAN */}
+              {/* 6. LOAN */}
               {showLoan && (
                 <div className="p-4 bg-white border border-slate-200 shadow-sm rounded-none relative animate-fade-in animate-on-scroll">
                   <button
@@ -2180,8 +2318,8 @@ function MouInputForm() {
         }
 
         /* =========================================================
-           PERFECT SCROLL ANIMATIONS (Slow & Synced)
-           ========================================================= */
+            PERFECT SCROLL ANIMATIONS (Slow & Synced)
+            ========================================================= */
         .animate-on-scroll {
           opacity: 0;
           transform: translateY(40px);

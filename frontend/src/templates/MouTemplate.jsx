@@ -43,15 +43,27 @@ const generateMouHTML = (data) => {
         paid by Cash as a token Amount.
       </li>`;
     } else {
-      const modeLabel =
-        data.financials.tokenMode === "UPI"
-          ? "UPI Transaction ID"
-          : `${data.financials.tokenMode || "Cheque"} No.`;
+      const modeStr = data.financials.tokenMode
+        ? `by ${data.financials.tokenMode}`
+        : "by Cheque/Rtgs";
+      let details = [];
+      if (data.financials.chequeNo) {
+        const refLabel =
+          data.financials.tokenMode === "UPI" ? "Transaction ID " : "No. ";
+        details.push(`${refLabel}${data.financials.chequeNo}`);
+      }
+      if (data.financials.formattedChequeDate) {
+        details.push(`Dated ${data.financials.formattedChequeDate}`);
+      }
+      if (data.financials.bankName) {
+        details.push(`Drawn on ${data.financials.bankName}`);
+      }
+      const detailsStr = details.length > 0 ? " " + details.join(", ") : "";
+
       paymentClausesHTML += `
       <li style="margin-bottom: 10px;">
         A sum of <strong>Rs. ${data.financials.tokenAmount}/- (Rupees ${data.financials.tokenAmountWords})</strong> shall be 
-        paid by ${modeLabel} ${data.financials.chequeNo || "_______"}, Dated ${data.financials.formattedChequeDate || "_______"} Drawn on 
-        ${data.financials.bankName || "_______"} as a token Amount.
+        paid ${modeStr}${detailsStr} as a token Amount.
       </li>`;
     }
   }
@@ -66,10 +78,16 @@ const generateMouHTML = (data) => {
         paymentString = `paid by Cash on or ${timingWord} execution of part payment Registration.`;
       } else {
         const modeStr = p.mode ? `by ${p.mode}` : "by Cheque/Rtgs";
-        const refLabel = p.mode === "UPI" ? " Transaction ID " : " No. ";
-        const refStr = p.refNo ? `${refLabel}${p.refNo}` : "";
-        const bankStr = p.bank ? `, Drawn on ${p.bank}` : "";
-        paymentString = `paid ${modeStr}${refStr}${bankStr} on or ${timingWord} execution of part payment Registration.`;
+        let details = [];
+        if (p.refNo) {
+          const refLabel = p.mode === "UPI" ? "Transaction ID " : "No. ";
+          details.push(`${refLabel}${p.refNo}`);
+        }
+        if (p.formattedDate) details.push(`Dated ${p.formattedDate}`);
+        if (p.bank) details.push(`Drawn on ${p.bank}`);
+        const detailsStr = details.length > 0 ? " " + details.join(", ") : "";
+
+        paymentString = `paid ${modeStr}${detailsStr} on or ${timingWord} execution of part payment Registration.`;
       }
 
       paymentClausesHTML += `
@@ -80,7 +98,43 @@ const generateMouHTML = (data) => {
     });
   }
 
-  // 3. FULL & FINAL PAYMENT
+  // 3. POSSESSION TRANCHE (NEW AUTO-GENERATED POINT)
+  if (
+    data.financials?.hasPossessionTranche &&
+    data.financials?.possessionAmount
+  ) {
+    let paymentString = "";
+    if (data.financials.possessionMode === "Cash") {
+      paymentString = `paid by Cash at the time of handing over of physical, vacant, and peaceful possession of the said Flat.`;
+    } else {
+      const modeStr = data.financials.possessionMode
+        ? `by ${data.financials.possessionMode}`
+        : "by Cheque/Rtgs";
+      let details = [];
+      if (data.financials.possessionRefNo) {
+        const refLabel =
+          data.financials.possessionMode === "UPI" ? "Transaction ID " : "No. ";
+        details.push(`${refLabel}${data.financials.possessionRefNo}`);
+      }
+      if (data.financials.formattedPossessionDate) {
+        details.push(`Dated ${data.financials.formattedPossessionDate}`);
+      }
+      if (data.financials.possessionBank) {
+        details.push(`Drawn on ${data.financials.possessionBank}`);
+      }
+      const detailsStr = details.length > 0 ? " " + details.join(", ") : "";
+
+      paymentString = `paid ${modeStr}${detailsStr} at the time of handing over of physical, vacant, and peaceful possession of the said Flat.`;
+    }
+
+    paymentClausesHTML += `
+      <li style="margin-bottom: 10px;">
+        A sum of <strong>Rs. ${data.financials.possessionAmount}/- (Rupees ${data.financials.possessionAmountWords})</strong> shall be 
+        ${paymentString}
+      </li>`;
+  }
+
+  // 4. FULL & FINAL PAYMENT
   if (data.financials?.fullFinalAmount) {
     const timingWord =
       data.financials.fullFinalTiming === "After Execution"
@@ -94,15 +148,21 @@ const generateMouHTML = (data) => {
       const modeStr = data.financials.fullFinalMode
         ? `by ${data.financials.fullFinalMode}`
         : "by Cheque/Rtgs";
-      const refLabel =
-        data.financials.fullFinalMode === "UPI" ? " Transaction ID " : " No. ";
-      const refStr = data.financials.fullFinalRefNo
-        ? `${refLabel}${data.financials.fullFinalRefNo}`
-        : "";
-      const bankStr = data.financials.fullFinalBank
-        ? `, Drawn on ${data.financials.fullFinalBank}`
-        : "";
-      paymentString = `paid ${modeStr}${refStr}${bankStr} on or ${timingWord} execution of Full and Final payment Registration.`;
+      let details = [];
+      if (data.financials.fullFinalRefNo) {
+        const refLabel =
+          data.financials.fullFinalMode === "UPI" ? "Transaction ID " : "No. ";
+        details.push(`${refLabel}${data.financials.fullFinalRefNo}`);
+      }
+      if (data.financials.formattedFullFinalDate) {
+        details.push(`Dated ${data.financials.formattedFullFinalDate}`);
+      }
+      if (data.financials.fullFinalBank) {
+        details.push(`Drawn on ${data.financials.fullFinalBank}`);
+      }
+      const detailsStr = details.length > 0 ? " " + details.join(", ") : "";
+
+      paymentString = `paid ${modeStr}${detailsStr} on or ${timingWord} execution of Full and Final payment Registration.`;
     }
 
     paymentClausesHTML += `
@@ -112,7 +172,7 @@ const generateMouHTML = (data) => {
       </li>`;
   }
 
-  // 4. CASH PAYMENTS
+  // 5. CASH PAYMENTS
   if (data.cashPayments && data.cashPayments.length > 0) {
     data.cashPayments.forEach((c) => {
       const timingWord = c.timing === "After Execution" ? "after" : "before";
@@ -124,7 +184,7 @@ const generateMouHTML = (data) => {
     });
   }
 
-  // 5. LOAN
+  // 6. LOAN
   if (data.financials?.loanBalanceAmount) {
     paymentClausesHTML += `
       <li style="margin-bottom: 10px;">
@@ -134,7 +194,7 @@ const generateMouHTML = (data) => {
       </li>`;
   }
 
-  // 6. TDS
+  // 7. TDS
   if (data.financials?.tdsAmount) {
     paymentClausesHTML += `
       <li style="margin-bottom: 10px;">
@@ -215,15 +275,29 @@ const generateMouHTML = (data) => {
   }
 
   // -------------------------------------------------------------
-  // UPDATED RECEIPT SECTION FORMAT
+  // RECEIPT GENERATION FOR TOKEN
   // -------------------------------------------------------------
   let receiptPaymentDetails = "";
   if (data.financials?.tokenMode === "Cash") {
     receiptPaymentDetails = "paid by Cash";
-  } else if (data.financials?.tokenMode === "UPI") {
-    receiptPaymentDetails = `paid by UPI Transaction ID ${data.financials?.chequeNo || "_______"}, Dated ${data.financials?.formattedChequeDate || "_______"} Drawn on ${data.financials?.bankName || "_______"}`;
   } else {
-    receiptPaymentDetails = `paid by ${data.financials?.tokenMode || "Cheque"} No. ${data.financials?.chequeNo || "_______"}, Dated ${data.financials?.formattedChequeDate || "_______"} Drawn on ${data.financials?.bankName || "_______"}`;
+    const modeStr = data.financials?.tokenMode
+      ? `by ${data.financials.tokenMode}`
+      : "by Cheque/Rtgs";
+    let details = [];
+    if (data.financials?.chequeNo) {
+      const refLabel =
+        data.financials.tokenMode === "UPI" ? "Transaction ID " : "No. ";
+      details.push(`${refLabel}${data.financials.chequeNo}`);
+    }
+    if (data.financials?.formattedChequeDate) {
+      details.push(`Dated ${data.financials.formattedChequeDate}`);
+    }
+    if (data.financials?.bankName) {
+      details.push(`Drawn on ${data.financials.bankName}`);
+    }
+    const detailsStr = details.length > 0 ? " " + details.join(", ") : "";
+    receiptPaymentDetails = `paid ${modeStr}${detailsStr}`;
   }
 
   const purchaserNamesInline =
@@ -269,6 +343,71 @@ const generateMouHTML = (data) => {
     </table>
   `
     : "";
+
+  // -------------------------------------------------------------
+  // POSSESSION RECEIPT GENERATION (AUTO-GENERATED)
+  // -------------------------------------------------------------
+  let possessionReceiptHTML = "";
+  if (
+    data.financials?.hasPossessionTranche &&
+    data.financials?.possessionAmount
+  ) {
+    let posReceiptPaymentDetails = "";
+    if (data.financials.possessionMode === "Cash") {
+      posReceiptPaymentDetails = "paid by Cash";
+    } else {
+      const modeStr = data.financials.possessionMode
+        ? `by ${data.financials.possessionMode}`
+        : "by Cheque/Rtgs";
+      let details = [];
+      if (data.financials.possessionRefNo) {
+        const refLabel =
+          data.financials.possessionMode === "UPI" ? "Transaction ID " : "No. ";
+        details.push(`${refLabel}${data.financials.possessionRefNo}`);
+      }
+      if (data.financials.formattedPossessionDate) {
+        details.push(`Dated ${data.financials.formattedPossessionDate}`);
+      }
+      if (data.financials.possessionBank) {
+        details.push(`Drawn on ${data.financials.possessionBank}`);
+      }
+      const detailsStr = details.length > 0 ? " " + details.join(", ") : "";
+      posReceiptPaymentDetails = `paid ${modeStr}${detailsStr}`;
+    }
+
+    const handoverDateText = data.financials.formattedPossessionLegalDate
+      ? `on <strong>${data.financials.formattedPossessionLegalDate}</strong>`
+      : "";
+
+    possessionReceiptHTML = `
+      <div style="page-break-before: always;"></div>
+      <h2 style="text-align: center; font-size: 16pt; font-weight: bold; text-decoration: underline; margin-top: 50px; margin-bottom: 30px;">POSSESSION RECEIPT</h2>
+      
+      <p style="margin-bottom: 40px; text-align: justify; line-height: 1.8;">
+        RECEIVED WITH thanks a sum of <strong>Rs. ${data.financials.possessionAmount}/- (Rupees ${data.financials.possessionAmountWords})</strong> 
+        ${posReceiptPaymentDetails} being the possession amount for the sale of the residential flat located at <strong>(${data.property?.fullAddress || "_________________________________"})</strong> (hereinafter referred the <strong>“Said Flat”</strong>) from the within named ‘${purchaserTitle}’ <strong>${purchaserNamesInline}</strong>. We hereby confirm that the physical, vacant, and peaceful possession of the Said Flat has been handed over to the ${purchaserTitle} ${handoverDateText}.
+      </p>
+
+      <div style="text-align: right; margin-top: 60px; margin-bottom: 60px; padding-right: 15%;">
+        <p style="margin-bottom: 5px;">WE SAY RECEIVED</p>
+        <p style="font-weight: bold; font-size: 13pt;">Rs. ${data.financials.possessionAmount}/-</p>
+      </div>
+
+      <table style="width: 100%; border: none;">
+        <tr>
+          <td style="width: 50%; border: none; vertical-align: bottom;">
+            <p style="font-weight: bold; margin-bottom: 15px; text-decoration: underline;">WITNESSES:</p>
+            <p style="margin-bottom: 40px;">1.</p>
+            <p>2.</p>
+          </td>
+          <td style="width: 50%; text-align: right; border: none; vertical-align: bottom; padding-right: 5%;">
+            ${receiptSellersSigs}
+            <p>(The ${sellerTitle})</p>
+          </td>
+        </tr>
+      </table>
+    `;
+  }
 
   return `
     <div style="font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.5; text-align: justify;">
@@ -349,7 +488,7 @@ const generateMouHTML = (data) => {
             </li>
             <li style="margin-bottom: 10px;">
               The ${sellerTitle} have not agreed to sell, transfer, alienate or encumber the said Flat or any part 
-              thereof and have not entered into any agreement orally or in writing to sell, transfer, alienate or encumber the said 
+              thereold and have not entered into any agreement orally or in writing to sell, transfer, alienate or encumber the said 
               Flat or any part thereof to or in favour of any person whomsoever other than the ${purchaserTitle} herein.
             </li>
             <li style="margin-bottom: 10px;">
@@ -439,6 +578,8 @@ const generateMouHTML = (data) => {
       </div>
 
       ${receiptHTML}
+
+      ${possessionReceiptHTML}
 
     </div>
   `;
