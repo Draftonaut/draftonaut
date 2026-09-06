@@ -98,8 +98,8 @@ function Login() {
         </div>
 
         {/* --- DYNAMIC TEXT CONTAINER --- */}
-        {/* Mobile: pt-[12vh] ensures a perfect, unbreakable gap below the absolute logo */}
-        <div className="flex-1 flex flex-col justify-center pt-[12vh] pb-2 px-7 z-10 pointer-events-none md:absolute md:top-1/2 md:-translate-y-1/2 md:pt-0 md:pb-0 md:px-0 md:right-[8%] lg:right-[12%] md:w-auto">
+        {/* Mobile: justify-end and pb-6 push it perfectly close to the card. Desktop: Absolute right center */}
+        <div className="flex-1 flex flex-col justify-end pt-[12vh] pb-6 px-7 z-10 pointer-events-none md:absolute md:top-1/2 md:-translate-y-1/2 md:justify-center md:pt-0 md:pb-0 md:px-0 md:right-[8%] lg:right-[12%] md:w-auto">
           <div className="flex flex-col items-start md:items-end text-left md:text-right text-[#0169FE]">
             <h1 className="text-[3rem] sm:text-[3.5rem] md:text-[6rem] lg:text-[7.5rem] leading-[0.85] tracking-normal font-['Barlow_Condensed',sans-serif] font-light clip-type type-1">
               FAST.
