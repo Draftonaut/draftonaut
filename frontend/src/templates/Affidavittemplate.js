@@ -2,6 +2,9 @@ export const affidavitTemplate = (data) => {
   const sellers = data?.sellers || [];
   const purchasers = data?.purchasers || [];
 
+  // Dynamic Property Type Logic
+  const pTypeTitle = data?.propertyTypeTitle || "Apartment";
+
   const formatPartyNames = (parties, fallback = "") => {
     if (!parties.length) return fallback;
 
@@ -130,7 +133,7 @@ export const affidavitTemplate = (data) => {
 
       <p style="margin-bottom: 40px; margin-top: 60px;">
         <strong>${propertyAddress}</strong>,
-        (hereinafter called the said "<strong>Apartment</strong>"),
+        (hereinafter called the said "<strong>${pTypeTitle}</strong>"),
         is agreed to be leased or granted lease by
         <strong>
           CITY AND INDUSTRIAL DEVELOPMENT CORPORATION OF MAHARASHTRA LTD.

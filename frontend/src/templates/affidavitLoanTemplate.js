@@ -1,6 +1,9 @@
 export const affidavitLoanTemplate = (data) => {
   if (!data) return "";
 
+  // Dynamic Property Type Logic
+  const pType = data.propertyTypeTitle || "Flat";
+
   // Grammatical Logic for Purchasers (The Deponents)
   const purchasers = data.purchasers || [];
   const isMultiPurchaser = purchasers.length > 1;
@@ -85,22 +88,22 @@ export const affidavitLoanTemplate = (data) => {
 
       <ol style="padding-left: 20px; text-align: justify; margin-bottom: 0;">
         <li style="margin-bottom: 16px;">
-          ${pProSubj} say that ${pProSubj} have purchased the Apartment <strong>${data.propertyAddress || "(Full Property Address)"}</strong> (hereinafter called the "said Apartment"), from the original lessee for the purpose of residential use. 
+          ${pProSubj} say that ${pProSubj} have purchased the ${pType} <strong>${data.propertyAddress || "(Full Property Address)"}</strong> (hereinafter called the "said ${pType}"), from the original lessee for the purpose of residential use. 
         </li>
         <li style="margin-bottom: 16px;">
-          ${pProSubj} say that ${pProSubj} have applied to <strong>${data.bankName || "_________________________________"}</strong> for the sanction of the Loan of RS. ___________/- (RUPEES _________________________ONLY) in respect of the said Apartment. 
+          ${pProSubj} say that ${pProSubj} have applied to <strong>${data.bankName || "_________________________________"}</strong> for the sanction of the Loan of RS. ___________/- (RUPEES _________________________ONLY) in respect of the said ${pType}. 
         </li>
         <li style="margin-bottom: 16px;">
-          ${pProSubj} say that the Apartment has not been mortgaged with any financial institution, bank, employer or company either with or without possession and the Unit/Flat is totally free from all encumbrances. ${pProSubj} further confirm that the ${sTransferor} ${sHasHave} not borrowed a loan from any financial institution/company/or employer. 
+          ${pProSubj} say that the ${pType} has not been mortgaged with any financial institution, bank, employer or company either with or without possession and the ${pType} is totally free from all encumbrances. ${pProSubj} further confirm that the ${sTransferor} ${sHasHave} not borrowed a loan from any financial institution/company/or employer. 
         </li>
         <li style="margin-bottom: 16px;">
           ${pProSubj} say that if the ${sTransferor} ${sHasHave} borrowed a loan from a financial institution/ bank/employer/company, ${sTheyHeShe} ${sHasHave} repaid the entire loan. The necessary loan clearance certificate has been submitted to CIDCO / shall be submitted to CIDCO before granting the NOC. 
         </li>
         <li style="margin-bottom: 16px;">
-          Taking into consideration the aforesaid facts, ${pProSubj} say that, if any claim arises from the mortgagee bank or any financial institution or from anybody else against the said Apartment, the Corporation is to be indemnified. ${pProSubj} further say that this condition is free from legal objection and therefore ${pProSubj} ${pAmAre} ready and accept willingly and voluntarily. ${pProSubj} hereby undertake to indemnify and keep indemnified the Corporation from such claim. Hence, this declaration on oath. 
+          Taking into consideration the aforesaid facts, ${pProSubj} say that, if any claim arises from the mortgagee bank or any financial institution or from anybody else against the said ${pType}, the Corporation is to be indemnified. ${pProSubj} further say that this condition is free from legal objection and therefore ${pProSubj} ${pAmAre} ready and accept willingly and voluntarily. ${pProSubj} hereby undertake to indemnify and keep indemnified the Corporation from such claim. Hence, this declaration on oath. 
         </li>
         <li style="margin-bottom: 16px;">
-          This affidavit cum undertaking is required to be submitted before CIDCO authorities to obtain Mortgage NOC of the said Apartment/Flat, which is to be submitted to the financial institution <strong>${data.bankName || "_________________________________"}</strong>. 
+          This affidavit cum undertaking is required to be submitted before CIDCO authorities to obtain Mortgage NOC of the said ${pType}, which is to be submitted to the financial institution <strong>${data.bankName || "_________________________________"}</strong>. 
         </li>
         <li style="margin-bottom: 16px;">
           Whatever above stated ${pIsAre} true and correct to the best of ${pProPossLower} knowledge and belief. 

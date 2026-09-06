@@ -1,13 +1,17 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { createUserWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../firebase";
 import logo from "../assets/logo.png";
 import logoblue from "../assets/logoblue.png";
-import bgImage from "../assets/background.webp";
+import mobileBg from "../assets/mobilebg.jpg";
+import pcBg from "../assets/pcbg.png";
 
 function Signup() {
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const from = location.state?.from?.pathname || "/";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -25,7 +29,7 @@ function Signup() {
     try {
       setLoading(true);
       await createUserWithEmailAndPassword(auth, email, password);
-      navigate("/");
+      navigate(from, { replace: true });
     } catch (error) {
       alert(error.message);
     } finally {
@@ -35,75 +39,103 @@ function Signup() {
 
   return (
     <>
-      {/* 
-        This style block completely hides the physical scrollbar across all browsers 
-        while allowing the content to fit perfectly. 
-      */}
       <style>{`
+        /* Import Barlow Condensed (weight 300 for slim/light look) and Nunito (weight 300) */
+        @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300&family=Nunito:wght@300&display=swap');
+
         .no-scrollbar::-webkit-scrollbar {
           display: none;
         }
         .no-scrollbar {
-          -ms-overflow-style: none;  /* IE and Edge */
-          scrollbar-width: none;  /* Firefox */
+          -ms-overflow-style: none;
+          scrollbar-width: none;
+        }
+
+        /* Typewriter Clip-Path Animation */
+        .clip-type { 
+          clip-path: inset(0 100% 0 0); 
+          white-space: nowrap;
+        }
+        
+        .type-1 { animation: typeClip 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards; }
+        .type-2 { animation: typeClip 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.6s forwards; }
+        .type-3 { animation: typeClip 0.5s cubic-bezier(0.22, 1, 0.36, 1) 1.0s forwards; }
+        .type-4 { animation: typeClip 0.7s cubic-bezier(0.22, 1, 0.36, 1) 1.5s forwards; }
+
+        @keyframes typeClip {
+          0% { clip-path: inset(0 100% 0 0); }
+          100% { clip-path: inset(0 -5% 0 0); }
         }
       `}</style>
 
-      {/* fixed inset-0 prevents the body itself from scrolling */}
-      <div className="fixed inset-0 h-dvh w-full flex items-end md:items-center justify-start overflow-hidden font-['futura-pt',sans-serif]">
-        {/* Background Image with Dark Overlay for readability */}
+      {/* Main Container - completely light font weight */}
+      <div className="fixed inset-0 h-dvh w-full flex items-end md:items-center justify-start overflow-hidden font-['Nunito',sans-serif] font-light bg-white">
+        {/* Background Images */}
         <img
-          src={bgImage}
-          alt="Background"
-          className="absolute inset-0 w-full h-full object-cover z-0 pointer-events-none"
+          src={mobileBg}
+          alt="Mobile Background"
+          className="absolute inset-0 w-full h-full object-cover z-0 pointer-events-none block md:hidden"
+        />
+        <img
+          src={pcBg}
+          alt="Desktop Background"
+          className="absolute inset-0 w-full h-full object-cover z-0 pointer-events-none hidden md:block"
         />
 
         {/* Top Navbar Logo Position */}
-        <div className="absolute top-0 left-0 p-6 w-full z-20 flex justify-center md:justify-start pointer-events-none">
+        <div className="absolute top-0 left-0 p-6 md:p-8 w-full z-20 flex justify-center md:justify-start pointer-events-none">
           <img
-            src={logoblue}
+            src={logo}
             alt="Draftnaut"
             className="h-16 mt-2 object-contain block md:hidden"
           />
           <img
             src={logo}
             alt="Draftnaut"
-            className="h-16 object-contain hidden md:block"
+            className="h-14 object-contain hidden md:block"
           />
         </div>
 
-        {/* Signup Card Container - Added no-scrollbar to hide it completely */}
-        <div className="relative z-10 w-full max-h-dvh overflow-y-auto no-scrollbar md:max-w-xl ml-0 md:ml-20 px-0 md:px-15 pt-20 md:pt-7">
+        {/* --- DESKTOP RIGHT-ALIGNED TEXT ANIMATION --- */}
+        <div className="absolute top-[15vh] md:top-1/2 md:-translate-y-1/2 w-full md:w-auto flex justify-start md:justify-end md:right-[8%] lg:right-[10%] z-10 px-8 md:px-0 pointer-events-none">
+          <div className="flex flex-col items-start md:items-end text-left md:text-right text-[#0169FE]">
+            {/* Main Headings */}
+            <h1 className="text-[4.8rem] md:text-[7.5rem] lg:text-[8.5rem] leading-[0.85] tracking-normal font-['Barlow_Condensed',sans-serif] font-light clip-type type-1">
+              FAST.
+            </h1>
+            <h1 className="text-[4.8rem] md:text-[7.5rem] lg:text-[8.5rem] leading-[0.85] tracking-normal font-['Barlow_Condensed',sans-serif] font-light clip-type type-2 mt-1">
+              RELIABLE.
+            </h1>
+            <h1 className="text-[4.8rem] md:text-[7.5rem] lg:text-[8.5rem] leading-[0.85] tracking-normal font-['Barlow_Condensed',sans-serif] font-light clip-type type-3 mt-1">
+              ACCURATE.
+            </h1>
+
+            {/* Subtext Paragraph */}
+            <p className="text-[1.1rem] md:text-[1.2rem] lg:text-[1.3rem] leading-snug font-light mt-4 md:mt-6 clip-type type-4 text-[#0169FE] tracking-wide max-w-70 md:max-w-lg lg:max-w-xl whitespace-normal">
+              Build your AI-powered Agreements in minutes.
+            </p>
+          </div>
+        </div>
+        {/* ------------------------------- */}
+
+        {/* Signup Card Container */}
+        <div className="relative z-10 w-full max-h-dvh overflow-y-auto no-scrollbar md:max-w-xl ml-0 md:ml-20 px-0 md:px-15 pt-20 md:pt-7 pointer-events-auto">
           <form
             onSubmit={handleSignup}
             className="
               bg-white md:bg-white/10 
               md:backdrop-blur-md 
-              px-6 py-7 md:p-8 
-              shadow-[0_-10px_40px_rgba(0,0,0,0.1)] md:shadow-2xl 
+              px-8 py-8 md:p-10
+              shadow-[0_-15px_40px_rgba(0,0,0,0.08)] md:shadow-2xl 
               rounded-t-[2.5rem] md:rounded-none 
               flex flex-col
               w-full
               mt-auto
             "
           >
-            {/* Logo at the TOP of the Form */}
-            <div className="flex justify-center md:justify-start w-full mb-4 md:mb-6">
-              <img
-                src={logoblue}
-                alt="Draftnaut"
-                className="h-10 object-contain block md:hidden"
-              />
-              <img
-                src={logo}
-                alt="Draftnaut"
-                className="h-12 object-contain hidden md:block"
-              />
-            </div>
-
             {/* Email */}
-            <div className="mb-3 md:mb-4">
-              <label className="block md:hidden text-[11px] text-[#0269FF] mb-1 ml-1">
+            <div className="mb-4">
+              <label className="block md:hidden text-[12px] text-[#0169FE] mb-1.5 ml-1 font-light tracking-wide">
                 Email
               </label>
               <input
@@ -117,23 +149,23 @@ function Signup() {
                   px-4
                   outline-none
                   transition
-                  h-10 md:h-12
+                  h-12
                   bg-white
                   border
-                  border-gray-200 md:border-[#0269FF]
+                  border-gray-200 md:border-[#0169FE]
                   rounded-none
-                  text-[#0269FF]
-                  font-['futura-pt',sans-serif]
-                  text-sm md:text-base
-                  placeholder:text-[#0269FF]/60 md:placeholder:text-[#0269FF]
-                  focus:border-[#4361EE] md:focus:border-white/40
+                  text-[#0169FE]
+                  font-light
+                  text-[15px] md:text-base
+                  placeholder:text-[#0169FE]/50 md:placeholder:text-[#0169FE]
+                  focus:border-[#0169FE] md:focus:border-white/50
                 "
               />
             </div>
 
             {/* Password */}
-            <div className="mb-3 md:mb-4">
-              <label className="block md:hidden text-[11px] text-[#0269FF] mb-1 ml-1">
+            <div className="mb-5">
+              <label className="block md:hidden text-[12px] text-[#0169FE] mb-1.5 ml-1 font-light tracking-wide">
                 Password
               </label>
               <input
@@ -147,23 +179,23 @@ function Signup() {
                   px-4
                   outline-none
                   transition
-                  h-10 md:h-12
+                  h-12
                   bg-white
                   border
-                  border-gray-200 md:border-[#0269FF]
+                  border-gray-200 md:border-[#0169FE]
                   rounded-none
-                  text-[#0269FF]
-                  font-['futura-pt',sans-serif]
-                  text-sm md:text-base
-                  placeholder:text-[#0269FF]/60 md:placeholder:text-[#0269FF]
-                  focus:border-[#4361EE] md:focus:border-white/40
+                  text-[#0169FE]
+                  font-light
+                  text-[15px] md:text-base
+                  placeholder:text-[#0169FE]/50 md:placeholder:text-[#0169FE]
+                  focus:border-[#0169FE] md:focus:border-white/50
                 "
               />
             </div>
 
             {/* Confirm Password */}
-            <div className="mb-5 md:mb-6">
-              <label className="block md:hidden text-[11px] text-[#0269FF] mb-1 ml-1">
+            <div className="mb-6">
+              <label className="block md:hidden text-[12px] text-[#0169FE] mb-1.5 ml-1 font-light tracking-wide">
                 Confirm Password
               </label>
               <input
@@ -177,55 +209,57 @@ function Signup() {
                   px-4
                   outline-none
                   transition
-                  h-10 md:h-12
+                  h-12
                   bg-white
                   border
-                  border-gray-200 md:border-[#0269FF]
+                  border-gray-200 md:border-[#0169FE]
                   rounded-none
-                  text-[#0269FF]
-                  font-['futura-pt',sans-serif]
-                  text-sm md:text-base
-                  placeholder:text-[#0269FF]/60 md:placeholder:text-[#0269FF]
-                  focus:border-[#4361EE] md:focus:border-white/40
+                  text-[#0169FE]
+                  font-light
+                  text-[15px] md:text-base
+                  placeholder:text-[#0169FE]/50 md:placeholder:text-[#0169FE]
+                  focus:border-[#0169FE] md:focus:border-white/50
                 "
               />
             </div>
 
-            {/* Signup Button */}
+            {/* Sign Up Button */}
             <button
               type="submit"
               disabled={loading}
               className="
                   w-full
                   transition
-                  h-11 md:h-12
-                  bg-[#4361EE] md:bg-white
-                  text-white md:text-[#0269FF]
+                  h-12
+                  bg-[#0169FE] md:bg-white
+                  text-white md:text-[#0169FE]
                   rounded-none
-                  text-sm md:text-base
-                  hover:bg-[#344ec7] md:hover:bg-gray-100
+                  font-light
+                  text-[15px] md:text-base
+                  tracking-wide
+                  hover:bg-[#0156d8] md:hover:bg-gray-100
                 "
             >
-              {loading ? "Signing Up..." : "Register"}
+              {loading ? "Signing up..." : "Sign up"}
             </button>
 
             {/* --- MOBILE ONLY: Social Logins --- */}
             <div className="block md:hidden">
               {/* Divider */}
-              <div className="flex items-center my-4">
-                <hr className="grow border-gray-200" />
-                <span className="px-3 text-[10px] text-gray-400 font-medium">
+              <div className="flex items-center my-6">
+                <hr className="grow border-gray-100" />
+                <span className="px-4 text-[11px] text-gray-400 font-light tracking-wide">
                   Sign up with
                 </span>
-                <hr className="grow border-gray-200" />
+                <hr className="grow border-gray-100" />
               </div>
 
               {/* Social Icons */}
-              <div className="flex justify-center gap-4">
+              <div className="flex justify-center gap-5">
                 {/* Google */}
                 <button
                   type="button"
-                  className="w-10 h-10 flex items-center justify-center rounded-full bg-white shadow-sm border border-gray-100 text-[#EA4335] hover:bg-gray-50 transition"
+                  className="w-11 h-11 flex items-center justify-center rounded-full bg-white shadow-sm border border-gray-100 text-[#EA4335] hover:bg-gray-50 transition"
                 >
                   <svg
                     className="w-5 h-5"
@@ -238,7 +272,7 @@ function Signup() {
                 {/* Apple */}
                 <button
                   type="button"
-                  className="w-10 h-10 flex items-center justify-center rounded-full bg-black shadow-sm text-white hover:bg-gray-800 transition"
+                  className="w-11 h-11 flex items-center justify-center rounded-full bg-black shadow-sm text-white hover:bg-gray-800 transition"
                 >
                   <svg
                     className="w-5 h-5"
@@ -251,13 +285,13 @@ function Signup() {
               </div>
             </div>
 
-            <p className="text-center md:text-left text-[11px] md:text-sm text-gray-500 md:text-white mt-5 md:mt-6 font-medium md:font-normal">
+            <p className="text-center md:text-left text-[12px] md:text-[13px] text-gray-500 md:text-white mt-6 md:mt-7 font-light tracking-wide">
               Already have an account?
               <Link
                 to="/login"
-                className="ml-1 text-[#4361EE] md:text-white hover:underline "
+                className="ml-1.5 text-[#0169FE] md:text-white hover:underline font-light"
               >
-                Sign In
+                Sign in
               </Link>
             </p>
           </form>

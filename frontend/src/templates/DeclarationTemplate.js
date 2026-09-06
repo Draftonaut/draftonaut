@@ -1,6 +1,9 @@
 export const declarationTemplate = (data) => {
+  // Dynamic Property Type Logic
+  const pTypeTitle = data?.propertyTypeTitle || "Flat";
+
   // 1. Dynamic Grammar Logic
-  const isSellerPlural = data.sellers && data.sellers.length > 1;
+  const isSellerPlural = data?.sellers && data.sellers.length > 1;
 
   // I vs We, my vs our, etc.
   const s_PronounSubj = isSellerPlural ? "We" : "I";
@@ -71,12 +74,12 @@ export const declarationTemplate = (data) => {
   };
 
   // 4. Extract pre-formatted names
-  const purchaserNames = data.purchaserNames || "______________________";
+  const purchaserNames = data?.purchaserNames || "______________________";
 
   // 5. Fallback for Property Address
   const fullPropertyAddress =
-    data.propertyAddress ||
-    `Flat No. ${data.flatNo || "____"}, ${data.buildingAddress || "____"}, ${data.societyName || "____"}`;
+    data?.propertyAddress ||
+    `${pTypeTitle} No. ${data?.flatNo || "____"}, ${data?.buildingAddress || "____"}, ${data?.societyName || "____"}`;
 
   // 6. The Template Literal (Exact Formatting & Alignment)
   return `
@@ -87,15 +90,15 @@ export const declarationTemplate = (data) => {
         </h2>
 
         <p style="margin-bottom: 20px;">
-            ${formatDeclarationSellers(data.sellers, data.sellerAddress)}, do hereby as follows:
+            ${formatDeclarationSellers(data?.sellers, data?.sellerAddress)}, do hereby as follows:
         </p>
 
         <p style="margin-bottom: 20px;">
-            ${s_PronounSubj} have sale the in <strong>${fullPropertyAddress}</strong> (hereinafter called the "said Flat"), to <strong style="white-space: nowrap;">${purchaserNames}</strong>, vide an agreement for sale dated _____ day of _______________, 20___.
+            ${s_PronounSubj} have sale the in <strong>${fullPropertyAddress}</strong> (hereinafter called the "said ${pTypeTitle}"), to <strong style="white-space: nowrap;">${purchaserNames}</strong>, vide an agreement for sale dated _____ day of _______________, 20___.
         </p>
 
         <p style="margin-bottom: 20px;">
-            ${s_PronounSubj} have applied before the office of <strong>CIDCO Ltd.</strong>, for transfer the said Flat in ${s_PronounPoss} name in respect of the said Flat.
+            ${s_PronounSubj} have applied before the office of <strong>CIDCO Ltd.</strong>, for transfer the said ${pTypeTitle} in ${s_PronounPoss} name in respect of the said ${pTypeTitle}.
         </p>
 
         <p style="margin-bottom: 20px;">
@@ -111,7 +114,7 @@ export const declarationTemplate = (data) => {
         </p>
 
         <div style="margin-bottom: 60px;">
-            <p style="margin: 0;">Solemnly affirmed at <strong>${data.placeOfExecution || "Navi Mumbai"}</strong></p>
+            <p style="margin: 0;">Solemnly affirmed at <strong>${data?.placeOfExecution || "Navi Mumbai"}</strong></p>
             <p style="margin: 0;">On this _____ day of _______________, 20___.</p>
         </div>
 
@@ -123,7 +126,7 @@ export const declarationTemplate = (data) => {
               ___________________________
             </td>
             <td width="50%" align="right" valign="top" style="border: none; text-align: right; font-family: inherit; font-size: inherit;">
-              ${formatSignatureNames(data.sellers)}<br><br>
+              ${formatSignatureNames(data?.sellers)}<br><br>
               <strong>${s_Deponent}</strong>
             </td>
           </tr>

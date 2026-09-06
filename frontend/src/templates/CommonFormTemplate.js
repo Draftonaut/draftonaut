@@ -1,4 +1,8 @@
 export const commonFormTemplate = (data) => {
+  // Dynamic Property Type Logic
+  const pTypeTitle = data.propertyTypeTitle || "Flat";
+  const pTypeLower = data.propertyType || "flat";
+
   // FORCE NAMES TO BE UPPERCASE EVERYWHERE
   const sellerName = (data.sellerNames || "(SELLER FULL NAME)").toUpperCase();
   const purchaserName = (
@@ -185,7 +189,7 @@ export const commonFormTemplate = (data) => {
         <p style="margin: 20px 0; text-align: justify;"><strong>Sub : Transfer Of Shares and interest in the Capital of the property at ${data.propertyAddress || "(Full Property Address)"}, (Issue of No-Objection NOC).</strong></p>
         
         <p style="margin: 0 0 10px 0;">Sir,</p>
-        <p style="text-align: justify; margin: 0 0 10px 0;">It is intimated the Managing Committee of the Society have received the Application from ${sLabel} <strong>${sellerName}</strong>, ${sMember} of our Society holding the above said Flat and it has been Resolved that <strong>${purchaserName}</strong>, to be admitted as New ${capitalize(pMember)}.</p>
+        <p style="text-align: justify; margin: 0 0 10px 0;">It is intimated the Managing Committee of the Society have received the Application from ${sLabel} <strong>${sellerName}</strong>, ${sMember} of our Society holding the above said ${pTypeTitle} and it has been Resolved that <strong>${purchaserName}</strong>, to be admitted as New ${capitalize(pMember)}.</p>
         
         <p style="text-align: justify; margin: 0 0 10px 0;">RESOLVED that the RESIGNATION Letter of <strong>${sellerName}</strong>, (${sLabel}) have been accepted from the Membership of the Society which have been also Resolved with the Membership of the ${pLabel.toLowerCase()} <strong>${purchaserName}</strong>, have been Considered subject to permission of CIDCO.</p>
         
@@ -213,14 +217,14 @@ export const commonFormTemplate = (data) => {
         
         <p style="text-align: justify; margin: 0 0 10px 0;">Extract from proceeding of the managing committee meeting property <strong>${data.propertyAddress || "(Full Address)"}</strong>, held on ______________</p>
         
-        <p style="text-align: justify; margin: 0 0 10px 0;">Resolved that the resignation of the following ${sMember} for Flat No ________, on the ________ Floor, have been accepted by the Managing committee.</p>
+        <p style="text-align: justify; margin: 0 0 10px 0;">Resolved that the resignation of the following ${sMember} for ${pTypeTitle} No ________, on the ________ Floor, have been accepted by the Managing committee.</p>
         <p style="margin: 0 0 10px 0;"><strong>${sellerName}</strong>, (${sLabel})</p>
         
         <p style="text-align: justify; margin: 0 0 10px 0;">Resolved that the new membership of the following ${pMember} have been accepted by the managing committee in place of old ${sMember}.</p>
         <p style="margin: 0 0 10px 0;"><strong>${purchaserName}</strong>, (${pLabel})</p>
         
         <p style="text-align: justify; margin: 0 0 10px 0;">Resolved that new ${pMember} will have to pay necessary Transfer charges to CIDCO LTD as per the rules.</p>
-        <p style="text-align: justify; margin: 0 0 10px 0;">As per the society record the area of the Flat is as Below.</p>
+        <p style="text-align: justify; margin: 0 0 10px 0;">As per the society record the area of the ${pTypeTitle} is as Below.</p>
         
         <table width="100%" cellpadding="0" cellspacing="0" style="margin-top: 60px; border: none; border-collapse: collapse;">
           <tr>
@@ -240,11 +244,11 @@ export const commonFormTemplate = (data) => {
 
         <h2 style="text-align: center; text-decoration: underline; font-size: 11pt; margin: 0 0 20px 0;">NO OBJECTION CERTIFICATE</h2>
 
-        <p style="text-align: justify; margin: 0 0 10px 0;">This is to certify that <strong>${sellerName}</strong>, ${sIsAre} the bona fide ${sMember} of our Society and the ${sOwner} of <strong>${data.propertyAddress || "(Full Property Address)"}</strong>, in the Society's building known as <strong>${safeSocietyName}</strong>.</p>
+        <p style="text-align: justify; margin: 0 0 10px 0;">This is to certify that <strong>${sellerName}</strong>, ${sIsAre} the bonafide ${sMember} of our Society and the ${sOwner} of <strong>${data.propertyAddress || "(Full Property Address)"}</strong>, in the Society's building known as <strong>${safeSocietyName}</strong>.</p>
         
         <p style="text-align: justify; margin: 0 0 10px 0;">This is further to certify that ${sTheyHeShe} ${sHasHave} cleared all outstanding dues, including maintenance charges, share transfer charges, and all other applicable Society charges and taxes, up to the date of issuance of this No Objection Certificate.</p>
 
-        <p style="text-align: justify; margin: 0 0 10px 0;">The Society has <strong>no objection</strong> to the sale/transfer of the aforesaid flat in favour of <strong>${purchaserName}</strong>, subject to the rules and regulations of <strong>CIDCO</strong> and the Bye-laws, Rules, and Regulations of the Society.</p>
+        <p style="text-align: justify; margin: 0 0 10px 0;">The Society has <strong>no objection</strong> to the sale/transfer of the aforesaid ${pTypeLower} in favour of <strong>${purchaserName}</strong>, subject to the rules and regulations of <strong>CIDCO</strong> and the Bye-laws, Rules, and Regulations of the Society.</p>
         
         <p style="text-align: justify; margin: 0 0 10px 0;">This certificate is issued at the request of the above-mentioned ${sMemberLabel} for whatever lawful purpose it may serve.</p>
 
@@ -273,7 +277,7 @@ export const commonFormTemplate = (data) => {
         
         <p style="margin: 20px 0; text-align: justify;"><strong>SUB : MORTGAGE of : ${data.propertyAddress || "(Full Address name)"}.</strong></p>
         
-        <p style="text-align: justify; margin: 0 0 10px 0;">This is to certify that <strong>${purchaserName}</strong>, intending ${pLabel.toLowerCase()} <strong>${data.propertyAddress || "(Full Address name)"}</strong> The Society has no objection for Mortgage of the Flat and obtained Loan from <strong>${data.bankName || "(BANK NAME)"}</strong> This letter is issued for complying with the requisite transfer formalities with the CIDCO concerned authorities.</p>
+        <p style="text-align: justify; margin: 0 0 10px 0;">This is to certify that <strong>${purchaserName}</strong>, intending ${pLabel.toLowerCase()} <strong>${data.propertyAddress || "(Full Address name)"}</strong> The Society has no objection for Mortgage of the ${pTypeTitle} and obtained Loan from <strong>${data.bankName || "(BANK NAME)"}</strong> This letter is issued for complying with the requisite transfer formalities with the CIDCO concerned authorities.</p>
         
         <table width="100%" cellpadding="0" cellspacing="0" style="margin-top: 60px; border: none; border-collapse: collapse;">
           <tr>
@@ -311,14 +315,14 @@ export const commonFormTemplate = (data) => {
         
         <p style="text-align: left; margin: 0 0 10px 0;">Dear Sir,</p>
         
-        <p style="text-align: justify; margin: 0 0 10px 0;">${sProSubj}, <strong>${sellerName}</strong>, the undersigned ${sOwner} of the subject flat, would like to inform you that ${sProSubj} ${sAmAre} selling ${sProPoss} subject flat to the ${pLabel.toLowerCase()} as below:</p>
+        <p style="text-align: justify; margin: 0 0 10px 0;">${sProSubj}, <strong>${sellerName}</strong>, the undersigned ${sOwner} of the subject ${pTypeLower}, would like to inform you that ${sProSubj} ${sAmAre} selling ${sProPoss} subject ${pTypeLower} to the ${pLabel.toLowerCase()} as below:</p>
         
         <p style="text-align: justify; margin: 0 0 10px 0;"><strong>${data.propertyAddress || "(Full Property Address)"}</strong>,<br>
         <strong>${purchaserName}</strong>.</p>
         
-        <p style="text-align: justify; margin: 0 0 10px 0;">This is to inform you that, if any outstanding dues are pending for payment pertaining to the said flat, the same would be cleared immediately once ${sProSubj} get to know the final outstanding amount.</p>
+        <p style="text-align: justify; margin: 0 0 10px 0;">This is to inform you that, if any outstanding dues are pending for payment pertaining to the said ${pTypeLower}, the same would be cleared immediately once ${sProSubj} get to know the final outstanding amount.</p>
         
-        <p style="text-align: justify; margin: 0 0 10px 0;">Therefore, ${sProSubj} request you to kindly issue ${sProObj} a <strong>No Objection Certificate</strong> to sell ${sProPoss} above-mentioned flat.</p>
+        <p style="text-align: justify; margin: 0 0 10px 0;">Therefore, ${sProSubj} request you to kindly issue ${sProObj} a <strong>No Objection Certificate</strong> to sell ${sProPoss} above-mentioned ${pTypeLower}.</p>
         
         <p style="text-align: justify; margin: 0 0 10px 0;">Hope to receive the same at the earliest.</p>
         
@@ -458,7 +462,7 @@ export const commonFormTemplate = (data) => {
         
         <p style="text-align: justify; margin: 0 0 10px 0;">5) As provided under section 30 of the Maharashtra Co-operative Societies Act. 1960 on ${pProPoss} death, the shares mentioned above should please be transferred to the name of the above mentioned nominee, on his the complying with the provisions of the Bye-laws of the Society for the membership.<br>
         <strong>OR</strong><br>
-        6) As provided under section 30 of the Maharashtra Co-operative Societies Act. 1960 and the Bye-laws of the Society, ${pProSubj} state on ${pProPoss} death, the shares mentioned above and ${pProPoss} interest of the flat, the details of which are given above, should be transferred to Mr/Mrs...... the first-named nominee on his/her complying with the provisions of the Bye-laws of the Society regarding requirements of admission to membership, indemnifying the Society, against any claims made to the said shares and ${pProPoss} interest in the said flat by the other Nominee/Nominees.</p>
+        6) As provided under section 30 of the Maharashtra Co-operative Societies Act. 1960 and the Bye-laws of the Society, ${pProSubj} state on ${pProPoss} death, the shares mentioned above and ${pProPoss} interest of the ${pTypeLower}, the details of which are given above, should be transferred to Mr/Mrs...... the first-named nominee on his/her complying with the provisions of the Bye-laws of the Society regarding requirements of admission to membership, indemnifying the Society, against any claims made to the said shares and ${pProPoss} interest in the said ${pTypeLower} by the other Nominee/Nominees.</p>
         
         <p style="text-align: justify; margin: 0 0 10px 0;">7) As Mr/Mrs.... the Nominee at Sr. No. ______ is the minor, ${pProSubj} hereby appoint Mr /Mrs..... as the guardian of the minor to represent the minor-nominee in the matters connected with this nomination.</p>
         
@@ -546,7 +550,7 @@ export const commonFormTemplate = (data) => {
         
         <p style="text-align: justify; margin: 0 0 10px 0;">5) As provided under section 30 of the Maharashtra Co-operative Societies Act. 1960 on ${pProPoss} death, the shares mentioned above should please be transferred to the name of the above mentioned nominee, on his the complying with the provisions of the Bye-laws of the Society for the membership.<br>
         <strong>OR</strong><br>
-        6) As provided under section 30 of the Maharashtra Co-operative Societies Act. 1960 and the Bye-laws of the Society, ${pProSubj} state on ${pProPoss} death, the shares mentioned above and ${pProPoss} interest of the flat, the details of which are given above, should be transferred to Mr/Mrs...... the first-named nominee on his/her complying with the provisions of the Bye-laws of the Society regarding requirements of admission to membership, indemnifying the Society, against any claims made to the said shares and ${pProPoss} interest in the said flat by the other Nominee/Nominees.</p>
+        6) As provided under section 30 of the Maharashtra Co-operative Societies Act. 1960 and the Bye-laws of the Society, ${pProSubj} state on ${pProPoss} death, the shares mentioned above and ${pProPoss} interest of the ${pTypeLower}, the details of which are given above, should be transferred to Mr/Mrs...... the first-named nominee on his/her complying with the provisions of the Bye-laws of the Society regarding requirements of admission to membership, indemnifying the Society, against any claims made to the said shares and ${pProPoss} interest in the said ${pTypeLower} by the other Nominee/Nominees.</p>
         
         <p style="text-align: justify; margin: 0 0 10px 0;">7) As Mr/Mrs.... the Nominee at Sr. No. ______ is the minor, ${pProSubj} hereby appoint Mr /Mrs..... as the guardian of the minor to represent the minor-nominee in the matters connected with this nomination.</p>
         
@@ -634,7 +638,7 @@ export const commonFormTemplate = (data) => {
         
         <p style="text-align: justify; margin: 0 0 10px 0;">5) As provided under section 30 of the Maharashtra Co-operative Societies Act. 1960 on ${pProPoss} death, the shares mentioned above should please be transferred to the name of the above mentioned nominee, on his the complying with the provisions of the Bye-laws of the Society for the membership.<br>
         <strong>OR</strong><br>
-        6) As provided under section 30 of the Maharashtra Co-operative Societies Act. 1960 and the Bye-laws of the Society, ${pProSubj} state on ${pProPoss} death, the shares mentioned above and ${pProPoss} interest of the flat, the details of which are given above, should be transferred to Mr/Mrs...... the first-named nominee on his/her complying with the provisions of the Bye-laws of the Society regarding requirements of admission to membership, indemnifying the Society, against any claims made to the said shares and ${pProPoss} interest in the said flat by the other Nominee/Nominees.</p>
+        6) As provided under section 30 of the Maharashtra Co-operative Societies Act. 1960 and the Bye-laws of the Society, ${pProSubj} state on ${pProPoss} death, the shares mentioned above and ${pProPoss} interest of the ${pTypeLower}, the details of which are given above, should be transferred to Mr/Mrs...... the first-named nominee on his/her complying with the provisions of the Bye-laws of the Society regarding requirements of admission to membership, indemnifying the Society, against any claims made to the said shares and ${pProPoss} interest in the said ${pTypeLower} by the other Nominee/Nominees.</p>
         
         <p style="text-align: justify; margin: 0 0 10px 0;">7) As Mr/Mrs.... the Nominee at Sr. No. ______ is the minor, ${pProSubj} hereby appoint Mr /Mrs..... as the guardian of the minor to represent the minor-nominee in the matters connected with this nomination.</p>
         
@@ -712,7 +716,7 @@ export const commonFormTemplate = (data) => {
         <p style="text-align: left; margin: 20px 0 10px 0;">Sir,</p>
         <p style="text-align: justify; margin: 0 0 10px 0;">${sProSubj} <strong>${sellerName}</strong>, ${sIsAre} the ${sMember} of the at <strong>${data.propertyAddress || "(Full Property Address)"}</strong>, and is ten Shares of Rs.50/- each, bearing distinctive numbers from <strong>${data.shareDistinctiveFrom || "(Share Certificate From)"}</strong>, to <strong>${data.shareDistinctiveTo || "(Share Certificate To.)"}</strong>, under Share Certificate No. <strong>${data.shareCertificateNumber || "(Share Certificate No.)"}</strong>, issued in ${sHisTheir} favour by the said Society and the at <strong>${data.propertyAddress || "(Full Property Address)"}</strong>, in the building of the society, numbered/known as <strong>${safeSocietyName}</strong>, hereby give you notice as required under Rule 24 of the Maharashtra Co-operative Societies Rules, 1961, as under.</p>
         
-        <p style="text-align: justify; margin: 0 0 10px 0;">${sProSubj} <strong>${sellerName}</strong>, intend to transfer ${sProPoss} shares and ${sProPoss} right, title and interest in the Flat in the building of the Society and ${sProPoss} interest in the capital of the society to <strong>${safeSocietyName}</strong>, for consideration of <strong>${considerationText}</strong></p>
+        <p style="text-align: justify; margin: 0 0 10px 0;">${sProSubj} <strong>${sellerName}</strong>, intend to transfer ${sProPoss} shares and ${sProPoss} right, title and interest in the ${pTypeTitle} in the building of the Society and ${sProPoss} interest in the capital of the society to <strong>${safeSocietyName}</strong>, for consideration of <strong>${considerationText}</strong></p>
         
         <p style="text-align: left; margin: 0 0 10px 0;">The consent of the ${pTransferee} is enclosed.</p>
         
@@ -888,17 +892,17 @@ export const commonFormTemplate = (data) => {
         
         <p style="text-align: justify; margin: 10px 0;">5. ${pProSubj} remit herewith the entrance fee of Rs. 100/-(Rupees One Hundred Only).</p>
         
-        <p style="text-align: justify; margin: 0 0 10px 0;">6. ${pProSubj} declare that there is no Flat owned by ${pProObj} of the members of ${pProPoss} family the person dependent on ${pProObj} in the area of the operation of Society.<br>
+        <p style="text-align: justify; margin: 0 0 10px 0;">6. ${pProSubj} declare that there is no ${pTypeTitle} owned by ${pProObj} of the members of ${pProPoss} family the person dependent on ${pProObj} in the area of the operation of Society.<br>
         <strong>OR</strong><br>
-        ${pProSubj} give below the particulars of the Flat owned by ${pProObj} any of the members of ${pProPoss} family the persons dependent on ${pProObj}, in the area of the society.</p>
+        ${pProSubj} give below the particulars of the ${pTypeTitle} owned by ${pProObj} any of the members of ${pProPoss} family the persons dependent on ${pProObj}, in the area of the society.</p>
         
         <table width="100%" border="1" cellpadding="5" cellspacing="0" style="border-collapse: collapse; margin: 20px 0; font-size: 11pt;">
           <tr>
             <th align="center" style="font-size: 11pt;">S. no</th>
             <th align="center" style="font-size: 11pt;">Name of the person</th>
-            <th align="center" style="font-size: 11pt;">Particulars of the plot's/Flat owned by ${pProObj} or ${pProPoss} family the person dependant on ${pProObj} in the area of operation of the Society</th>
-            <th align="center" style="font-size: 11pt;">Location of the Plot/Flat house</th>
-            <th align="center" style="font-size: 11pt;">Reasons us to why it is necessary to have a Flat in this society</th>
+            <th align="center" style="font-size: 11pt;">Particulars of the Plot's/${pTypeTitle} owned by ${pProObj} or ${pProPoss} family the person dependant on ${pProObj} in the area of operation of the Society</th>
+            <th align="center" style="font-size: 11pt;">Location of the Plot/${pTypeTitle} house</th>
+            <th align="center" style="font-size: 11pt;">Reasons us to why it is necessary to have a ${pTypeTitle} in this society</th>
           </tr>
           <tr><td style="padding: 15px;"></td><td></td><td></td><td></td><td></td></tr>
           <tr><td style="padding: 15px;"></td><td></td><td></td><td></td><td></td></tr>
@@ -908,11 +912,11 @@ export const commonFormTemplate = (data) => {
         
         <p style="text-align: justify; margin: 0 0 10px 0;">8. ${pProSubj} also furnish herewith the undertaking in the prescribed form, on ten rupees stamp paper, about registration of the transfer under section 269 AB of the Income Tax Act and the Rules made there under.</p>
         
-        <p style="text-align: justify; margin: 0 0 10px 0;">9. ${pProSubj} undertake to use the Flat proposed to be transferred to ${pProObj}, for the purpose, mentioned in the letter that will be issued to ${pProObj} by the society, under bye-law no.76 (a) of the bye-laws of the said society and that no change of the user of the said Flat will be made by ${pProObj} without the prior approval of the society in writing. The undertaking to that effect in the prescribed form is enclosed herewith.</p>
+        <p style="text-align: justify; margin: 0 0 10px 0;">9. ${pProSubj} undertake to use the ${pTypeTitle} proposed to be transferred to ${pProObj}, for the purpose, mentioned in the letter that will be issued to ${pProObj} by the society, under bye-law no.76 (a) of the bye-laws of the said society and that no change of user of the said ${pTypeTitle} will be made by ${pProObj} without the prior approval of the society in writing. The undertaking to that effect in the prescribed form is enclosed herewith.</p>
         
         <p style="text-align: justify; margin: 0 0 10px 0;">10. ${pProSubj} undertake to discharge all the liabilities to the society, which may become due from the date of ${pProPoss} admission to the membership of the society. As ${pProSubj} have no independent source of income, ${pProSubj} enclose herewith the undertaking in the prescribed form the person, on whom ${pProSubj} ${pAmAre} dependent, to the effect that he will discharge all liabilities to the society on ${pProPoss} behalf including the charges of the society.</p>
         
-        <p style="text-align: justify; margin: 0 0 10px 0;">11. ${pProSubj} enclose herewith the undertaking in the prescribed form that the Flat owned by ${pProObj} any of the member of ${pProPoss} family the person dependent on ${pProObj}, the details of which are given in this application, about the disposal of the said Flat.</p>
+        <p style="text-align: justify; margin: 0 0 10px 0;">11. ${pProSubj} enclose herewith the undertaking in the prescribed form that the ${pTypeTitle} owned by ${pProObj} any of the member of ${pProPoss} family the person dependent on ${pProObj}, the details of which are given in this application, about the disposal of the said ${pTypeTitle}.</p>
         
         <p style="text-align: justify; margin: 0 0 10px 0;">12. ${pProSubj} have gone through the byelaws of the said society and undertake to abide by the same and any modifications that the Registering Authority may make in them.</p>
         
@@ -936,9 +940,9 @@ export const commonFormTemplate = (data) => {
         <p style="text-align: right; font-weight: bold; margin: 10px 0 10px 0;">FORM NO. 4</p>
         <h2 style="text-align: center; font-size: 11pt; margin: 20px 0;">COMMON</h2>
         <p style="text-align: center; margin: 0 0 10px 0;">UNDER BYE LAW NO. 17 (B) AND 19(A)(IV)</p>
-        <p style="text-align: center; font-weight: bold; margin: 20px 0 10px 0;">The Form of Undertaking to be Furnished by the Prospective Member to use the flat for the purpose for which it is allotted</p>
+        <p style="text-align: center; font-weight: bold; margin: 20px 0 10px 0;">The Form of Undertaking to be Furnished by the Prospective Member to use the ${pTypeLower} for the purpose for which it is allotted</p>
         
-        <p style="text-align: justify; margin: 40px 0 10px 0;">${pProSubj} <strong>${purchaserName}</strong>, Intending ${pMember} of the <strong>${data.propertyAddress || "(Full Property Address)"}</strong> hereby give the undertaking that ${pProSubj} will use the Flat to be allotted to ${pProObj} to be acquired by ${pProObj}, on cessation of membership of the earlier ${sMember}, under the Bye laws of the society, for the purpose mentioned in the letter, which will be issued under bye law No. 76 (a) of the Bye laws of the society proposed/registered.</p>
+        <p style="text-align: justify; margin: 40px 0 10px 0;">${pProSubj} <strong>${purchaserName}</strong>, Intending ${pMember} of the <strong>${data.propertyAddress || "(Full Property Address)"}</strong> hereby give the undertaking that ${pProSubj} will use the ${pTypeTitle} to be allotted to ${pProObj} to be acquired by ${pProObj}, on cessation of membership of the earlier ${sMember}, under the Bye laws of the society, for the purpose mentioned in the letter, which will be issued under bye law No. 76 (a) of the Bye laws of the society proposed/registered.</p>
         
         <p style="text-align: justify; margin: 0 0 10px 0;">${pProSubj}, further give the undertaking that no change of user will be made by ${pProObj} without the previous permission in writing, of the committee of the society.</p>
         

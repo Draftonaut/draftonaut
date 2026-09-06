@@ -1,6 +1,10 @@
 export const nocTemplate = (data) => {
   if (!data) return "";
 
+  // Dynamic Property Type Logic
+  const pTypeTitle = data.propertyTypeTitle || "Flat";
+  const pTypeLower = data.propertyType || "flat";
+
   // Grammatical Logic for Sellers
   const sellers = data.sellers || [];
   const isMultiSeller = sellers.length > 1;
@@ -113,7 +117,7 @@ export const nocTemplate = (data) => {
         </p>
 
         <p style="text-align: justify; margin-bottom: 16px;">
-          The Society has no objection to the sale/transfer of the aforesaid flat in favour of ${formatPurchasers()}, subject to the rules and regulations of CIDCO and the Bye-laws, Rules, and Regulations of the Society.
+          The Society has no objection to the sale/transfer of the aforesaid ${pTypeLower} in favour of ${formatPurchasers()}, subject to the rules and regulations of CIDCO and the Bye-laws, Rules, and Regulations of the Society.
         </p>
 
         <p style="text-align: justify; margin-bottom: 40px;">
@@ -168,7 +172,7 @@ export const nocTemplate = (data) => {
         <p style="margin-bottom: 16px;">Dear Sir,</p>
 
         <p style="text-align: justify; margin-bottom: 16px;">
-          ${sProSubj}, ${formatSellers()}, undersigned ${sOwner} of the subject flat would like to inform you that ${sProSubjLower} ${sIsAre} selling ${sProPoss} subject flat to the ${pOwner} as below:
+          ${sProSubj}, ${formatSellers()}, undersigned ${sOwner} of the subject ${pTypeLower} would like to inform you that ${sProSubjLower} ${sIsAre} selling ${sProPoss} subject ${pTypeLower} to the ${pOwner} as below:
         </p>
 
         <p style="margin-bottom: 16px; padding-left: 20px;">
@@ -177,11 +181,11 @@ export const nocTemplate = (data) => {
         </p>
 
         <p style="text-align: justify; margin-bottom: 16px;">
-          This is to inform you that, if any outstanding dues are pending for payment pertaining to the said flat, same would be cleared immediately once ${sProSubjLower} get to know the final outstanding amount.
+          This is to inform you that, if any outstanding dues are pending for payment pertaining to the said ${pTypeLower}, same would be cleared immediately once ${sProSubjLower} get to know the final outstanding amount.
         </p>
 
         <p style="text-align: justify; margin-bottom: 16px;">
-          Therefore, ${sProSubj} request you to kindly issue ${sProObj} No Objection Certificate to sell ${sProPoss} above-mentioned flat.
+          Therefore, ${sProSubj} request you to kindly issue ${sProObj} No Objection Certificate to sell ${sProPoss} above-mentioned ${pTypeLower}.
         </p>
 
         <p style="text-align: justify; margin-bottom: 40px;">
@@ -242,11 +246,11 @@ export const nocTemplate = (data) => {
         </p>
 
         <p style="text-align: justify; margin-bottom: 16px;">
-          Due to personal reasons, ${sProSubjLower} ${sIsAre} unable to continue as ${sMember} of the Society and have therefore decided to sell the above-mentioned flat along with the parking space for valuable consideration.
+          Due to personal reasons, ${sProSubjLower} ${sIsAre} unable to continue as ${sMember} of the Society and have therefore decided to sell the above-mentioned ${pTypeLower} along with the parking space for valuable consideration.
         </p>
 
         <p style="text-align: justify; margin-bottom: 16px;">
-          ${sProSubj} have already submitted the necessary documents for CIDCO transfer / registration of the said flat in favour of the ${pPurchaser}.
+          ${sProSubj} have already submitted the necessary documents for CIDCO transfer / registration of the said ${pTypeLower} in favour of the ${pPurchaser}.
         </p>
 
         <p style="text-align: justify; margin-bottom: 16px;">

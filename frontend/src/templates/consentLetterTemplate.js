@@ -1,6 +1,9 @@
 export const consentLetterTemplate = (data) => {
   if (!data) return "";
 
+  // Dynamic Property Type Logic
+  const pTypeTitle = data.propertyTypeTitle || "Flat";
+
   const purchaserName = data.purchaserNames || "(PURCHASER FULL NAME)";
 
   // Grammatical Logic for Purchasers (The ones giving consent)
@@ -94,13 +97,13 @@ export const consentLetterTemplate = (data) => {
 
       <!-- Subject Line -->
       <p style="margin-bottom: 24px; font-weight: bold; padding-left: 20px; text-indent: -20px;">
-        Subject: Consent Letter from the PURCHASER/GIFT/ RELEASE for Transfer of Flat <strong>${data.propertyAddress || "…………………."}</strong> in Koparkhairane/Ghansoli
+        Subject: Consent Letter from the PURCHASER/GIFT/ RELEASE for Transfer of ${pTypeTitle} <strong>${data.propertyAddress || "…………………."}</strong> in Koparkhairane/Ghansoli
       </p>
 
       <p style="margin-bottom: 16px;">Sir/Madam,</p>
 
       <p style="text-align: justify; margin-bottom: 16px;">
-        ${pProSubj}, ${formatPurchasersWithPan()}, hereby express ${pProPoss} consent and willingness to purchase the above-mentioned flat, subject to the approval and permission of CIDCO Ltd.
+        ${pProSubj}, ${formatPurchasersWithPan()}, hereby express ${pProPoss} consent and willingness to purchase the above-mentioned ${pTypeTitle.toLowerCase()}, subject to the approval and permission of CIDCO Ltd.
       </p>
 
       <p style="text-align: justify; margin-bottom: 16px;">
@@ -108,7 +111,7 @@ export const consentLetterTemplate = (data) => {
       </p>
 
       <p style="text-align: justify; margin-bottom: 16px;">
-        ${pProSubj} further undertake to comply with all the terms and conditions of the Agreement for Sale and any amendments made thereto from time to time. ${pProSubj} shall regularly pay all dues, maintenance charges, association/society charges, and any other applicable charges related to the said flat as required by CIDCO and the concerned association.
+        ${pProSubj} further undertake to comply with all the terms and conditions of the Agreement for Sale and any amendments made thereto from time to time. ${pProSubj} shall regularly pay all dues, maintenance charges, association/society charges, and any other applicable charges related to the said ${pTypeTitle.toLowerCase()} as required by CIDCO and the concerned association.
       </p>
 
       <p style="text-align: justify; margin-bottom: 16px;">
@@ -116,7 +119,7 @@ export const consentLetterTemplate = (data) => {
       </p>
 
       <p style="text-align: justify; margin-bottom: 40px;">
-        ${pProSubj} therefore request you to kindly take this consent letter on record and approve the application for transfer of the above-mentioned flat at the earliest.
+        ${pProSubj} therefore request you to kindly take this consent letter on record and approve the application for transfer of the above-mentioned ${pTypeTitle.toLowerCase()} at the earliest.
       </p>
 
       <p style="margin-bottom: 60px;">Thanking you.</p>

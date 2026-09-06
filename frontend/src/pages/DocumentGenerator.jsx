@@ -38,13 +38,16 @@ const Input = ({ className = "", ...props }) => (
 
 function DocumentGenerator() {
   const navigate = useNavigate();
-  const scrollRef = useRef(null); // Added ref for perfect scroll tracking
+  const scrollRef = useRef(null);
 
   const selectedDocs = useMemo(() => {
     return JSON.parse(localStorage.getItem("selectedDocuments") || "[]");
   }, []);
 
   const [isExtracting, setIsExtracting] = useState(false);
+
+  // Property Type State (Defaults to Flat)
+  const [propertyType, setPropertyType] = useState("Flat");
 
   const [formData, setFormData] = useState({
     placeOfExecution: "",
@@ -69,21 +72,15 @@ function DocumentGenerator() {
     { title: "Mr.", name: "", age: "", pan: "" },
   ]);
 
-  // =========================================================================
-  // USER CUSTOM GRADIENT STYLE
-  // =========================================================================
   const gradientStyle = {
     backgroundColor: "#8D81F2",
     backgroundImage:
       "linear-gradient(311deg, rgba(141, 129, 242, 1) 0%, rgba(255, 255, 255, 1) 100%)",
   };
 
-  // =========================================================================
-  // SCROLL ANIMATION OBSERVER
-  // =========================================================================
   useEffect(() => {
     const observerOptions = {
-      root: scrollRef.current, // Tracks scroll inside the specific panel
+      root: scrollRef.current,
       rootMargin: "50px",
       threshold: 0.1,
     };
@@ -233,6 +230,10 @@ function DocumentGenerator() {
 
     const finalData = {
       ...formData,
+      // Pass the property type to the templates
+      propertyType: propertyType.toLowerCase(), // Outputs: "flat", "shop", "apartment", "row house", "unit"
+      propertyTypeTitle: propertyType, // Outputs: "Flat", "Shop", "Apartment", "Row House", "Unit"
+
       sellers,
       purchasers,
       sellerNames: formatNamesAdvanced(sellers, false, false),
@@ -303,7 +304,6 @@ function DocumentGenerator() {
   };
 
   return (
-    // Fixed: Removed the conflicting 'relative' class so this container properly spans the whole screen.
     <div className="fixed inset-0 w-full h-full overflow-hidden bg-slate-50 font-futura">
       <style>
         {`
@@ -323,17 +323,12 @@ function DocumentGenerator() {
           .custom-scrollbar::-webkit-scrollbar-thumb:hover {
             background: #94a3b8;
           }
-
-          /* =========================================================
-             PERFECT SCROLL ANIMATIONS (Slow & Synced)
-             ========================================================= */
           .animate-on-scroll {
             opacity: 0;
             transform: translateY(40px);
             transition: opacity 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), 
                         transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
           }
-          
           .animate-on-scroll.is-visible {
             opacity: 1;
             transform: translateY(0);
@@ -341,7 +336,6 @@ function DocumentGenerator() {
         `}
       </style>
 
-      {/* Background container locked with absolute inset-0 */}
       <div
         className="absolute inset-0 z-0 hidden lg:block"
         style={{
@@ -357,12 +351,10 @@ function DocumentGenerator() {
         className="fixed top-6 left-12 h-15 object-contain z-50 hidden lg:block"
       />
 
-      {/* Added ref={scrollRef} here to make scroll animations trigger flawlessly */}
       <div
         ref={scrollRef}
         className="absolute right-0 top-0 h-full w-full lg:w-[55%] xl:w-[50%] z-10 flex flex-col bg-white shadow-[-20px_0_40px_rgba(0,0,0,0.05)] overflow-y-auto custom-scrollbar"
       >
-        {/* ================= MOBILE LOGO HEADER ================= */}
         <div
           className="w-full flex justify-center lg:hidden py-2 shadow-sm shrink-0"
           style={gradientStyle}
@@ -374,7 +366,6 @@ function DocumentGenerator() {
           />
         </div>
 
-        {/* Form Content Wrapper */}
         <div className="w-full max-w-3xl mx-auto p-6 lg:p-10 flex flex-col">
           <div
             className="mb-6 animate-on-scroll"
@@ -396,7 +387,6 @@ function DocumentGenerator() {
             style={{ transitionDelay: "0.1s" }}
           />
 
-          {/* Upload Section with Isolated Loader */}
           <div
             className="mb-6 relative animate-on-scroll"
             style={{ transitionDelay: "0.2s" }}
@@ -468,6 +458,37 @@ function DocumentGenerator() {
           >
             <SectionHeader number="1" title="Property & Document Details" />
             <div className="bg-[#fcfdff] border border-slate-200 p-4 rounded-md mb-4">
+              {/* Property Type Radio Buttons with "Unit" added */}
+              <div className="mb-6">
+                <Label>Select Property Type</Label>
+                <div className="flex flex-wrap gap-3 mt-2">
+                  {["Flat", "Shop", "Apartment", "Row House", "Unit"].map(
+                    (type) => (
+                      <label
+                        key={type}
+                        className={`flex items-center gap-2 px-4 py-2 border rounded-md cursor-pointer transition-all ${
+                          propertyType === type
+                            ? "border-[#8D81F2] bg-[#f8f7ff] text-[#8D81F2]"
+                            : "border-slate-200 hover:border-slate-300"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="propertyType"
+                          value={type}
+                          checked={propertyType === type}
+                          onChange={(e) => setPropertyType(e.target.value)}
+                          className="w-4 h-4 accent-[#8D81F2]"
+                        />
+                        <span className="font-medium text-sm">{type}</span>
+                      </label>
+                    ),
+                  )}
+                </div>
+              </div>
+
+              <hr className="border-slate-100 mb-5" />
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <Label>Place of Execution</Label>
@@ -488,10 +509,10 @@ function DocumentGenerator() {
                   />
                 </div>
                 <div>
-                  <Label>Flat No.</Label>
+                  <Label>{propertyType} No.</Label>
                   <Input
                     name="flatNo"
-                    placeholder="e.g. 402"
+                    placeholder={`e.g. ${propertyType === "Shop" ? "10" : "402"}`}
                     value={formData.flatNo}
                     onChange={handleChange}
                   />

@@ -1,6 +1,10 @@
 export const annexureATemplate = (data) => {
   if (!data) return "";
 
+  // Dynamic Property Type Logic
+  const pTypeTitle = data.propertyTypeTitle || "Apartment";
+  const pTypeLower = data.propertyType || "apartment";
+
   // Support both "DocumentGenerator" and "heirship" state structures
   const sellerName = data.sellerNames || "(SELLER FULL NAME)";
   const purchaserName = data.purchaserNames || "(PURCHASER FULL NAME)";
@@ -115,14 +119,14 @@ export const annexureATemplate = (data) => {
       <!-- UPDATED SUBJECT LINE WITH SPECIFIC FIELDS -->
       <p style="margin-bottom: 20px; font-weight: bold;">
         Sub.: Grant of permission to transfer and assign the Leasehold rights<br>
-        Aptt. No./ Shop No/ Office No: <strong>${flatNo}, ${societyName}, ${buildingAddress}, ${placeOfExecution}</strong>
+        ${pTypeTitle} No: <strong>${flatNo}, ${societyName}, ${buildingAddress}, ${placeOfExecution}</strong>
       </p>
 
       <p>Sir,</p>
       
       <ol style="padding-left: 20px; text-align: justify; margin-bottom: 0;">
         <li style="margin-bottom: 12px;">
-          ${sProSubj} ${sAmAre} the apartment/shop owner/Intending Lessee/Lessee of the above mentioned property. A copy of ${sProPoss} Agreement to Lease/Deed of Apartment/Document indicating ${sProPoss} right is enclosed.
+          ${sProSubj} ${sAmAre} the ${pTypeLower} owner/Intending Lessee/Lessee of the above mentioned property. A copy of ${sProPoss} Agreement to Lease/Deed of Apartment/Document indicating ${sProPoss} right is enclosed.
         </li>
         <li style="margin-bottom: 12px;">
           ${sProSubj} intend to transfer and assign ${sProPoss} rights to <strong style="white-space: nowrap;">${purchaserName}</strong> residing at <strong>${data.purchaserAddress || data.commonAddress || "(PURCHASER ADDRESS)"}</strong>. ${sProSubj} request you to grant ${sProObj} requisite permission to transfer the above property.
