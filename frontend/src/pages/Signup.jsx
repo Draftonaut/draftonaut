@@ -40,21 +40,27 @@ function Signup() {
   return (
     <>
       <style>{`
-        /* Import Barlow Condensed (weight 300 for slim/light look) and Nunito (weight 300) */
+        /* Import Barlow Condensed (weight 300) and Nunito (weight 300) */
         @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300&family=Nunito:wght@300&display=swap');
 
-        .no-scrollbar::-webkit-scrollbar {
-          display: none;
+        /* --- GLOBALLY HIDE ALL SCROLLBARS --- */
+        ::-webkit-scrollbar {
+          display: none !important;
+          width: 0 !important;
+          height: 0 !important;
         }
-        .no-scrollbar {
-          -ms-overflow-style: none;
-          scrollbar-width: none;
+        * {
+          -ms-overflow-style: none !important;  /* IE and Edge */
+          scrollbar-width: none !important;  /* Firefox */
         }
+        html, body {
+          overflow: hidden !important;
+        }
+        /* ------------------------------------ */
 
-        /* Typewriter Clip-Path Animation */
+        /* Typewriter Clip-Path Animation - Expanded bounds to prevent text cut-off */
         .clip-type { 
           clip-path: inset(0 100% 0 0); 
-          white-space: nowrap;
         }
         
         .type-1 { animation: typeClip 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards; }
@@ -64,12 +70,12 @@ function Signup() {
 
         @keyframes typeClip {
           0% { clip-path: inset(0 100% 0 0); }
-          100% { clip-path: inset(0 -5% 0 0); }
+          100% { clip-path: inset(-10% -10% -10% -10%); }
         }
       `}</style>
 
-      {/* Main Container - completely light font weight */}
-      <div className="fixed inset-0 h-dvh w-full flex items-end md:items-center justify-start overflow-hidden font-['Nunito',sans-serif] font-light bg-white">
+      {/* Main Container - STRICTLY FIXED 100DVH */}
+      <div className="fixed inset-0 h-dvh w-full overflow-hidden font-['Nunito',sans-serif] font-light bg-white flex flex-col md:block">
         {/* Background Images */}
         <img
           src={mobileBg}
@@ -82,60 +88,58 @@ function Signup() {
           className="absolute inset-0 w-full h-full object-cover z-0 pointer-events-none hidden md:block"
         />
 
-        {/* Top Navbar Logo Position */}
-        <div className="absolute top-0 left-0 p-6 md:p-8 w-full z-20 flex justify-center md:justify-start pointer-events-none">
+        {/* --- ABSOLUTE LOGO --- */}
+        {/* Floats perfectly above everything, will NEVER push text */}
+        <div className="absolute top-0 left-0 p-5 md:p-8 w-full z-30 flex justify-center md:justify-start pointer-events-none">
           <img
             src={logo}
             alt="Draftnaut"
-            className="h-16 mt-2 object-contain block md:hidden"
+            className="h-12 mt-1 object-contain block md:hidden"
           />
           <img
             src={logo}
             alt="Draftnaut"
-            className="h-14 object-contain hidden md:block"
+            className="h-10 lg:h-12 object-contain hidden md:block"
           />
         </div>
 
-        {/* --- DESKTOP RIGHT-ALIGNED TEXT ANIMATION --- */}
-        <div className="absolute top-[15vh] md:top-1/2 md:-translate-y-1/2 w-full md:w-auto flex justify-start md:justify-end md:right-[8%] lg:right-[10%] z-10 px-8 md:px-0 pointer-events-none">
+        {/* --- DYNAMIC TEXT CONTAINER --- */}
+        {/* Mobile: justify-end and pb-6 push it perfectly close to the card. Desktop: Absolute right center */}
+        <div className="flex-1 flex flex-col justify-end pt-[12vh] pb-6 px-7 z-10 pointer-events-none md:absolute md:top-1/2 md:-translate-y-1/2 md:justify-center md:pt-0 md:pb-0 md:px-0 md:right-[8%] lg:right-[12%] md:w-auto">
           <div className="flex flex-col items-start md:items-end text-left md:text-right text-[#0169FE]">
-            {/* Main Headings */}
-            <h1 className="text-[4.8rem] md:text-[7.5rem] lg:text-[8.5rem] leading-[0.85] tracking-normal font-['Barlow_Condensed',sans-serif] font-light clip-type type-1">
-              FAST.
+            <h1 className="text-[3rem] sm:text-[3.5rem] md:text-[6rem] lg:text-[7.5rem] leading-[0.85] tracking-normal font-['Barlow_Condensed',sans-serif] font-light clip-type type-1">
+              LEAVE MANUAL.
             </h1>
-            <h1 className="text-[4.8rem] md:text-[7.5rem] lg:text-[8.5rem] leading-[0.85] tracking-normal font-['Barlow_Condensed',sans-serif] font-light clip-type type-2 mt-1">
-              RELIABLE.
+            <h1 className="text-[3rem] sm:text-[3.5rem] md:text-[6rem] lg:text-[7.5rem] leading-[0.85] tracking-normal font-['Barlow_Condensed',sans-serif] font-light clip-type type-2 mt-0.5">
+              USE DRAFTNAUT.
             </h1>
-            <h1 className="text-[4.8rem] md:text-[7.5rem] lg:text-[8.5rem] leading-[0.85] tracking-normal font-['Barlow_Condensed',sans-serif] font-light clip-type type-3 mt-1">
-              ACCURATE.
-            </h1>
-
-            {/* Subtext Paragraph */}
-            <p className="text-[1.1rem] md:text-[1.2rem] lg:text-[1.3rem] leading-snug font-light mt-4 md:mt-6 clip-type type-4 text-[#0169FE] tracking-wide max-w-70 md:max-w-lg lg:max-w-xl whitespace-normal">
-              Build your AI-powered Agreements in minutes.
-            </p>
           </div>
         </div>
         {/* ------------------------------- */}
 
-        {/* Signup Card Container */}
-        <div className="relative z-10 w-full max-h-dvh overflow-y-auto no-scrollbar md:max-w-xl ml-0 md:ml-20 px-0 md:px-15 pt-20 md:pt-7 pointer-events-auto">
+        {/* --- COMPACT SIGNUP CARD --- */}
+        {/* Mobile: Locked to bottom, shrink-0. Desktop: Absolute left center */}
+        <div className="shrink-0 w-full z-20 pointer-events-auto md:absolute md:top-1/2 md:-translate-y-1/2 md:left-[8%] lg:left-[12%] md:w-95 lg:w-105">
           <form
             onSubmit={handleSignup}
             className="
               bg-white md:bg-white/10 
               md:backdrop-blur-md 
-              px-8 py-8 md:p-10
-              shadow-[0_-15px_40px_rgba(0,0,0,0.08)] md:shadow-2xl 
-              rounded-t-[2.5rem] md:rounded-none 
+              px-6 py-6 pb-8 md:p-8 lg:p-10
+              shadow-[0_-20px_40px_rgba(0,0,0,0.08)] md:shadow-2xl 
+              rounded-t-4xl md:rounded-none 
               flex flex-col
               w-full
-              mt-auto
             "
           >
+            {/* Logo inside Form (Desktop Only, since mobile is pinned top) */}
+            <div className="hidden md:flex justify-start w-full mb-6">
+              <img src={logo} alt="Draftnaut" className="h-8 object-contain" />
+            </div>
+
             {/* Email */}
-            <div className="mb-4">
-              <label className="block md:hidden text-[12px] text-[#0169FE] mb-1.5 ml-1 font-light tracking-wide">
+            <div className="mb-3 md:mb-4">
+              <label className="block md:hidden text-[11px] text-[#0169FE] mb-1 ml-1 font-light tracking-wide">
                 Email
               </label>
               <input
@@ -145,18 +149,8 @@ function Signup() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Email Address"
                 className="
-                  w-full
-                  px-4
-                  outline-none
-                  transition
-                  h-12
-                  bg-white
-                  border
-                  border-gray-200 md:border-[#0169FE]
-                  rounded-none
-                  text-[#0169FE]
-                  font-light
-                  text-[15px] md:text-base
+                  w-full px-4 outline-none transition h-11 md:h-12 bg-white border border-gray-200 md:border-[#0169FE]
+                  rounded-none text-[#0169FE] font-light text-[14px] md:text-[15px]
                   placeholder:text-[#0169FE]/50 md:placeholder:text-[#0169FE]
                   focus:border-[#0169FE] md:focus:border-white/50
                 "
@@ -164,8 +158,8 @@ function Signup() {
             </div>
 
             {/* Password */}
-            <div className="mb-5">
-              <label className="block md:hidden text-[12px] text-[#0169FE] mb-1.5 ml-1 font-light tracking-wide">
+            <div className="mb-3 md:mb-4">
+              <label className="block md:hidden text-[11px] text-[#0169FE] mb-1 ml-1 font-light tracking-wide">
                 Password
               </label>
               <input
@@ -175,18 +169,8 @@ function Signup() {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Password"
                 className="
-                  w-full
-                  px-4
-                  outline-none
-                  transition
-                  h-12
-                  bg-white
-                  border
-                  border-gray-200 md:border-[#0169FE]
-                  rounded-none
-                  text-[#0169FE]
-                  font-light
-                  text-[15px] md:text-base
+                  w-full px-4 outline-none transition h-11 md:h-12 bg-white border border-gray-200 md:border-[#0169FE]
+                  rounded-none text-[#0169FE] font-light text-[14px] md:text-[15px]
                   placeholder:text-[#0169FE]/50 md:placeholder:text-[#0169FE]
                   focus:border-[#0169FE] md:focus:border-white/50
                 "
@@ -194,8 +178,8 @@ function Signup() {
             </div>
 
             {/* Confirm Password */}
-            <div className="mb-6">
-              <label className="block md:hidden text-[12px] text-[#0169FE] mb-1.5 ml-1 font-light tracking-wide">
+            <div className="mb-5 md:mb-6">
+              <label className="block md:hidden text-[11px] text-[#0169FE] mb-1 ml-1 font-light tracking-wide">
                 Confirm Password
               </label>
               <input
@@ -205,18 +189,8 @@ function Signup() {
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Confirm Password"
                 className="
-                  w-full
-                  px-4
-                  outline-none
-                  transition
-                  h-12
-                  bg-white
-                  border
-                  border-gray-200 md:border-[#0169FE]
-                  rounded-none
-                  text-[#0169FE]
-                  font-light
-                  text-[15px] md:text-base
+                  w-full px-4 outline-none transition h-11 md:h-12 bg-white border border-gray-200 md:border-[#0169FE]
+                  rounded-none text-[#0169FE] font-light text-[14px] md:text-[15px]
                   placeholder:text-[#0169FE]/50 md:placeholder:text-[#0169FE]
                   focus:border-[#0169FE] md:focus:border-white/50
                 "
@@ -228,15 +202,8 @@ function Signup() {
               type="submit"
               disabled={loading}
               className="
-                  w-full
-                  transition
-                  h-12
-                  bg-[#0169FE] md:bg-white
-                  text-white md:text-[#0169FE]
-                  rounded-none
-                  font-light
-                  text-[15px] md:text-base
-                  tracking-wide
+                  w-full transition h-11 md:h-12 bg-[#0169FE] md:bg-white text-white md:text-[#0169FE]
+                  rounded-none font-light text-[14px] md:text-[15px] tracking-wide
                   hover:bg-[#0156d8] md:hover:bg-gray-100
                 "
             >
@@ -245,37 +212,32 @@ function Signup() {
 
             {/* --- MOBILE ONLY: Social Logins --- */}
             <div className="block md:hidden">
-              {/* Divider */}
-              <div className="flex items-center my-6">
+              <div className="flex items-center my-4">
                 <hr className="grow border-gray-100" />
                 <span className="px-4 text-[11px] text-gray-400 font-light tracking-wide">
                   Sign up with
                 </span>
                 <hr className="grow border-gray-100" />
               </div>
-
-              {/* Social Icons */}
-              <div className="flex justify-center gap-5">
-                {/* Google */}
+              <div className="flex justify-center gap-4">
                 <button
                   type="button"
-                  className="w-11 h-11 flex items-center justify-center rounded-full bg-white shadow-sm border border-gray-100 text-[#EA4335] hover:bg-gray-50 transition"
+                  className="w-10 h-10 flex items-center justify-center rounded-full bg-white shadow-sm border border-gray-100 text-[#EA4335] hover:bg-gray-50 transition"
                 >
                   <svg
-                    className="w-5 h-5"
+                    className="w-4 h-4"
                     viewBox="0 0 24 24"
                     fill="currentColor"
                   >
                     <path d="M12.545,10.239v3.821h5.445c-0.712,2.315-2.647,3.972-5.445,3.972c-3.332,0-6.033-2.701-6.033-6.032s2.701-6.032,6.033-6.032c1.498,0,2.866,0.549,3.921,1.453l2.814-2.814C17.503,2.988,15.139,2,12.545,2C7.021,2,2.543,6.477,2.543,12s4.478,10,10.002,10c8.396,0,10.249-7.85,9.426-11.761H12.545z" />
                   </svg>
                 </button>
-                {/* Apple */}
                 <button
                   type="button"
-                  className="w-11 h-11 flex items-center justify-center rounded-full bg-black shadow-sm text-white hover:bg-gray-800 transition"
+                  className="w-10 h-10 flex items-center justify-center rounded-full bg-black shadow-sm text-white hover:bg-gray-800 transition"
                 >
                   <svg
-                    className="w-5 h-5"
+                    className="w-4 h-4"
                     fill="currentColor"
                     viewBox="0 0 24 24"
                   >
@@ -285,7 +247,7 @@ function Signup() {
               </div>
             </div>
 
-            <p className="text-center md:text-left text-[12px] md:text-[13px] text-gray-500 md:text-white mt-6 md:mt-7 font-light tracking-wide">
+            <p className="text-center md:text-left text-[11px] md:text-[13px] text-gray-500 md:text-white mt-4 md:mt-6 font-light tracking-wide">
               Already have an account?
               <Link
                 to="/login"
