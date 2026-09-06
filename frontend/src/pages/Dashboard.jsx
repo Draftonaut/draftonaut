@@ -5,14 +5,13 @@ import { signOut } from "firebase/auth";
 import { auth } from "../firebase";
 import logo from "../assets/logoblue.png";
 import mobileLogo from "../assets/logo.png";
-import bgImage from "../assets/bg.webp";
-import mobileBgImage from "../assets/mobilebg.webp";
+import pcbgImage from "../assets/pcbg.png";
+import mobileBgImage from "../assets/mobilebg.jpg";
 
 function Navbar({ onMyWorkClick }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [companyDropdownOpen, setCompanyDropdownOpen] = useState(false);
 
   const handleLogout = async () => {
     try {
@@ -31,127 +30,75 @@ function Navbar({ onMyWorkClick }) {
   const firstLetter = userEmail ? userEmail.charAt(0).toUpperCase() : "";
 
   return (
-    <div
-      className="fixed top-0 left-0 right-0 z-50 px-6"
-      style={{
-        background:
-          "linear-gradient(180deg, rgba(2, 105, 255, 0.25) 0%, rgba(255, 255, 255, 0) 100%)",
-      }}
-    >
-      <nav className="w-full h-20 flex items-center justify-between md:px-17">
-        {/* Desktop Logo */}
-        <img
-          src={logo}
-          alt="Draftonaut"
-          className="hidden md:block h-10 md:h-15 object-contain cursor-pointer"
+    <div className="fixed top-0 left-0 right-0 z-40 px-4 md:px-6 bg-transparent">
+      <nav className="w-full h-20 md:h-24 flex items-center justify-between max-w-350 mx-auto">
+        {/* Left Side Desktop Logo */}
+        <div
+          className="flex-1 flex items-center justify-start cursor-pointer"
           onClick={() => navigate("/")}
-        />
-
-        {/* Mobile Logo */}
-        <img
-          src={mobileLogo}
-          alt="Draftonaut"
-          className="block md:hidden h-12 object-contain cursor-pointer"
-          onClick={() => navigate("/")}
-        />
-
-        {/* Desktop Navigation */}
-        <div className="hidden md:flex items-center gap-8 ml-auto mr-8">
-          <button
-            onClick={onMyWorkClick}
-            className="font-sans text-white hover:text-blue-600 transition rounded-none"
-          >
-            My Work
-          </button>
-          <button
-            onClick={() => navigate("/pricing")}
-            className="font-sans text-white hover:text-blue-600 transition rounded-none"
-          >
-            Pricing
-          </button>
-
-          {/* Desktop "Company" Dropdown for Compliance Pages */}
-          <div
-            className="relative"
-            onMouseEnter={() => setCompanyDropdownOpen(true)}
-            onMouseLeave={() => setCompanyDropdownOpen(false)}
-          >
-            <button className="font-sans text-white hover:text-blue-600 transition flex items-center gap-1.5 rounded-none py-2">
-              Company
-              <svg
-                className={`w-4 h-4 transition-transform duration-200 ${companyDropdownOpen ? "rotate-180" : ""}`}
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M19 9l-7 7-7-7"
-                />
-              </svg>
-            </button>
-
-            {/* Dropdown Menu */}
-            {companyDropdownOpen && (
-              <div className="absolute top-full left-0 w-56 bg-white shadow-xl border border-slate-200 py-2 rounded-none animate-in fade-in slide-in-from-top-2 duration-200">
-                <button
-                  onClick={() => navigate("/about-us")}
-                  className="w-full text-left px-5 py-2.5 text-sm text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition-colors"
-                >
-                  About Us
-                </button>
-                <button
-                  onClick={() => navigate("/contact-us")}
-                  className="w-full text-left px-5 py-2.5 text-sm text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition-colors"
-                >
-                  Contact Us
-                </button>
-                <button
-                  onClick={() => navigate("/privacy-policy")}
-                  className="w-full text-left px-5 py-2.5 text-sm text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition-colors"
-                >
-                  Privacy Policy
-                </button>
-                <button
-                  onClick={() => navigate("/terms-and-conditions")}
-                  className="w-full text-left px-5 py-2.5 text-sm text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition-colors"
-                >
-                  Terms & Conditions
-                </button>
-                <button
-                  onClick={() => navigate("/refund-policy")}
-                  className="w-full text-left px-5 py-2.5 text-sm text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition-colors"
-                >
-                  Refund Policy
-                </button>
-              </div>
-            )}
-          </div>
+        >
+          <img
+            src={mobileLogo}
+            alt="Draftonaut"
+            className="hidden md:block h-12 md:h-16 object-contain object-left"
+          />
         </div>
 
-        <div className="flex items-center gap-4">
+        {/* Mobile Logo */}
+        <div
+          className="flex-1 flex items-center justify-start md:hidden cursor-pointer"
+          onClick={() => navigate("/")}
+        >
+          <img
+            src={mobileLogo}
+            alt="Draftonaut"
+            className="h-16 sm:h-16 object-contain object-left"
+          />
+        </div>
+
+        {/* Desktop Navigation */}
+        <div className="hidden md:flex flex-1 items-center justify-end gap-8 lg:gap-10">
+          <div className="flex items-center gap-8 lg:gap-10 text-xs lg:text-sm font-normal">
+            <button
+              onClick={() => navigate("/all-documents")}
+              className="text-[#0169FE] hover:text-[#0153CB] transition-colors tracking-widest uppercase"
+            >
+              Templates
+            </button>
+            <button
+              onClick={onMyWorkClick}
+              className="text-[#0169FE] font-medium hover:text-[#0153CB] transition-colors tracking-widest uppercase"
+            >
+              My Work
+            </button>
+            <button
+              onClick={() => navigate("/pricing")}
+              className="text-[#0169FE] hover:text-[#0153CB] transition-colors tracking-widest uppercase"
+            >
+              Pricing
+            </button>
+          </div>
+
           {/* Desktop Auth */}
-          <div className="hidden md:block relative">
+          <div className="relative ml-2 lg:ml-4">
             {userEmail ? (
               <>
                 <button
                   onClick={() => setOpen(!open)}
-                  className="w-10 h-10 bg-blue-600 text-white font-semibold shadow-md hover:bg-blue-700 transition rounded-full"
+                  className="w-10 h-10 lg:w-11 lg:h-11 bg-[#0169FE] text-white font-normal text-sm hover:bg-[#0153CB] transition-colors rounded-full flex items-center justify-center ring-2 ring-[#0169FE]/20 ring-offset-2 ring-offset-transparent"
                 >
                   {firstLetter}
                 </button>
                 {open && (
-                  <div className="absolute right-0 top-14 w-72 bg-white shadow-xl border border-slate-200 overflow-hidden rounded-none">
-                    <div className="p-4 border-b border-slate-100 bg-slate-50">
-                      <p className="text-sm font-medium text-slate-800 truncate">
+                  <div className="absolute right-0 top-14 w-64 bg-white/95 backdrop-blur-xl shadow-2xl border border-[#0169FE]/10 rounded-none z-50">
+                    <div className="p-4 border-b border-[#0169FE]/10 bg-[#0169FE]/5">
+                      <p className="text-sm font-normal text-[#0169FE] truncate">
                         {userEmail}
                       </p>
                     </div>
                     <button
                       onClick={handleLogout}
-                      className="w-full text-left px-4 py-3 text-red-600 font-medium hover:bg-red-50 transition rounded-none"
+                      className="w-full text-left px-4 py-3 text-[#0169FE] font-normal hover:bg-[#0169FE]/5 transition-colors"
                     >
                       Logout
                     </button>
@@ -161,51 +108,37 @@ function Navbar({ onMyWorkClick }) {
             ) : (
               <button
                 onClick={handleLogin}
-                className="group flex items-center gap-3 bg-linear-to-r from-blue-500 to-indigo-500 text-white pl-6 pr-1.5 py-1.5 font-medium hover:from-blue-600 hover:to-indigo-600 transition-all duration-300 shadow-md hover:shadow-lg rounded-full"
+                className="text-[#0169FE] border border-[#0169FE]/40 px-5 py-2 lg:px-6 lg:py-2.5 rounded-none hover:bg-[#0169FE] hover:text-white font-normal tracking-widest uppercase transition-all"
               >
-                <span>Login</span>
-                <div className="bg-white text-gray-800 w-8 h-8 flex items-center justify-center shadow-sm group-hover:translate-x-1 transition-transform duration-300 rounded-full">
-                  <svg
-                    className="w-4 h-4"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2.5"
-                      d="M14 5l7 7m0 0l-7 7m7-7H3"
-                    />
-                  </svg>
-                </div>
+                Login
               </button>
             )}
           </div>
+        </div>
 
-          {/* Slim Mobile Menu Icon */}
+        {/* Mobile Menu Icon */}
+        <div className="flex-1 flex justify-end md:hidden">
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-1 text-white focus:outline-none hover:opacity-80 transition-opacity rounded-none"
+            className="p-1 sm:p-2 text-white focus:outline-none hover:opacity-80 transition-opacity rounded-none"
           >
             <svg
-              className="w-7 h-7"
+              className="w-7 h-7 sm:w-8 sm:h-8 font-light"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
+              strokeWidth="1"
             >
               {mobileMenuOpen ? (
                 <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="1.5"
+                  strokeLinecap="square"
+                  strokeLinejoin="miter"
                   d="M6 18L18 6M6 6l12 12"
                 />
               ) : (
                 <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="1.5"
+                  strokeLinecap="square"
+                  strokeLinejoin="miter"
                   d="M4 7h16M4 12h16M4 17h16"
                 />
               )}
@@ -214,15 +147,24 @@ function Navbar({ onMyWorkClick }) {
         </div>
       </nav>
 
-      {/* Modern Glassmorphism Mobile Dropdown */}
+      {/* Mobile Dropdown */}
       {mobileMenuOpen && (
-        <div className="md:hidden absolute top-20 left-4 right-4 max-h-[80vh] overflow-y-auto bg-white/95 backdrop-blur-xl shadow-2xl border border-slate-200/50 flex flex-col transition-all duration-300 rounded-none">
+        <div className="md:hidden absolute top-20 sm:top-24 left-4 right-4 bg-white/98 backdrop-blur-2xl shadow-2xl border border-[#0169FE]/10 flex flex-col rounded-none z-50">
+          <button
+            onClick={() => {
+              navigate("/all-documents");
+              setMobileMenuOpen(false);
+            }}
+            className="p-4 sm:p-5 border-b border-[#0169FE]/10 text-left font-normal text-sm sm:text-base tracking-wider text-[#0169FE] hover:bg-[#0169FE]/5 transition-colors"
+          >
+            Templates
+          </button>
           <button
             onClick={() => {
               onMyWorkClick();
               setMobileMenuOpen(false);
             }}
-            className="p-4 border-b border-slate-100 text-left font-semibold text-slate-800 hover:bg-slate-50 active:bg-slate-100 transition-colors rounded-none"
+            className="p-4 sm:p-5 border-b border-[#0169FE]/10 text-left font-medium text-sm sm:text-base tracking-wider text-[#0169FE] hover:bg-[#0169FE]/5 transition-colors"
           >
             My Work
           </button>
@@ -231,97 +173,27 @@ function Navbar({ onMyWorkClick }) {
               navigate("/pricing");
               setMobileMenuOpen(false);
             }}
-            className="p-4 border-b border-slate-100 text-left font-semibold text-slate-800 hover:bg-slate-50 active:bg-slate-100 transition-colors rounded-none"
+            className="p-4 sm:p-5 border-b border-[#0169FE]/10 text-left font-normal text-sm sm:text-base tracking-wider text-[#0169FE] hover:bg-[#0169FE]/5 transition-colors"
           >
             Pricing
           </button>
-
-          {/* Mobile Compliance Links */}
-          <div className="bg-slate-50 py-2">
-            <p className="px-4 py-2 text-xs font-bold text-slate-400 uppercase tracking-wider">
-              Company
-            </p>
-            <button
-              onClick={() => {
-                navigate("/about-us");
-                setMobileMenuOpen(false);
-              }}
-              className="w-full p-4 border-b border-slate-100 text-left text-sm text-slate-600 hover:bg-white transition-colors"
-            >
-              About Us
-            </button>
-            <button
-              onClick={() => {
-                navigate("/contact-us");
-                setMobileMenuOpen(false);
-              }}
-              className="w-full p-4 border-b border-slate-100 text-left text-sm text-slate-600 hover:bg-white transition-colors"
-            >
-              Contact Us
-            </button>
-            <button
-              onClick={() => {
-                navigate("/privacy-policy");
-                setMobileMenuOpen(false);
-              }}
-              className="w-full p-4 border-b border-slate-100 text-left text-sm text-slate-600 hover:bg-white transition-colors"
-            >
-              Privacy Policy
-            </button>
-            <button
-              onClick={() => {
-                navigate("/terms-and-conditions");
-                setMobileMenuOpen(false);
-              }}
-              className="w-full p-4 border-b border-slate-100 text-left text-sm text-slate-600 hover:bg-white transition-colors"
-            >
-              Terms & Conditions
-            </button>
-            <button
-              onClick={() => {
-                navigate("/refund-policy");
-                setMobileMenuOpen(false);
-              }}
-              className="w-full p-4 border-b border-slate-100 text-left text-sm text-slate-600 hover:bg-white transition-colors"
-            >
-              Refund Policy
-            </button>
-          </div>
-
           {userEmail ? (
             <button
               onClick={handleLogout}
-              className="p-4 text-left font-semibold text-red-500 hover:bg-red-50 active:bg-red-100 transition-colors truncate rounded-none mt-2"
+              className="p-4 sm:p-5 text-left font-normal text-sm sm:text-base tracking-wider text-[#0169FE] hover:bg-[#0169FE]/5 transition-colors"
             >
-              Logout ({userEmail})
+              Logout
             </button>
           ) : (
-            <div className="p-4 mt-2">
-              <button
-                onClick={() => {
-                  handleLogin();
-                  setMobileMenuOpen(false);
-                }}
-                className="group flex w-full justify-between items-center bg-linear-to-r from-blue-500 to-indigo-500 text-white pl-6 pr-1.5 py-1.5 font-medium hover:from-blue-600 hover:to-indigo-600 transition-all duration-300 shadow-md rounded-full"
-              >
-                <span>Login</span>
-                <div className="bg-white text-gray-800 w-8 h-8 flex items-center justify-center shadow-sm rounded-full">
-                  <svg
-                    className="w-4 h-4"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2.5"
-                      d="M14 5l7 7m0 0l-7 7m7-7H3"
-                    />
-                  </svg>
-                </div>
-              </button>
-            </div>
+            <button
+              onClick={() => {
+                handleLogin();
+                setMobileMenuOpen(false);
+              }}
+              className="p-4 sm:p-5 text-left font-normal text-sm sm:text-base tracking-wider text-[#0169FE] hover:bg-[#0169FE]/5 transition-colors"
+            >
+              Login
+            </button>
           )}
         </div>
       )}
@@ -335,17 +207,37 @@ function Dashboard() {
   const [showPopup, setShowPopup] = useState(false);
   const [showLoginPrompt, setShowLoginPrompt] = useState(false);
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  const [activeTab, setActiveTab] = useState("Agreements");
+
+  const tabs = ["Agreements", "Notices", "Letters", "Forms"];
+
+  // Typewriter Effect State
+  const [typewriterText, setTypewriterText] = useState("");
+  const fullText = "Draftonaut AI coming soon...";
 
   useEffect(() => {
+    // Check Auth and get drafts
     const user = auth.currentUser;
     if (user) getDrafts(user.uid);
 
-    const handleResize = () => {
-      setIsMobile(window.innerWidth < 768);
-    };
-
+    // Handle Resize
+    const handleResize = () => setIsMobile(window.innerWidth < 768);
     window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+
+    // Typewriter Effect Logic
+    let index = 0;
+    const timer = setInterval(() => {
+      setTypewriterText(fullText.substring(0, index + 1));
+      index++;
+      if (index === fullText.length) {
+        clearInterval(timer);
+      }
+    }, 100); // Speed of typing in ms
+
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      clearInterval(timer);
+    };
   }, []);
 
   const getDrafts = async (uid) => {
@@ -359,22 +251,9 @@ function Dashboard() {
     }
   };
 
-  const deleteDraft = async (e, draftId) => {
-    e.stopPropagation();
-    try {
-      await axios.delete(
-        `https://draftonaut.onrender.com/api/drafts/${draftId}`,
-      );
-      setDrafts(drafts.filter((draft) => draft._id !== draftId));
-    } catch (error) {
-      console.log(error);
-    }
-  };
-
   const handleEditDraft = (draft) => {
     const documentHtml =
       draft.html || draft.content || draft.text || draft.agreementHtml || "";
-
     if (
       draft.status === "Saved Bundle" ||
       (draft.title && draft.title.includes("Bundle")) ||
@@ -383,10 +262,7 @@ function Dashboard() {
       localStorage.setItem(
         "generatedDocuments",
         JSON.stringify([
-          {
-            title: draft.title || "Saved Document Bundle",
-            html: documentHtml,
-          },
+          { title: draft.title || "Saved Document Bundle", html: documentHtml },
         ]),
       );
       navigate("/document-preview");
@@ -407,174 +283,209 @@ function Dashboard() {
     <>
       <style>
         {`
-          .hide-scrollbar::-webkit-scrollbar {
-            display: none;
+          body { overflow: hidden; margin: 0; padding: 0; }
+          
+          /* Restored ultra-light font */
+          .font-futura {
+            font-family: "Futura PT", "Futura", "Trebuchet MS", sans-serif;
+            font-weight: 300; 
           }
-          .hide-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
+          
+          * {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
           }
+
+          .hide-scrollbar::-webkit-scrollbar { display: none; }
+          .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+          @keyframes fadeInUp {
+            0% { opacity: 0; transform: translateY(15px); }
+            100% { opacity: 1; transform: translateY(0); }
+          }
+          .animate-fade-in-up { animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+          
+          @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+          }
+          .animate-blink { animation: blink 1s step-end infinite; }
         `}
       </style>
 
-      <div className="h-screen w-full overflow-y-auto hide-scrollbar relative">
+      {/* Main Fixed Container */}
+      <div className="h-screen w-full flex flex-col relative font-futura overflow-hidden bg-white">
+        {/* Background Image - Fully Visible */}
         <div
-          className="fixed inset-0 z-[-1]"
+          className="absolute inset-0 z-0"
           style={{
-            backgroundImage: `url(${isMobile ? mobileBgImage : bgImage})`,
+            backgroundImage: `url(${isMobile ? mobileBgImage : pcbgImage})`,
             backgroundSize: "cover",
             backgroundPosition: "center",
           }}
         />
 
-        <div className="min-h-screen">
-          <Navbar
-            onMyWorkClick={() =>
-              handleProtectedAction(() => setShowPopup(true))
-            }
-          />
+        <Navbar
+          onMyWorkClick={() => handleProtectedAction(() => setShowPopup(true))}
+        />
 
-          <div className="fixed bottom-32 left-4 md:bottom-45 md:left-21 flex gap-2 md:gap-4 z-40">
-            <button
-              onClick={() =>
-                handleProtectedAction(() => navigate("/all-documents"))
-              }
-              className="bg-white/10 backdrop-blur-md border border-white/60 text-white md:border-blue-600 md:text-blue-600 px-4 py-2 text-xs md:text-base md:px-8 md:py-3 font-semibold shadow-lg hover:bg-white/20 md:hover:bg-blue-600 md:hover:text-white transition-all duration-300 rounded-none"
-            >
-              Start Drafting
-            </button>
+        {/* --- CENTER HERO SECTION --- */}
+        <main className="flex-1 flex flex-col items-start justify-center px-4 md:px-6 relative z-10 w-full max-w-4xl mx-auto -mt-6 md:-mt-10">
+          {/* Typewriter Heading */}
+          <div className="w-full mb-4 md:mb-6 pl-1 md:pl-2">
+            <h1 className="text-4xl sm:text-5xl md:text-[3.5rem] text-[#0169FE] font-light tracking-tight min-h-12 sm:min-h-16 md:min-h-20 leading-tight">
+              {typewriterText}
+              <span className="inline-block w-0.5 md:w-0.75 h-8 sm:h-10 md:h-14 bg-[#0169FE] ml-1 align-middle animate-blink"></span>
+            </h1>
           </div>
-        </div>
 
-        {/* 1. Login Required Modal */}
-        {showLoginPrompt && (
-          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-60 flex items-center justify-center p-4 transition-opacity rounded-none">
-            <div className="bg-white w-full max-w-sm shadow-2xl p-6 md:p-8 text-center animate-in fade-in zoom-in-95 duration-200 rounded-none">
-              <div className="mx-auto flex items-center justify-center h-16 w-16 bg-blue-100 mb-6 rounded-none border border-blue-200">
+          {/* Navigation Options (Tabs) - One Line on Mobile */}
+          <div
+            className="flex flex-nowrap overflow-x-auto hide-scrollbar justify-start gap-2 sm:gap-2.5 md:gap-4 mb-4 md:mb-5 w-full pl-1 md:pl-2 animate-fade-in-up"
+            style={{ animationDelay: "0.1s" }}
+          >
+            {tabs.map((tab) => (
+              <button
+                key={tab}
+                onClick={() => setActiveTab(tab)}
+                style={
+                  activeTab === tab
+                    ? {
+                        backgroundColor: "#BD95F3",
+                        backgroundImage:
+                          "linear-gradient(90deg, rgba(189, 149, 243, 1) 0%, rgba(255, 255, 255, 1) 100%)",
+                      }
+                    : {}
+                }
+                className={`whitespace-nowrap shrink-0 px-4 py-2 sm:px-5 sm:py-2.5 rounded-none text-xs sm:text-sm md:text-base font-light tracking-wide transition-all duration-300 ${
+                  activeTab === tab
+                    ? "text-white font-normal shadow-md"
+                    : "bg-white/60 text-[#0169FE] hover:bg-white border-transparent"
+                }`}
+              >
+                {tab}
+              </button>
+            ))}
+          </div>
+
+          {/* Locked Meta AI Style Search Bar */}
+          <div
+            className="w-full relative animate-fade-in-up"
+            style={{ animationDelay: "0.2s" }}
+          >
+            <div className="bg-white/80 rounded-none p-1.5 sm:p-2.5 pl-4 sm:pl-6 flex items-center shadow-[0_8px_30px_rgba(0,0,0,0.04)] border border-[#0169FE]/10 transition-all">
+              {/* Input Field - Disabled */}
+              <input
+                type="text"
+                disabled
+                placeholder={`Ask Draftonaut AI about ${activeTab}...`}
+                className="flex-1 bg-transparent border-none text-[#0169FE] py-2 sm:py-3 pr-2 sm:pr-4 text-base sm:text-lg md:text-xl outline-none placeholder:text-[#0169FE]/60 font-light w-full cursor-not-allowed"
+              />
+
+              {/* Submit Lock Button - Rounded Full (As requested) */}
+              <button
+                disabled
+                className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#0169FE]/50 flex items-center justify-center text-white cursor-not-allowed shrink-0 sm:mr-1 shadow-sm"
+              >
                 <svg
-                  className="h-8 w-8 text-blue-600"
+                  className="w-4 h-4 sm:w-5 sm:h-5"
                   fill="none"
-                  viewBox="0 0 24 24"
                   stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  strokeWidth="2"
                 >
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    strokeWidth="2"
                     d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
                   />
                 </svg>
-              </div>
-              <h2 className="text-2xl font-bold text-slate-800 mb-2">
-                Login Required
-              </h2>
-              <p className="text-slate-500 mb-8">
-                Please log in to your account to view your work and start
-                drafting documents.
-              </p>
-              <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
-                <button
-                  onClick={() => setShowLoginPrompt(false)}
-                  className="w-full sm:w-auto px-6 py-2.5 font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors rounded-none"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={() => navigate("/login")}
-                  className="w-full sm:w-auto px-6 py-2.5 font-semibold text-white bg-blue-600 hover:bg-blue-700 shadow-md hover:shadow-lg transition-all rounded-none"
-                >
-                  Go to Login
-                </button>
-              </div>
+              </button>
             </div>
           </div>
-        )}
 
-        {/* 2. Document History (My Work) Modal */}
+          <p
+            className="w-full text-left pl-1 md:pl-2 text-[#0169FE]/80 text-xs sm:text-sm mt-4 md:mt-6 font-normal tracking-wide animate-fade-in-up"
+            style={{ animationDelay: "0.3s" }}
+          >
+            Generating millions of precise legal clauses for professionals CIDCO
+            Doumentations & all.
+          </p>
+        </main>
+
+        {/* --- MODALS --- */}
+
+        {/* "My Work" Modal */}
         {showPopup && (
-          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-60 flex items-center justify-center p-4 transition-opacity">
-            <div className="bg-white w-full max-w-3xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 rounded-none">
-              {/* Header */}
-              <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center rounded-none">
+          <div className="fixed inset-0 bg-[#0169FE]/10 backdrop-blur-sm z-50 flex items-center justify-center p-4 transition-opacity">
+            <div className="bg-white/95 backdrop-blur-2xl w-full max-w-4xl max-h-[85vh] flex flex-col shadow-2xl border border-white rounded-none animate-fade-in-up">
+              {/* Modal Header */}
+              <div className="p-5 sm:p-6 md:p-8 border-b border-[#0169FE]/10 flex justify-between items-center bg-[#0169FE]/5 shrink-0">
                 <div>
-                  <h2 className="text-2xl font-bold text-slate-800">My Work</h2>
-                  <p className="text-sm text-slate-500 mt-1">
+                  <h2 className="text-xl sm:text-2xl font-normal text-[#0169FE] tracking-wide uppercase">
+                    My Work
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#0169FE] mt-1 font-light tracking-wide">
                     Manage and edit your saved drafts
                   </p>
                 </div>
                 <button
                   onClick={() => setShowPopup(false)}
-                  className="p-2 bg-white text-slate-400 border border-slate-200 hover:text-slate-700 hover:bg-slate-50 transition-colors rounded-full"
+                  className="p-2 text-[#0169FE] hover:bg-[#0169FE]/10 transition-colors border border-transparent rounded-none bg-white/50"
                 >
                   <svg
-                    className="w-5 h-5"
+                    className="w-5 h-5 sm:w-6 sm:h-6 font-light"
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
+                    strokeWidth="1"
                   >
                     <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
+                      strokeLinecap="square"
+                      strokeLinejoin="miter"
                       d="M6 18L18 6M6 6l12 12"
                     />
                   </svg>
                 </button>
               </div>
 
-              {/* List */}
-              <div className="p-6 overflow-y-auto grow space-y-3 hide-scrollbar bg-slate-50/30">
+              {/* Modal List */}
+              <div className="p-4 sm:p-6 md:p-8 overflow-y-auto grow space-y-3 sm:space-y-4 hide-scrollbar bg-[#0169FE]/2">
                 {drafts.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center h-48 text-center">
-                    <div className="h-16 w-16 bg-slate-100 flex items-center justify-center mb-4 border border-slate-200 rounded-none">
-                      <svg
-                        className="w-8 h-8 text-slate-400"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth="1.5"
-                          d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                        />
-                      </svg>
-                    </div>
-                    <p className="text-slate-800 font-medium">
-                      No documents yet
-                    </p>
-                    <p className="text-sm text-slate-500 mt-1">
-                      Start drafting to see your work here.
+                  <div className="flex flex-col items-center justify-center h-32 sm:h-48 text-center opacity-80">
+                    <p className="text-[#0169FE] font-normal tracking-wide text-base sm:text-lg">
+                      No documents saved yet.
                     </p>
                   </div>
                 ) : (
                   drafts.map((draft) => (
                     <div
                       key={draft._id}
-                      className="group flex flex-col sm:flex-row justify-between items-start sm:items-center bg-white border border-slate-200 p-4 sm:p-5 hover:border-blue-300 hover:shadow-md transition-all gap-4 rounded-none"
+                      className="group flex flex-col sm:flex-row justify-between items-start sm:items-center bg-white border border-[#0169FE]/10 p-4 sm:p-5 md:p-6 rounded-none hover:border-[#0169FE]/40 hover:shadow-lg transition-all gap-3 sm:gap-4"
                     >
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold text-slate-800 truncate text-lg">
+                      <div className="flex-1 min-w-0 w-full sm:w-auto">
+                        <h4 className="font-normal text-[#0169FE] truncate text-base sm:text-lg tracking-wide">
                           {draft.title || "Untitled Document"}
-                        </h3>
-                        <div className="flex items-center gap-2 mt-1">
-                          <span className="inline-flex items-center px-2 py-0.5 text-xs font-medium bg-blue-50 text-blue-700 rounded-none">
-                            {draft.status || "Draft"}
-                          </span>
-                        </div>
+                        </h4>
+                        <span className="inline-block mt-1 sm:mt-2 px-2 py-0.5 sm:px-3 sm:py-1 text-[10px] sm:text-xs font-normal bg-[#0169FE]/5 border border-[#0169FE]/20 text-[#0169FE] rounded-none uppercase tracking-widest">
+                          {draft.status || "Draft"}
+                        </span>
                       </div>
-
-                      <div className="flex gap-2 w-full sm:w-auto">
+                      <div className="flex gap-2 sm:gap-3 w-full sm:w-auto shrink-0 mt-2 sm:mt-0">
                         <button
-                          onClick={() => handleEditDraft(draft)}
-                          className="flex-1 sm:flex-none px-4 py-2 bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition shadow-sm rounded-none"
+                          onClick={() => {
+                            setShowPopup(false);
+                            handleEditDraft(draft);
+                          }}
+                          className="flex-1 sm:flex-none px-4 py-2 sm:px-6 sm:py-2.5 bg-transparent border border-[#0169FE]/30 text-[#0169FE] text-xs sm:text-sm font-normal hover:bg-[#0169FE] hover:text-white hover:border-[#0169FE] transition-all rounded-none uppercase tracking-wider"
                         >
                           Edit
                         </button>
                         <button
-                          onClick={(e) => deleteDraft(e, draft._id)}
-                          className="flex-1 sm:flex-none px-4 py-2 bg-red-50 text-red-600 text-sm font-medium hover:bg-red-100 transition rounded-none"
+                          onClick={(e) => {
+                            e.stopPropagation(); /* delete logic */
+                          }}
+                          className="flex-1 sm:flex-none px-4 py-2 sm:px-6 sm:py-2.5 bg-transparent border border-[#0169FE]/30 text-[#0169FE] text-xs sm:text-sm font-normal hover:bg-[#0169FE] hover:text-white hover:border-[#0169FE] transition-all rounded-none uppercase tracking-wider"
                         >
                           Delete
                         </button>
@@ -582,6 +493,50 @@ function Dashboard() {
                     </div>
                   ))
                 )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Login Required Modal */}
+        {showLoginPrompt && (
+          <div className="fixed inset-0 bg-[#0169FE]/10 backdrop-blur-md z-50 flex items-center justify-center p-4">
+            <div className="bg-white border border-[#0169FE]/20 w-full max-w-sm shadow-2xl p-6 sm:p-10 text-center rounded-none">
+              <div className="mx-auto flex items-center justify-center h-12 w-12 sm:h-16 sm:w-16 bg-[#0169FE]/10 mb-6 sm:mb-8 rounded-none border border-[#0169FE]/20">
+                <svg
+                  className="h-6 w-6 sm:h-8 sm:w-8 text-[#0169FE] font-light"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth="1"
+                >
+                  <path
+                    strokeLinecap="square"
+                    strokeLinejoin="miter"
+                    d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                  />
+                </svg>
+              </div>
+              <h2 className="text-xl sm:text-2xl font-normal text-[#0169FE] mb-2 sm:mb-3 tracking-wide">
+                Login Required
+              </h2>
+              <p className="text-[#0169FE] mb-8 sm:mb-10 text-sm sm:text-base font-light leading-relaxed">
+                Please log in to your account to view your work and start
+                drafting documents.
+              </p>
+              <div className="flex flex-col gap-3 sm:gap-4">
+                <button
+                  onClick={() => navigate("/login")}
+                  className="w-full px-4 py-3 sm:px-6 sm:py-4 text-sm sm:text-base font-normal tracking-widest uppercase text-white bg-[#0169FE] hover:bg-[#0153CB] rounded-none transition-colors"
+                >
+                  Go to Login
+                </button>
+                <button
+                  onClick={() => setShowLoginPrompt(false)}
+                  className="w-full px-4 py-3 sm:px-6 sm:py-4 text-sm sm:text-base font-normal tracking-widest uppercase text-[#0169FE] bg-transparent border border-[#0169FE]/20 hover:bg-[#0169FE]/5 rounded-none transition-colors"
+                >
+                  Cancel
+                </button>
               </div>
             </div>
           </div>
