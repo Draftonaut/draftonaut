@@ -295,7 +295,10 @@ function MouInputForm() {
     { title: "", fullName: "", age: "", panCard: "" },
   ]);
   const [purchaserAddress, setPurchaserAddress] = useState("");
+
   const [property, setProperty] = useState({
+    propertyType: "Residential", // Commercial / Residential
+    unitType: "Flat", // Shop, Apartment, Flat, Row House, Unit
     flatNo: "",
     societyName: "",
     societySuffix: "CHS LTD",
@@ -695,6 +698,38 @@ function MouInputForm() {
   };
 
   const handleContinue = () => {
+    // -------------------------------------------------------------
+    // DYNAMIC GRAMMAR GENERATOR (Based on Single vs Multiple & Gender)
+    // -------------------------------------------------------------
+    const getGrammarTokens = (entities) => {
+      if (entities.length > 1) {
+        // Plural Grammar
+        return {
+          pronounTheir: "their",
+          pronounThey: "they",
+          verbIs: "are",
+          verbHas: "have",
+        };
+      } else {
+        // Singular Grammar (Check Male / Female titles)
+        const title = (entities[0]?.title || "").toLowerCase();
+        const isFemale = ["mrs.", "ms.", "smt.", "mrs", "ms", "smt"].includes(
+          title,
+        );
+        const isMale = ["mr.", "shri", "mr", "shri."].includes(title);
+
+        return {
+          pronounTheir: isFemale ? "her" : isMale ? "his" : "his/her",
+          pronounThey: isFemale ? "she" : isMale ? "he" : "he/she",
+          verbIs: "is",
+          verbHas: "has",
+        };
+      }
+    };
+
+    const sellerGrammar = getGrammarTokens(sellers);
+    const purchaserGrammar = getGrammarTokens(purchasers);
+
     const sellerTitle =
       sellers.length === 1 ? "TRANSFEROR/SELLER" : "TRANSFERORS/SELLERS";
     const purchaserTitle =
@@ -771,10 +806,15 @@ function MouInputForm() {
         purchaserTitle,
         sellerInhabitantText,
         purchaserInhabitantText,
-        sellerPronounTheir: sellers.length === 1 ? "his/her" : "their",
-        sellerPronounThey: sellers.length === 1 ? "he/she" : "they",
-        purchaserPronounTheir: purchasers.length === 1 ? "his/her" : "their",
-        purchaserPronounThey: purchasers.length === 1 ? "he/she" : "they",
+        // DYNAMIC GRAMMAR BASED ON COUNT & GENDER INJECTED HERE
+        sellerPronounTheir: sellerGrammar.pronounTheir,
+        sellerPronounThey: sellerGrammar.pronounThey,
+        sellerVerbIs: sellerGrammar.verbIs,
+        sellerVerbHas: sellerGrammar.verbHas,
+        purchaserPronounTheir: purchaserGrammar.pronounTheir,
+        purchaserPronounThey: purchaserGrammar.pronounThey,
+        purchaserVerbIs: purchaserGrammar.verbIs,
+        purchaserVerbHas: purchaserGrammar.verbHas,
       },
     };
 
@@ -1306,13 +1346,32 @@ function MouInputForm() {
                 Property Details
               </h2>
             </div>
+
             <div className="grid md:grid-cols-2 gap-4 md:gap-5 p-5 md:p-6 bg-white border border-slate-200 shadow-sm mb-6 rounded-none">
+              <SelectField
+                label="Property Category"
+                name="propertyType"
+                value={property.propertyType}
+                onChange={(e) => handleObjectChange(e, property, setProperty)}
+                options={["Residential", "Commercial"]}
+              />
+
+              {/* BRAND NEW: Unit Type Field */}
+              <SelectField
+                label="Unit Type"
+                name="unitType"
+                value={property.unitType}
+                onChange={(e) => handleObjectChange(e, property, setProperty)}
+                options={["Flat", "Apartment", "Shop", "Row House", "Unit"]}
+              />
+
+              {/* Dynamic Label for Unit Number */}
               <InputField
-                label="Flat/Unit Number"
+                label={`${property.unitType} Number`}
                 name="flatNo"
                 value={property.flatNo}
                 onChange={(e) => handleObjectChange(e, property, setProperty)}
-                placeholder="e.g. A-101"
+                placeholder={`e.g. ${property.unitType === "Shop" ? "S-12" : "A-101"}`}
               />
 
               <div>

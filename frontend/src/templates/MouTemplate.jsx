@@ -16,20 +16,43 @@ const renderPartiesHTML = (parties, address, inhabitantText) => {
       index === parties.length - 1
         ? ""
         : index === parties.length - 2
-          ? ", & "
+          ? " & "
           : ", ";
-    partyString += `${index + 1}) ${prefix}${party.fullName}, aged ${party.age} years, having (Pan No. ${party.panCard})${separator}`;
+    // ENFORCING UPPERCASE FOR NAMES
+    partyString += `${index + 1}) ${prefix}${party.fullName.toUpperCase()}, aged ${party.age} years, having (Pan No. ${party.panCard})${separator}`;
   });
   return `${partyString}, ${inhabitantText}, residing at ${address}`;
 };
 
 const generateMouHTML = (data) => {
+  // DYNAMIC GRAMMAR VARIABLES
   const sellerTitle = data.grammar?.sellerTitle || "TRANSFEROR/SELLER";
   const purchaserTitle = data.grammar?.purchaserTitle || "TRANSFEREE/PURCHASER";
+
   const sellerPronounTheir = data.grammar?.sellerPronounTheir || "their";
   const sellerPronounThey = data.grammar?.sellerPronounThey || "they";
+  const sellerVerbIs = data.grammar?.sellerVerbIs || "are";
+  const sellerVerbHas = data.grammar?.sellerVerbHas || "have";
+
   const purchaserPronounTheir = data.grammar?.purchaserPronounTheir || "their";
   const purchaserPronounThey = data.grammar?.purchaserPronounThey || "they";
+  const purchaserVerbIs = data.grammar?.purchaserVerbIs || "are";
+  const purchaserVerbHas = data.grammar?.purchaserVerbHas || "have";
+
+  const isSingleSeller = data.sellers?.length === 1;
+  const isSinglePurchaser = data.purchasers?.length === 1;
+
+  const ownerNoun = isSingleSeller ? "owner" : "owners";
+  const sellerVerbState = isSingleSeller
+    ? "states, represents and declares"
+    : "state, represent and declare";
+  const sellerVerbAgree = isSingleSeller ? "agrees" : "agree";
+  const purchaserVerbAgree = isSinglePurchaser ? "agrees" : "agree";
+
+  // DYNAMIC PROPERTY TYPES
+  const propCategory = data.property?.propertyType || "Residential";
+  const propUnit = data.property?.unitType || "Flat";
+  const saidProperty = `said ${propUnit}`;
 
   // CONDITIONAL PAYMENT CLAUSES
   let paymentClausesHTML = "";
@@ -98,14 +121,14 @@ const generateMouHTML = (data) => {
     });
   }
 
-  // 3. POSSESSION TRANCHE (NEW AUTO-GENERATED POINT)
+  // 3. POSSESSION TRANCHE
   if (
     data.financials?.hasPossessionTranche &&
     data.financials?.possessionAmount
   ) {
     let paymentString = "";
     if (data.financials.possessionMode === "Cash") {
-      paymentString = `paid by Cash at the time of handing over of physical, vacant, and peaceful possession of the said Flat.`;
+      paymentString = `paid by Cash at the time of handing over of physical, vacant, and peaceful possession of the ${saidProperty}.`;
     } else {
       const modeStr = data.financials.possessionMode
         ? `by ${data.financials.possessionMode}`
@@ -124,7 +147,7 @@ const generateMouHTML = (data) => {
       }
       const detailsStr = details.length > 0 ? " " + details.join(", ") : "";
 
-      paymentString = `paid ${modeStr}${detailsStr} at the time of handing over of physical, vacant, and peaceful possession of the said Flat.`;
+      paymentString = `paid ${modeStr}${detailsStr} at the time of handing over of physical, vacant, and peaceful possession of the ${saidProperty}.`;
     }
 
     paymentClausesHTML += `
@@ -198,8 +221,8 @@ const generateMouHTML = (data) => {
   if (data.financials?.tdsAmount) {
     paymentClausesHTML += `
       <li style="margin-bottom: 10px;">
-        The ${purchaserTitle} has deducted the sum of <strong>Rs. ${data.financials.tdsAmount}/- (Rupees ${data.financials.tdsAmountWords})</strong> 
-        from the total sale price consideration and have paid to the Income Tax Department, being the T.D.S. (Tax Deduction at Source) of 1% of the 
+        The ${purchaserTitle} ${purchaserVerbHas} deducted the sum of <strong>Rs. ${data.financials.tdsAmount}/- (Rupees ${data.financials.tdsAmountWords})</strong> 
+        from the total sale price consideration and ${purchaserVerbHas} paid to the Income Tax Department, being the T.D.S. (Tax Deduction at Source) of 1% of the 
         Agreement Value, as applicable under the provisions of Section-194 IA, of the Income Tax Act, 1961, on or before the date of 
         Registration and a Challan-Cum-Statement shall be furnished to the ${sellerTitle} herein.
       </li>`;
@@ -209,16 +232,16 @@ const generateMouHTML = (data) => {
   const mortgageHTML = data.mortgage?.isMortgaged
     ? `
       <li style="margin-bottom: 10px;">
-        The ${sellerTitle} have mortgaged the said Flat with ${data.mortgage.bankName}, under Loan Account 
-        No. ${data.mortgage.loanAcc}. The ${sellerTitle} hereby declare that an outstanding loan amount of 
+        The ${sellerTitle} ${sellerVerbHas} mortgaged the ${saidProperty} with ${data.mortgage.bankName}, under Loan Account 
+        No. ${data.mortgage.loanAcc}. The ${sellerTitle} hereby ${sellerVerbState} that an outstanding loan amount of 
         <strong> Rs. ${data.mortgage.outstandingAmount}/- (Rupees ${data.mortgage.outstandingWords})</strong> Approx is payable 
         to the said ${data.mortgage.bankName} as on date.
       </li>
       <li style="margin-bottom: 10px;">
-        The ${sellerTitle} hereby undertakes and agrees that it shall be ${sellerPronounTheir} sole 
+        The ${sellerTitle} hereby ${sellerVerbAgree} that it shall be ${sellerPronounTheir} sole 
         responsibility to fully repay and liquidate the aforesaid loan, obtain a No Due Certificate/Loan Closure Certificate from 
         ${data.mortgage.bankName} and cause the mortgage to be released. Upon closure of the said loan, the ${sellerTitle} 
-        shall hand over all original title deeds and property documents pertaining to the said Flat to the Advocate of the 
+        shall hand over all original title deeds and property documents pertaining to the ${saidProperty} to the Advocate of the 
         ${purchaserTitle} for safe custody, free from all encumbrances.
       </li>
     `
@@ -232,7 +255,7 @@ const generateMouHTML = (data) => {
       <li style="margin-bottom: 15px;">
         It is hereby agreed by the ${sellerTitle} that ${sellerPronounThey} shall pay brokerage at the rate 
         of ${data.brokerage.sellerBrokerPercent || "___"} of the transaction value to ${sellerPronounTheir} respective agent, 
-        <strong> ${data.brokerage.sellerBrokerName}</strong>. Out of the said brokerage, 1% shall be paid at the time of part 
+        <strong> ${data.brokerage.sellerBrokerName.toUpperCase()}</strong>. Out of the said brokerage, 1% shall be paid at the time of part 
         registration, and the remaining 1% shall be paid at the time of execution of the Full and Final Payment Registration.
       </li>`;
     }
@@ -241,7 +264,7 @@ const generateMouHTML = (data) => {
       <li style="margin-bottom: 15px;">
         It is hereby agreed by the ${purchaserTitle} that ${purchaserPronounThey} shall pay brokerage at the 
         rate of ${data.brokerage.purchaserBrokerPercent || "___"} of the transaction value to ${purchaserPronounTheir} respective 
-        agent, <strong> ${data.brokerage.purchaserBrokerName}</strong>. Out of the said brokerage, 1% shall be paid at the time of 
+        agent, <strong> ${data.brokerage.purchaserBrokerName.toUpperCase()}</strong>. Out of the said brokerage, 1% shall be paid at the time of 
         part registration, and the remaining 1% shall be paid at the time of execution of the Full and Final Payment Registration.
       </li>`;
     }
@@ -302,14 +325,14 @@ const generateMouHTML = (data) => {
 
   const purchaserNamesInline =
     data.purchasers
-      ?.map((p, i) => `${i + 1}) (${p.title} ${p.fullName})`)
+      ?.map((p, i) => `${i + 1}) ${p.title} ${p.fullName.toUpperCase()}`)
       .join(", ") || "";
 
   let receiptSellersSigs =
     data.sellers
       ?.map(
         (s) =>
-          `<p style="margin-bottom: 5px; font-weight: bold;">${s.title} ${s.fullName}</p>`,
+          `<p style="margin-bottom: 5px; font-weight: bold;">${s.title} ${s.fullName.toUpperCase()}</p>`,
       )
       .join("") || "";
 
@@ -320,7 +343,7 @@ const generateMouHTML = (data) => {
     
     <p style="margin-bottom: 40px; text-align: justify; line-height: 1.8;">
       RECEIVED WITH thanks a sum of <strong>Rs. ${data.financials.tokenAmount}/- (Rupees ${data.financials.tokenAmountWords})</strong> 
-      shall be ${receiptPaymentDetails} as a token Amount., being towards the token amount for sale of The ${sellerTitle} are the owners and otherwise well and sufficiently entitled to a residential <strong>(${data.property?.fullAddress || "_________________________________"})</strong> (hereinafter referred the <strong>“Said Flat”</strong>). from the within named ‘${purchaserTitle}’ <strong>${purchaserNamesInline}</strong>
+      ${receiptPaymentDetails} as a token Amount, being towards the token amount for the sale of the ${propCategory.toLowerCase()} ${propUnit.toLowerCase()} located at <strong>(${data.property?.fullAddress || "_________________________________"})</strong> (hereinafter referred to as the <strong>“Said ${propUnit}”</strong>) from the within named ‘${purchaserTitle}’ <strong>${purchaserNamesInline}</strong>.
     </p>
 
     <div style="text-align: right; margin-top: 60px; margin-bottom: 60px; padding-right: 15%;">
@@ -385,7 +408,7 @@ const generateMouHTML = (data) => {
       
       <p style="margin-bottom: 40px; text-align: justify; line-height: 1.8;">
         RECEIVED WITH thanks a sum of <strong>Rs. ${data.financials.possessionAmount}/- (Rupees ${data.financials.possessionAmountWords})</strong> 
-        ${posReceiptPaymentDetails} being the possession amount for the sale of the residential flat located at <strong>(${data.property?.fullAddress || "_________________________________"})</strong> (hereinafter referred the <strong>“Said Flat”</strong>) from the within named ‘${purchaserTitle}’ <strong>${purchaserNamesInline}</strong>. We hereby confirm that the physical, vacant, and peaceful possession of the Said Flat has been handed over to the ${purchaserTitle} ${handoverDateText}.
+        ${posReceiptPaymentDetails} being the possession amount for the sale of the ${propCategory.toLowerCase()} ${propUnit.toLowerCase()} located at <strong>(${data.property?.fullAddress || "_________________________________"})</strong> (hereinafter referred to as the <strong>“Said ${propUnit}”</strong>) from the within named ‘${purchaserTitle}’ <strong>${purchaserNamesInline}</strong>. We hereby confirm that the physical, vacant, and peaceful possession of the Said ${propUnit} has been handed over to the ${purchaserTitle} ${handoverDateText}.
       </p>
 
       <div style="text-align: right; margin-top: 60px; margin-bottom: 60px; padding-right: 15%;">
@@ -442,23 +465,23 @@ const generateMouHTML = (data) => {
       <p style="margin-bottom: 15px;"><strong>WHEREAS:</strong></p>
       
       <p style="margin-bottom: 15px;">
-        The ${sellerTitle} are the owners and otherwise well and sufficiently entitled to a residential at
+        The ${sellerTitle} ${sellerVerbIs} the ${ownerNoun} and otherwise well and sufficiently entitled to a ${propCategory.toLowerCase()} ${propUnit.toLowerCase()} at
         <strong> ${data.property?.fullAddress || "________________________________________"}</strong>, 
-        (hereinafter referred the "Said Flat").
+        (hereinafter referred to as the "Said ${propUnit}").
       </p>
 
       <p style="margin-bottom: 15px;">
-        Pursuant to the negotiations between the parties hereto the ${sellerTitle} have agreed to sell the said Flat 
-        along with all other rights and benefits attached to the said Flat to the ${purchaserTitle} and the 
-        ${purchaserTitle} have agreed to purchase the said Flat from the ${sellerTitle} on the terms 
+        Pursuant to the negotiations between the parties hereto the ${sellerTitle} ${sellerVerbHas} agreed to sell the ${saidProperty} 
+        along with all other rights and benefits attached to the ${saidProperty} to the ${purchaserTitle} and the 
+        ${purchaserTitle} ${purchaserVerbHas} agreed to purchase the ${saidProperty} from the ${sellerTitle} on the terms 
         and conditions mutually agreed to between them and mentioned herein below:
       </p>
 
       <p style="margin-bottom: 15px;"><strong>AND WHEREAS : -</strong></p>
       <p style="margin-bottom: 15px;">
-        The ${purchaserTitle} being in need of a residential purpose requested the ${sellerTitle}, 
-        to transfer all the rights, title and interest in respect of the said Flat and ${sellerTitle} 
-        agreed to transfer ${sellerPronounTheir} interest, title benefit in respect of the said Flat in the favour of 
+        The ${purchaserTitle} being in need of a ${propCategory.toLowerCase()} premise requested the ${sellerTitle}, 
+        to transfer all the rights, title and interest in respect of the ${saidProperty} and the ${sellerTitle} 
+        ${sellerVerbAgree} to transfer ${sellerPronounTheir} interest, title and benefit in respect of the ${saidProperty} in the favour of 
         the ${purchaserTitle}, Hence this M.O.U.
       </p>
 
@@ -473,44 +496,44 @@ const generateMouHTML = (data) => {
 
       <ol style="margin-bottom: 30px; padding-left: 25px;">
         <li style="margin-bottom: 15px;">
-          The ${sellerTitle} hereby state represent and declare that :
+          The ${sellerTitle} hereby ${sellerVerbState} that :
           <ol type="a" style="margin-top: 10px; padding-left: 20px;">
             <li style="margin-bottom: 10px;">
-              The ${sellerTitle} are the owners of the said Flat and have got clear and marketable title thereto free 
+              The ${sellerTitle} ${sellerVerbIs} the ${ownerNoun} of the ${saidProperty} and ${sellerVerbHas} got clear and marketable title thereto free 
               from all encumbrances, charges, claims and demands of any nature whatsoever and that the ${sellerTitle} 
-              have not done any act, deed, matter or thing whereby ${sellerPronounThey} are prevented from entering 
+              ${sellerVerbHas} not done any act, deed, matter or thing whereby ${sellerPronounThey} ${sellerVerbIs} prevented from entering 
               into this MOU on the terms and conditions stated herein in favour of the ${purchaserTitle}.
             </li>
             <li style="margin-bottom: 10px;">
-              The ${sellerTitle} alone are in exclusive use, enjoyment, occupation and possession of the said Flat as the 
-              owner thereof and have full power and absolute authority to sell, convey and transfer the said Flat to the 
+              The ${sellerTitle} alone ${sellerVerbIs} in exclusive use, enjoyment, occupation and possession of the ${saidProperty} as the 
+              ${ownerNoun} thereof and ${sellerVerbHas} full power and absolute authority to sell, convey and transfer the ${saidProperty} to the 
               ${purchaserTitle} on ownership basis.
             </li>
             <li style="margin-bottom: 10px;">
-              The ${sellerTitle} have not agreed to sell, transfer, alienate or encumber the said Flat or any part 
-              thereold and have not entered into any agreement orally or in writing to sell, transfer, alienate or encumber the said 
-              Flat or any part thereof to or in favour of any person whomsoever other than the ${purchaserTitle} herein.
+              The ${sellerTitle} ${sellerVerbHas} not agreed to sell, transfer, alienate or encumber the ${saidProperty} or any part 
+              thereof and ${sellerVerbHas} not entered into any agreement orally or in writing to sell, transfer, alienate or encumber the ${saidProperty} 
+              or any part thereof to or in favour of any person whomsoever other than the ${purchaserTitle} herein.
             </li>
             <li style="margin-bottom: 10px;">
-              The ${sellerTitle} have not received any token money, earnest money or any amount whatsoever from any person 
-              whomsoever in respect of the said Flat other than the ${purchaserTitle} herein.
+              The ${sellerTitle} ${sellerVerbHas} not received any token money, earnest money or any amount whatsoever from any person 
+              whomsoever in respect of the ${saidProperty} other than the ${purchaserTitle} herein.
             </li>
             <li style="margin-bottom: 10px;">
-              The said Flat is not the subject matter of any pending suit or attachment before or after judgment of any court of Law 
+              The ${saidProperty} is not the subject matter of any pending suit or attachment before or after judgment of any court of Law 
               or Authority for recovery of any debt, decreetal amount, Income tax, Gift Tax or any other amount by way of taxes 
               and/or penalties thereon.
             </li>
             <li style="margin-bottom: 10px;">
-              There are no subsisting orders of injunction or appointment of Court Receiver on the said Flat or any part thereof 
+              There are no subsisting orders of injunction or appointment of Court Receiver on the ${saidProperty} or any part thereof 
               issued by any Court of Law or other Authority.
             </li>
           </ol>
         </li>
 
         <li style="margin-bottom: 15px;">
-          The ${purchaserTitle} hereby agrees to purchase and acquire from the ${sellerTitle} and the 
-          ${sellerTitle} hereby agrees to sell and transfer unto the ${purchaserTitle} the said Flat along 
-          with the entire right title and interest of the ${sellerTitle} in the said Flat for a total consideration of 
+          The ${purchaserTitle} hereby ${purchaserVerbAgree} to purchase and acquire from the ${sellerTitle} and the 
+          ${sellerTitle} hereby ${sellerVerbAgree} to sell and transfer unto the ${purchaserTitle} the ${saidProperty} along 
+          with the entire right title and interest of the ${sellerTitle} in the ${saidProperty} for a total consideration of 
           <strong> Rs. ${data.property?.totalConsideration || "____"}/- (Rupees ${data.financials?.totalConsiderationWords || "____"})</strong>.
         </li>
 
@@ -527,13 +550,13 @@ const generateMouHTML = (data) => {
 
         <li style="margin-bottom: 15px;">
           The ${sellerTitle} SHALL SIGN THE FINAL Sale Deed and get it registered along with the ${purchaserTitle} 
-          at the time of full and final payment of consideration towards the Flat.
+          at the time of full and final payment of consideration towards the ${propUnit.toLowerCase()}.
         </li>
         <li style="margin-bottom: 15px;">
           The ${sellerTitle} shall provide all the chain of documents to the ${purchaserTitle}.
         </li>
         <li style="margin-bottom: 15px;">
-          The ${sellerTitle} do hereby agrees to pay the following dues till the handing over physical possession of the said Flat :-
+          The ${sellerTitle} do hereby ${sellerVerbAgree} to pay the following dues till the handing over physical possession of the ${saidProperty} :-
           <ol type="i" style="margin-top: 10px; padding-left: 20px;">
             <li style="margin-bottom: 8px;">Pay the Electricity Bill / Mahanagar Gas Bill / Maintenance Bill till date.</li>
             <li style="margin-bottom: 8px;">Society any other Outstanding Charges shall be paid by ${sellerTitle}.</li>
@@ -541,8 +564,8 @@ const generateMouHTML = (data) => {
           </ol>
         </li>
         <li style="margin-bottom: 15px;">
-          The ${sellerTitle} shall deliver the vacant peaceful and physical possession of the said flat and all other relevant 
-          document/s in respect of the flat to the ${purchaserTitle} on getting the full and final consideration.
+          The ${sellerTitle} shall deliver the vacant peaceful and physical possession of the ${saidProperty} and all other relevant 
+          document/s in respect of the ${propUnit.toLowerCase()} to the ${purchaserTitle} on getting the full and final consideration.
         </li>
         <li style="margin-bottom: 15px;">
           All costs/charges related to the Stamp Duty, Registration charges etc for this Agreement as well as the final Deed of Assignment 
