@@ -1,24 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import bgImage from "../assets/formbg.webp";
-import logo from "../assets/logoblue.png";
-
-// Import document thumbnail images
-import agreementForSaleImg from "../assets/agreementforsale.png";
-import declarationImg from "../assets/declaration.png";
-import indemnityBondImg from "../assets/Indemitybond.png";
-import commonFormImg from "../assets/commonform.png";
-import affidavitImg from "../assets/affidavit.png";
-
-// MOU, Gift Deed, and Heirship imports
-import mouImg from "../assets/affidavit.png";
-import giftDeedImg from "../assets/affidavit.png";
-import heirshipImg from "../assets/affidavit.png";
-
-// New Document Imports
-import willImg from "../assets/affidavit.png";
-import leaveLicenseImg from "../assets/affidavit.png";
-import reconveyanceImg from "../assets/affidavit.png";
+import bgImage from "../assets/pcbg.png";
+import logo from "../assets/logo.png";
 
 function AllDocuments() {
   const navigate = useNavigate();
@@ -30,99 +13,114 @@ function AllDocuments() {
     {
       id: "Agreement for Sale",
       title: "Agreement for Sale",
+      description:
+        "Legally binding contract outlining the terms and conditions of a property sale.",
       type: "standalone",
-      image: agreementForSaleImg,
     },
     {
       id: "MOU",
       title: "Memorandum of Understanding",
+      description:
+        "Formal agreement between parties establishing mutual goals and terms.",
       type: "standalone",
-      image: mouImg,
     },
     {
       id: "Gift Deed",
       title: "Gift Deed",
+      description:
+        "Secure legal template for the voluntary transfer of property ownership.",
       type: "giftDeed",
-      image: giftDeedImg,
     },
-    // NEWLY ADDED: Common Form Gift Deed
     {
       id: "Common Form Gift Deed",
       title: "Common Form Gift Deed",
+      description:
+        "Standardized format for executing gift deeds accurately and quickly.",
       type: "giftDeed",
-      image: commonFormImg,
     },
     {
       id: "Heirship",
       title: "Heirship (CIDCO Transfer)",
+      description:
+        "Essential documentation for establishing legal heirs for property transfer.",
       type: "standalone",
-      image: heirshipImg,
     },
     {
       id: "Will",
       title: "Will",
+      description:
+        "Testamentary document dictating the distribution of assets and properties.",
       type: "standalone",
-      image: willImg,
     },
     {
       id: "Leave and License",
       title: "Leave and License",
+      description:
+        "Standard agreement for renting property without transferring ownership.",
       type: "standalone",
-      image: leaveLicenseImg,
     },
     {
       id: "Reconveyence Deed",
       title: "Reconveyence Deed",
+      description:
+        "Document transferring property title back to the original owner.",
       type: "standalone",
-      image: reconveyanceImg,
     },
     {
       id: "Declaration",
       title: "Declaration Template",
+      description:
+        "Formal statement of facts required for various legal procedures.",
       type: "groupable",
-      image: declarationImg,
     },
     {
       id: "Indemnity Bond",
       title: "Indemnity Bond Template",
+      description:
+        "Protect against potential losses with this standardized security bond.",
       type: "groupable",
-      image: indemnityBondImg,
     },
     {
       id: "Common Form",
       title: "Common Legal Form",
+      description:
+        "Versatile foundational form required across multiple legal submissions.",
       type: "groupable",
-      image: commonFormImg,
     },
     {
       id: "Affidavit",
       title: "Affidavit Template",
+      description:
+        "Sworn statement of facts verified under oath for legal validity.",
       type: "groupable",
-      image: affidavitImg,
     },
     {
       id: "Annexure A",
       title: "Annexure A",
+      description:
+        "Supplementary documentation attachment for comprehensive filings.",
       type: "groupable",
-      image: commonFormImg,
     },
     {
       id: "Affidavit Cum Undertaking Loan",
       title: "Affidavit Cum Undertaking (Loan)",
+      description:
+        "Specialized sworn undertaking required for loan processing.",
       type: "groupable",
-      image: affidavitImg,
     },
     {
       id: "Consent Letter CIDCO",
       title: "Consent Letter (CIDCO Transfer)",
+      description:
+        "Official permission letter required for authority transfers.",
       type: "groupable",
-      image: declarationImg,
     },
     {
       id: "NOC",
       title: "No Objection Certificate (NOC)",
+      description:
+        "Standardized clearance certificate from authorized entities.",
       type: "groupable",
-      image: indemnityBondImg,
     },
   ];
 
@@ -137,30 +135,25 @@ function AllDocuments() {
     .filter((doc) => doc.type === "groupable")
     .map((doc) => doc.id);
 
-  // =========================================================================
   // USER CUSTOM GRADIENT STYLE
-  // =========================================================================
   const gradientStyle = {
     backgroundColor: "#8D81F2",
     backgroundImage:
       "linear-gradient(311deg, rgba(141, 129, 242, 1) 0%, rgba(255, 255, 255, 1) 100%)",
   };
 
-  // =========================================================================
   // SCROLL ANIMATION OBSERVER
-  // =========================================================================
   useEffect(() => {
     const observerOptions = {
       root: null,
-      rootMargin: "50px", // Triggers slightly before element enters the viewport
-      threshold: 0.1, // 10% of the element must be visible
+      rootMargin: "50px",
+      threshold: 0.1,
     };
 
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
           entry.target.classList.add("is-visible");
-          // Unobserve so it only animates once per load
           observer.unobserve(entry.target);
         }
       });
@@ -170,11 +163,10 @@ function AllDocuments() {
     elements.forEach((el) => observer.observe(el));
 
     return () => observer.disconnect();
-  }, [searchQuery]); // Re-run when search changes to animate new results
+  }, [searchQuery]);
 
   const handleChange = (docId) => {
     if (showError) setShowError(false);
-
     const selectedDocObj = availableDocuments.find((d) => d.id === docId);
 
     if (
@@ -203,7 +195,6 @@ function AllDocuments() {
 
   const handleAllDocs = (checked) => {
     if (showError) setShowError(false);
-
     if (checked) {
       setSelectedDocs([...groupableDocs]);
     } else {
@@ -224,7 +215,6 @@ function AllDocuments() {
 
     localStorage.setItem("selectedDocuments", JSON.stringify(selectedDocs));
 
-    // ROUTING LOGIC (Updated to handle Common Form Gift Deed)
     if (selectedDocs.includes("Agreement for Sale")) {
       navigate("/new-agreement");
     } else if (selectedDocs.includes("MOU")) {
@@ -246,12 +236,104 @@ function AllDocuments() {
     }
   };
 
+  // Helper function to render the sleek document cards
+  const renderDocumentCard = (doc, isSelected) => {
+    // Determine dynamic background style specifically for selected state
+    const cardStyle = isSelected
+      ? {
+          backgroundImage:
+            "linear-gradient(178deg, rgba(166, 133, 237, 1) 0%, rgba(255, 255, 255, 1) 100%)",
+        }
+      : {};
+
+    return (
+      <div
+        onClick={() => handleChange(doc.id)}
+        style={cardStyle}
+        className={`cursor-pointer group flex flex-col transition-all duration-300 h-full p-4 sm:p-5 rounded-none border-[0.5px] ${
+          isSelected
+            ? "border-transparent shadow-xl shadow-[#a685ed]/40 scale-[0.98]"
+            : "bg-white border-slate-200 hover:border-slate-300 hover:shadow-lg hover:-translate-y-0.5"
+        }`}
+      >
+        {/* Sleek Line Art Icon */}
+        <div
+          className={`mb-3 sm:mb-4 ${isSelected ? "text-white" : "text-slate-400 group-hover:text-[#a685ed]"}`}
+        >
+          <svg
+            className="w-5 h-5 sm:w-6 sm:h-6 transition-colors duration-300"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+            strokeWidth="1.5"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"
+            />
+          </svg>
+        </div>
+
+        {/* Card Title (Barlow Condensed) - Big, Bold, white when selected */}
+        <h3
+          className={`font-['Barlow_Condensed',sans-serif] font-medium text-2xl sm:text-[1.7rem] leading-tight tracking-wide mb-1.5 sm:mb-2 transition-colors duration-300 ${
+            isSelected ? "text-white" : "text-slate-900"
+          }`}
+        >
+          {doc.title}
+        </h3>
+
+        {/* Card Description (Poppins) - Smaller font size */}
+        <p
+          className={`font-poppins text-[10px] sm:text-[0.8rem] leading-relaxed transition-colors duration-300 ${
+            isSelected ? "text-slate-800 font-light" : "text-slate-500"
+          }`}
+        >
+          {doc.description}
+        </p>
+
+        {/* Custom Tick Box Indicator */}
+        {isSelected && (
+          <div className="absolute top-3 right-3 sm:top-4 sm:right-4">
+            <div className="bg-white text-[#a685ed] rounded-none p-1 shadow-md">
+              <svg
+                className="w-3.5 h-3.5 sm:w-4 sm:h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="3"
+                  d="M5 13l4 4L19 7"
+                ></path>
+              </svg>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <>
       <style>
         {`
+          @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap');
+
+          /* Font Setup */
           .font-futura {
             font-family: "Futura PT", system-ui, -apple-system, sans-serif;
+          }
+          
+          .font-poppins {
+            font-family: 'Poppins', sans-serif;
+          }
+
+          .font-pp-agrandir {
+            font-family: 'PP Agrandir', "Futura PT", system-ui, sans-serif;
           }
           
           .custom-slim-scroll::-webkit-scrollbar {
@@ -262,23 +344,20 @@ function AllDocuments() {
           }
           .custom-slim-scroll::-webkit-scrollbar-thumb {
             background-color: rgba(203, 213, 225, 0.8);
-            border-radius: 10px;
+            border-radius: 0px;
           }
           .custom-slim-scroll::-webkit-scrollbar-thumb:hover {
             background-color: rgba(148, 163, 184, 0.9);
           }
 
           @keyframes slide-in-top {
-            0% { transform: translate(-50%, -20px); opacity: 0; }
-            100% { transform: translate(-50%, 0); opacity: 1; }
+            0% { transform: translateY(20px); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
           }
           .animate-toast {
             animation: slide-in-top 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
           }
 
-          /* =========================================================
-             PERFECT SCROLL ANIMATIONS (Slow & Synced)
-             ========================================================= */
           .animate-on-scroll {
             opacity: 0;
             transform: translateY(40px);
@@ -290,13 +369,31 @@ function AllDocuments() {
             opacity: 1;
             transform: translateY(0);
           }
+
+          /* =========================================================
+             CLIP-TYPE ANIMATIONS 
+             ========================================================= */
+          @keyframes clipReveal {
+            0% { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); }
+            100% { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+          }
+          
+          .clip-type {
+            display: block;
+            clip-path: polygon(0 0, 0 0, 0 100%, 0 100%);
+            white-space: normal;
+          }
+          .type-1 { animation: clipReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.2s forwards; white-space: nowrap; }
+          .type-2 { animation: clipReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.5s forwards; white-space: nowrap; }
+          .type-3 { animation: clipReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.8s forwards; white-space: nowrap; }
+          .type-4 { animation: clipReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) 1.1s forwards; }
         `}
       </style>
 
       {/* ERROR TOAST */}
       {showError && (
-        <div className="fixed top-8 left-1/2 z-100 animate-toast font-futura">
-          <div className="bg-red-500 text-white px-6 py-3.5 shadow-xl shadow-red-500/20 flex items-center gap-3 border border-red-400 rounded">
+        <div className="fixed top-8 left-1/2 -translate-x-1/2 z-100 animate-toast font-futura">
+          <div className="bg-red-500 text-white px-6 py-3.5 shadow-xl shadow-red-500/20 flex items-center gap-3 border border-red-400 rounded-none">
             <svg
               className="w-5 h-5 shrink-0"
               fill="none"
@@ -310,15 +407,15 @@ function AllDocuments() {
                 d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
               ></path>
             </svg>
-            <span className="font-semibold text-sm md:text-base">
+            <span className="font-poppins font-medium text-sm md:text-base">
               Please select at least one document.
             </span>
           </div>
         </div>
       )}
 
-      {/* Changed to fixed inset-0 to prevent mobile double scroll issues */}
-      <div className="fixed inset-0 w-full overflow-hidden font-futura">
+      <div className="fixed inset-0 w-full overflow-hidden font-futura flex">
+        {/* BACKGROUND IMAGE */}
         <div
           className="absolute inset-0 z-0"
           style={{
@@ -329,14 +426,31 @@ function AllDocuments() {
           }}
         />
 
-        <img
-          src={logo}
-          alt="Logo"
-          className="fixed top-6 left-12 h-15 object-contain z-50 hidden lg:block"
-        />
+        {/* ================= LEFT SIDE: LOGO, TYPEWRITER TEXT & SUBTEXT ================= */}
+        <div className="hidden lg:flex absolute left-0 top-0 h-full w-1/2 z-10 flex-col justify-center px-16 xl:px-24">
+          <img
+            src={logo}
+            alt="Logo"
+            className="absolute top-12 left-22 h-16 object-contain"
+          />
 
-        <div className="absolute right-0 top-0 h-full w-full lg:w-1/2 z-10 flex flex-col bg-white/95 backdrop-blur-md shadow-2xl overflow-y-auto custom-slim-scroll">
-          {/* ================= MOBILE LOGO HEADER ================= */}
+          {/* MAIN HEADLINE WITH CLIP ANIMATION */}
+          <div className="flex flex-col items-start text-[#0169fe] text-[3.5rem] sm:text-[4.5rem] md:text-[7rem] lg:text-[8.5rem] xl:text-[9.5rem] leading-[0.85] tracking-normal font-barlow-condensed font-light uppercase">
+            <span className="clip-type type-1">DRAFT</span>
+            <span className="clip-type type-2">IN</span>
+            <span className="clip-type type-3">SECONDS</span>
+          </div>
+          {/* NEW SUB-HEADLINE */}
+          <p className="font-['Poppins',sans-serif] text-[0.75rem] md:text-[1.1rem] lg:text-[1.1rem] leading-snug font-light mt-4 md:mt-5 clip-type type-4 text-[#0169fe] opacity-90 tracking-wide max-w-sm md:max-w-md lg:max-w-lg whitespace-normal drop-shadow-sm">
+            Say goodbye to manual paperwork. Generate flawless & Accurate,
+            customized agreements instantly.
+          </p>
+        </div>
+
+        {/* ================= RIGHT SIDE: FORM ================= */}
+        {/* Restored White Background for the Form Container */}
+        <div className="absolute right-0 top-0 h-full w-full lg:w-1/2 z-20 flex flex-col bg-white/95 backdrop-blur-md shadow-2xl overflow-y-auto custom-slim-scroll border-l border-slate-200/50">
+          {/* MOBILE LOGO HEADER */}
           <div
             className="w-full flex justify-center lg:hidden py-2 shadow-sm shrink-0"
             style={gradientStyle}
@@ -348,30 +462,12 @@ function AllDocuments() {
             />
           </div>
 
-          <div className="w-full flex flex-col px-5 sm:px-10 lg:px-12 max-w-5xl mx-auto  lg:pt-10 pb-12">
+          <div className="w-full flex flex-col px-5 sm:px-10 lg:px-12 max-w-5xl mx-auto lg:pt-10 pb-12">
             <div className="mb-3 flex items-center gap-2 animate-on-scroll">
-              <h1 className="text-2xl mt-4 sm:text-3xl font-semibold text-slate-900 tracking-tight">
+              <h1 className="font-pp-agrandir text-2xl mt-4 sm:text-3xl font-medium text-slate-900 tracking-tight">
                 Select your Legal Templates
               </h1>
-              <svg
-                className="w-5 h-5 text-slate-400 mt-5 sm:mt-8"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                ></path>
-              </svg>
             </div>
-            <p className="text-xs sm:text-base text-[#7262EF] mb-6 max-w-full animate-on-scroll">
-              Access professionally verified, industry-standard document
-              templates in just a few clicks. Spend less time on paperwork and
-              more time growing your business. Leave the drafting to Draftonaut.
-            </p>
 
             {/* SMART SEARCH BAR */}
             <div className="relative mb-8 animate-on-scroll">
@@ -392,7 +488,7 @@ function AllDocuments() {
               </div>
               <input
                 type="search"
-                className="block w-full p-4 pl-10 text-sm text-slate-900 border border-slate-200 rounded-lg bg-white/50 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all shadow-sm"
+                className="font-pp-agrandir block w-full p-4 pl-10 text-sm text-slate-900 border-[0.5px] border-slate-200 rounded-none bg-white focus:ring-[#8D81F2] focus:border-[#8D81F2] outline-none transition-all shadow-sm placeholder-slate-400"
                 placeholder="Search templates (e.g., MOU, Affidavit, Gift Deed...)"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -423,75 +519,22 @@ function AllDocuments() {
             {filteredDocuments.filter((doc) => doc.type === "standalone")
               .length > 0 && (
               <div className="mb-8">
-                <h2 className="animate-on-scroll text-xs sm:text-sm font-bold text-[#7869F0] uppercase tracking-wider mb-4">
+                <h2 className="font-pp-agrandir animate-on-scroll text-xs sm:text-sm font-medium text-[#6253da] uppercase tracking-wider mb-4">
                   Standalone Agreements
                 </h2>
 
-                <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:gap-5">
                   {filteredDocuments
                     .filter((doc) => doc.type === "standalone")
-                    .map((doc, index) => {
-                      const isSelected = selectedDocs.includes(doc.id);
-                      return (
-                        <div
-                          key={doc.id}
-                          className="animate-on-scroll h-full"
-                          style={{ transitionDelay: `${(index % 4) * 0.1}s` }}
-                        >
-                          <div
-                            onClick={() => handleChange(doc.id)}
-                            className={`cursor-pointer group flex flex-col transition-all h-full ${
-                              isSelected
-                                ? "opacity-100"
-                                : "opacity-90 hover:opacity-100"
-                            }`}
-                          >
-                            <div
-                              className={`relative bg-white aspect-3/4 mb-2.5 rounded-lg border flex flex-col shadow-sm transition-all overflow-hidden ${
-                                isSelected
-                                  ? "border-blue-600 ring-2 ring-blue-600 ring-offset-2"
-                                  : "border-slate-200 group-hover:border-slate-300 group-hover:shadow-md"
-                              }`}
-                            >
-                              <img
-                                src={doc.image}
-                                alt={doc.title}
-                                className="w-full h-full object-cover object-top"
-                              />
-
-                              {isSelected && (
-                                <div className="absolute bottom-2 right-2 bg-blue-600 text-white rounded-full p-1 shadow-md">
-                                  <svg
-                                    className="w-3.5 h-3.5"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                  >
-                                    <path
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      strokeWidth="3"
-                                      d="M5 13l4 4L19 7"
-                                    ></path>
-                                  </svg>
-                                </div>
-                              )}
-                            </div>
-
-                            <p className="text-[10px] sm:text-xs text-slate-500 mb-0.5 truncate">
-                              Standard{" "}
-                              <span className="text-blue-600 font-medium">
-                                CIDCO
-                              </span>{" "}
-                              Template
-                            </p>
-                            <h3 className="font-semibold text-xs sm:text-sm text-slate-900 leading-snug pr-2">
-                              {doc.title}
-                            </h3>
-                          </div>
-                        </div>
-                      );
-                    })}
+                    .map((doc, index) => (
+                      <div
+                        key={doc.id}
+                        className="animate-on-scroll relative h-full"
+                        style={{ transitionDelay: `${(index % 4) * 0.1}s` }}
+                      >
+                        {renderDocumentCard(doc, selectedDocs.includes(doc.id))}
+                      </div>
+                    ))}
                 </div>
               </div>
             )}
@@ -499,18 +542,18 @@ function AllDocuments() {
             {filteredDocuments.filter((doc) => doc.type === "groupable")
               .length > 0 && (
               <>
-                <div className="w-full h-px bg-slate-200 mb-8 animate-on-scroll"></div>
+                <div className="w-full h-px bg-slate-200/60 mb-8 animate-on-scroll"></div>
 
                 {/* BUNDLE DOCUMENTS GRID */}
                 <div className="mb-6">
                   <div className="flex justify-between items-end mb-4 animate-on-scroll">
-                    <h2 className="text-xs sm:text-sm font-bold text-[#7869f0] uppercase tracking-wider">
+                    <h2 className="font-pp-agrandir text-xs sm:text-sm font-medium text-[#6253da] uppercase tracking-wider">
                       Bundle Documents
                     </h2>
-                    <label className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-blue-600 cursor-pointer hover:text-blue-700">
+                    <label className="font-poppins flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#5a4dd6] cursor-pointer hover:text-[#4233bd] transition-colors">
                       <input
                         type="checkbox"
-                        className="w-4 h-4 accent-blue-600 cursor-pointer rounded border-slate-300"
+                        className="w-4 h-4 accent-[#a685ed] cursor-pointer rounded-none border-slate-300"
                         checked={
                           groupableDocs.length > 0 &&
                           groupableDocs.every((doc) =>
@@ -523,158 +566,55 @@ function AllDocuments() {
                     </label>
                   </div>
 
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+                  <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:gap-5">
                     {filteredDocuments
                       .filter((doc) => doc.type === "groupable")
-                      .map((doc, index) => {
-                        const isSelected = selectedDocs.includes(doc.id);
-                        return (
-                          <div
-                            key={doc.id}
-                            className="animate-on-scroll h-full"
-                            style={{ transitionDelay: `${(index % 4) * 0.1}s` }}
-                          >
-                            <div
-                              onClick={() => handleChange(doc.id)}
-                              className={`cursor-pointer group flex flex-col transition-all h-full ${
-                                isSelected
-                                  ? "opacity-100"
-                                  : "opacity-90 hover:opacity-100"
-                              }`}
-                            >
-                              <div
-                                className={`relative bg-white aspect-3/4 mb-2.5 rounded-lg border flex flex-col shadow-sm transition-all overflow-hidden ${
-                                  isSelected
-                                    ? "border-blue-600 ring-2 ring-blue-600 ring-offset-2"
-                                    : "border-slate-200 group-hover:border-slate-300 group-hover:shadow-md"
-                                }`}
-                              >
-                                <img
-                                  src={doc.image}
-                                  alt={doc.title}
-                                  className="w-full h-full object-cover object-top"
-                                />
-
-                                {isSelected && (
-                                  <div className="absolute bottom-2 right-2 bg-blue-600 text-white rounded-full p-1 shadow-md">
-                                    <svg
-                                      className="w-3.5 h-3.5"
-                                      fill="none"
-                                      stroke="currentColor"
-                                      viewBox="0 0 24 24"
-                                    >
-                                      <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth="3"
-                                        d="M5 13l4 4L19 7"
-                                      ></path>
-                                    </svg>
-                                  </div>
-                                )}
-                              </div>
-
-                              <p className="text-[10px] sm:text-xs text-slate-500 mb-0.5 truncate">
-                                Standard{" "}
-                                <span className="text-blue-600 font-medium">
-                                  CIDCO
-                                </span>{" "}
-                                Template
-                              </p>
-                              <h3 className="font-semibold text-xs sm:text-sm text-slate-900 leading-snug pr-2">
-                                {doc.title}
-                              </h3>
-                            </div>
-                          </div>
-                        );
-                      })}
+                      .map((doc, index) => (
+                        <div
+                          key={doc.id}
+                          className="animate-on-scroll relative h-full"
+                          style={{ transitionDelay: `${(index % 4) * 0.1}s` }}
+                        >
+                          {renderDocumentCard(
+                            doc,
+                            selectedDocs.includes(doc.id),
+                          )}
+                        </div>
+                      ))}
                   </div>
                 </div>
               </>
             )}
 
-            <div className="w-full h-px bg-slate-200 mb-8 animate-on-scroll"></div>
+            <div className="w-full h-px bg-slate-200/60 mb-8 animate-on-scroll"></div>
 
             {/* GIFT DEED SECTION */}
             {filteredDocuments.filter((doc) => doc.type === "giftDeed").length >
               0 && (
               <div className="mb-8">
-                <h2 className="animate-on-scroll text-xs sm:text-sm font-bold text-[#7869f0] uppercase tracking-wider mb-4">
+                <h2 className="font-pp-agrandir animate-on-scroll text-xs sm:text-sm font-medium text-[#6253da] uppercase tracking-wider mb-4">
                   Gift Deed Template
                 </h2>
 
-                <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:gap-5">
                   {filteredDocuments
                     .filter((doc) => doc.type === "giftDeed")
-                    .map((doc, index) => {
-                      const isSelected = selectedDocs.includes(doc.id);
-                      return (
-                        <div
-                          key={doc.id}
-                          className="animate-on-scroll h-full"
-                          style={{ transitionDelay: `${(index % 4) * 0.1}s` }}
-                        >
-                          <div
-                            onClick={() => handleChange(doc.id)}
-                            className={`cursor-pointer group flex flex-col transition-all h-full ${
-                              isSelected
-                                ? "opacity-100"
-                                : "opacity-90 hover:opacity-100"
-                            }`}
-                          >
-                            <div
-                              className={`relative bg-white aspect-3/4 mb-2.5 rounded-lg border flex flex-col shadow-sm transition-all overflow-hidden ${
-                                isSelected
-                                  ? "border-blue-600 ring-2 ring-blue-600 ring-offset-2"
-                                  : "border-slate-200 group-hover:border-slate-300 group-hover:shadow-md"
-                              }`}
-                            >
-                              <img
-                                src={doc.image}
-                                alt={doc.title}
-                                className="w-full h-full object-cover object-top"
-                              />
-
-                              {isSelected && (
-                                <div className="absolute bottom-2 right-2 bg-blue-600 text-white rounded-full p-1 shadow-md">
-                                  <svg
-                                    className="w-3.5 h-3.5"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                  >
-                                    <path
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      strokeWidth="3"
-                                      d="M5 13l4 4L19 7"
-                                    ></path>
-                                  </svg>
-                                </div>
-                              )}
-                            </div>
-
-                            <p className="text-[10px] sm:text-xs text-slate-500 mb-0.5 truncate">
-                              Standard{" "}
-                              <span className="text-blue-600 font-medium">
-                                CIDCO
-                              </span>{" "}
-                              Template
-                            </p>
-                            <h3 className="font-semibold text-xs sm:text-sm text-slate-900 leading-snug pr-2">
-                              {doc.title}
-                            </h3>
-                          </div>
-                        </div>
-                      );
-                    })}
+                    .map((doc, index) => (
+                      <div
+                        key={doc.id}
+                        className="animate-on-scroll relative h-full"
+                        style={{ transitionDelay: `${(index % 4) * 0.1}s` }}
+                      >
+                        {renderDocumentCard(doc, selectedDocs.includes(doc.id))}
+                      </div>
+                    ))}
                 </div>
               </div>
             )}
 
             {/* No Results Message */}
             {filteredDocuments.length === 0 && (
-              <div className="text-center py-10 text-slate-500 animate-on-scroll">
+              <div className="text-center py-10 text-slate-500 animate-on-scroll bg-slate-50 rounded-none border-[0.5px] border-slate-200 p-8">
                 <svg
                   className="w-12 h-12 mx-auto mb-3 text-slate-300"
                   fill="none"
@@ -688,7 +628,9 @@ function AllDocuments() {
                     d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
                   ></path>
                 </svg>
-                <p>No documents found matching "{searchQuery}"</p>
+                <p className="font-poppins">
+                  No documents found matching "{searchQuery}"
+                </p>
               </div>
             )}
 
@@ -701,10 +643,10 @@ function AllDocuments() {
                 type="button"
                 onClick={handleContinue}
                 style={gradientStyle}
-                className="w-full text-white py-3.5 md:py-4 rounded-none text-sm sm:text-base md:text-lg font-bold transition-all shadow-lg hover:opacity-90 active:scale-[0.98] flex justify-center items-center gap-2"
+                className="font-pp-agrandir w-full text-white py-4 md:py-5 rounded-none text-sm sm:text-base md:text-lg font-medium transition-all shadow-lg hover:shadow-xl hover:shadow-[#8D81F2]/20 hover:opacity-95 active:scale-[0.98] flex justify-center items-center gap-2"
               >
-                Continue with {selectedDocs.length} Document
-                {selectedDocs.length !== 1 ? "s" : ""}
+                CONTINUE WITH {selectedDocs.length} DOCUMENT
+                {selectedDocs.length !== 1 ? "S" : ""}
                 <svg
                   className="w-5 h-5"
                   fill="none"

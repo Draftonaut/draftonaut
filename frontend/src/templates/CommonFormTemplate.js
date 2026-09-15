@@ -768,7 +768,7 @@ export const commonFormTemplate = (data) => {
         
         <p style="text-align: justify; margin: 0 0 10px 0;">${pProSubj} hereby give ${pProPoss} consent for the proposed transfer of shares and interest <strong>${purchaserName}</strong>, in the capital/property to ${pProObj} as required under Rule 24(1) {b) of the Maharashtra Co-Operative Housing Societies Rules 1961.</p>
         
-        <p style="text-align: justify; margin: 0 0 10px 0;">${capitalize(pProPoss)} name and address is as under:<br>
+        <p style="text-align: left; margin: 0 0 10px 0;">${capitalize(pProPoss)} name and address is as under:<br>
         <strong>${purchaserName}</strong><br>
         <strong>${data.purchaserAddress || "(PURCHASER ADDRESS.)"}</strong></p>
         
@@ -825,7 +825,7 @@ export const commonFormTemplate = (data) => {
         
         <p style="text-align: justify; margin: 0 0 10px 0;">7. ${sProSubj} hereby undertake to discharge any liabilities to the said society, which related to the period of ${sProPoss} memberships with the said society and have become payable by ${sProObj} after cessation of ${sProPoss} memberships due to any demand made by the local authority, Government or by any other authority on any account, after cessation of ${sProPoss} memberships.</p>
         
-        <p style="text-align: justify; margin: 0 0 10px 0;">8. ${sProSubj} propose to transfer the said shares and ${sProPoss} interest in the capital/property of the said society on the following grounds :<br>
+        <p style="text-align: left; margin: 0 0 10px 0;">8. ${sProSubj} propose to transfer the said shares and ${sProPoss} interest in the capital/property of the said society on the following grounds :<br>
         (i) __________________________________________________________________<br>
         (ii) __________________________________________________________________<br>
         (iii) __________________________________________________________________</p>

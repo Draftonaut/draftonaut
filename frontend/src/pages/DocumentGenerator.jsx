@@ -1,8 +1,9 @@
 import { useMemo, useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 
-import bgImage from "../assets/formbg.webp";
-import logo from "../assets/logoblue.png";
+// Updated to match your inspo code background and logo
+import bgImage from "../assets/pcbg.png";
+import logo from "../assets/logo.png";
 
 import { declarationTemplate } from "../templates/DeclarationTemplate";
 import { indemnityBondTemplate } from "../templates/IndemnityBondTemplate";
@@ -15,23 +16,25 @@ import { affidavitLoanTemplate } from "../templates/affidavitLoanTemplate";
 import { nocTemplate } from "../templates/nocTemplate";
 
 const SectionHeader = ({ number, title }) => (
-  <div className="flex items-center mt-8 mb-4">
-    <div className="w-7 h-7 bg-[#8D81F2] text-white flex items-center justify-center font-bold rounded-sm mr-3 text-base">
+  <div className="flex items-center mt-8 mb-4 animate-on-scroll">
+    <div className="w-7 h-7 bg-[#8D81F2] text-white flex items-center justify-center font-medium rounded-none mr-3 text-base">
       {number}
     </div>
-    <h2 className="text-xl font-extrabold text-slate-900">{title}</h2>
+    <h2 className="text-xl sm:text-2xl font-pp-agrandir font-medium text-slate-900 tracking-tight">
+      {title}
+    </h2>
   </div>
 );
 
 const Label = ({ children }) => (
-  <label className="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">
+  <label className="block text-xs font-poppins font-medium text-slate-500 uppercase tracking-wider mb-1.5">
     {children}
   </label>
 );
 
 const Input = ({ className = "", ...props }) => (
   <input
-    className={`w-full bg-white border border-slate-200 p-2.5 outline-none focus:border-[#8D81F2] transition-colors text-slate-700 rounded-sm text-sm placeholder:text-slate-400 ${className}`}
+    className={`font-poppins w-full bg-white border-[0.5px] border-slate-200 p-3 outline-none focus:border-[#8D81F2] transition-all text-slate-700 rounded-none text-sm placeholder:text-slate-400 shadow-sm ${className}`}
     {...props}
   />
 );
@@ -45,8 +48,6 @@ function DocumentGenerator() {
   }, []);
 
   const [isExtracting, setIsExtracting] = useState(false);
-
-  // Property Type State (Defaults to Flat)
   const [propertyType, setPropertyType] = useState("Flat");
 
   const [formData, setFormData] = useState({
@@ -230,9 +231,8 @@ function DocumentGenerator() {
 
     const finalData = {
       ...formData,
-      // Pass the property type to the templates
-      propertyType: propertyType.toLowerCase(), // Outputs: "flat", "shop", "apartment", "row house", "unit"
-      propertyTypeTitle: propertyType, // Outputs: "Flat", "Shop", "Apartment", "Row House", "Unit"
+      propertyType: propertyType.toLowerCase(),
+      propertyTypeTitle: propertyType,
 
       sellers,
       purchasers,
@@ -270,27 +270,23 @@ function DocumentGenerator() {
         title: "Affidavit",
         html: affidavitTemplate(finalData),
       });
-
     if (selectedDocs.includes("Annexure A"))
       documents.push({
         title: "Annexure A",
         html: annexureATemplate(finalData),
       });
-
     if (selectedDocs.includes("Consent Letter CIDCO")) {
       documents.push({
         title: "Consent Letter (CIDCO Transfer)",
         html: consentLetterTemplate(finalData),
       });
     }
-
     if (selectedDocs.includes("Affidavit Cum Undertaking Loan")) {
       documents.push({
         title: "Affidavit Cum Undertaking (Loan)",
         html: affidavitLoanTemplate(finalData),
       });
     }
-
     if (selectedDocs.includes("NOC")) {
       documents.push({
         title: "No Objection Certificate (NOC)",
@@ -304,25 +300,36 @@ function DocumentGenerator() {
   };
 
   return (
-    <div className="fixed inset-0 w-full h-full overflow-hidden bg-slate-50 font-futura">
+    <>
       <style>
         {`
+          @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap');
+
+          /* Font Setup */
           .font-futura {
             font-family: "Futura PT", system-ui, -apple-system, sans-serif;
           }
-          .custom-scrollbar::-webkit-scrollbar {
+          .font-poppins {
+            font-family: 'Poppins', sans-serif;
+          }
+          .font-pp-agrandir {
+            font-family: 'PP Agrandir', "Futura PT", system-ui, sans-serif;
+          }
+          
+          .custom-slim-scroll::-webkit-scrollbar {
             width: 6px;
           }
-          .custom-scrollbar::-webkit-scrollbar-track {
-            background: #f1f5f9;
+          .custom-slim-scroll::-webkit-scrollbar-track {
+            background: transparent;
           }
-          .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 3px;
+          .custom-slim-scroll::-webkit-scrollbar-thumb {
+            background-color: rgba(203, 213, 225, 0.8);
+            border-radius: 0px;
           }
-          .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
+          .custom-slim-scroll::-webkit-scrollbar-thumb:hover {
+            background-color: rgba(148, 163, 184, 0.9);
           }
+
           .animate-on-scroll {
             opacity: 0;
             transform: translateY(40px);
@@ -333,478 +340,537 @@ function DocumentGenerator() {
             opacity: 1;
             transform: translateY(0);
           }
+
+          /* CLIP-TYPE ANIMATIONS */
+          @keyframes clipReveal {
+            0% { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); }
+            100% { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+          }
+          .clip-type {
+            display: block;
+            clip-path: polygon(0 0, 0 0, 0 100%, 0 100%);
+            white-space: normal;
+          }
+          .type-1 { animation: clipReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.2s forwards; white-space: nowrap; }
+          .type-2 { animation: clipReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.5s forwards; white-space: nowrap; }
+          .type-3 { animation: clipReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.8s forwards; white-space: nowrap; }
+          .type-4 { animation: clipReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) 1.1s forwards; }
         `}
       </style>
 
-      <div
-        className="absolute inset-0 z-0 hidden lg:block"
-        style={{
-          backgroundImage: `url(${bgImage})`,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-          backgroundRepeat: "no-repeat",
-        }}
-      />
-      <img
-        src={logo}
-        alt="Logo"
-        className="fixed top-6 left-12 h-15 object-contain z-50 hidden lg:block"
-      />
-
-      <div
-        ref={scrollRef}
-        className="absolute right-0 top-0 h-full w-full lg:w-[55%] xl:w-[50%] z-10 flex flex-col bg-white shadow-[-20px_0_40px_rgba(0,0,0,0.05)] overflow-y-auto custom-scrollbar"
-      >
+      <div className="fixed inset-0 w-full overflow-hidden font-futura flex">
+        {/* BACKGROUND IMAGE */}
         <div
-          className="w-full flex justify-center lg:hidden py-2 shadow-sm shrink-0"
-          style={gradientStyle}
-        >
+          className="absolute inset-0 z-0"
+          style={{
+            backgroundImage: `url(${bgImage})`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+            backgroundRepeat: "no-repeat",
+          }}
+        />
+
+        {/* ================= LEFT SIDE: LOGO, TYPEWRITER TEXT & SUBTEXT ================= */}
+        <div className="hidden lg:flex absolute left-0 top-0 h-full w-1/2 z-10 flex-col justify-center px-16 xl:px-24">
           <img
             src={logo}
             alt="Logo"
-            className="h-14 object-contain brightness-0 invert"
+            className="absolute top-12 left-22 h-16 object-contain"
           />
+
+          {/* MAIN HEADLINE */}
+          <div className="flex flex-col items-start text-[#0169fe] text-[3.5rem] sm:text-[4.5rem] md:text-[7rem] lg:text-[8.5rem] xl:text-[9.5rem] leading-[0.85] tracking-normal font-barlow-condensed font-light uppercase">
+            <span className="clip-type type-1">DRAFT</span>
+            <span className="clip-type type-2">IN</span>
+            <span className="clip-type type-3">SECONDS</span>
+          </div>
+          {/* SUB-HEADLINE */}
+          <p className="font-poppins text-[0.75rem] md:text-[1.1rem] lg:text-[1.1rem] leading-snug font-light mt-4 md:mt-5 clip-type type-4 text-[#0169fe] opacity-90 tracking-wide max-w-sm md:max-w-md lg:max-w-lg whitespace-normal drop-shadow-sm">
+            Say goodbye to manual paperwork. Generate flawless & Accurate,
+            customized agreements instantly.
+          </p>
         </div>
 
-        <div className="w-full max-w-3xl mx-auto p-6 lg:p-10 flex flex-col">
+        {/* ================= RIGHT SIDE: FORM ================= */}
+        <div
+          ref={scrollRef}
+          className="absolute right-0 top-0 h-full w-full lg:w-1/2 z-20 flex flex-col bg-white/95 backdrop-blur-md shadow-2xl overflow-y-auto custom-slim-scroll border-l border-slate-200/50"
+        >
+          {/* MOBILE LOGO HEADER */}
           <div
-            className="mb-6 animate-on-scroll"
-            style={{ transitionDelay: "0.1s" }}
+            className="w-full flex justify-center lg:hidden py-2 shadow-sm shrink-0"
+            style={gradientStyle}
           >
-            <div className="inline-block bg-[#f8f7ff] text-[#8D81F2] font-bold text-[10px] px-2.5 py-1 mb-3 rounded-sm tracking-widest uppercase border border-[#efedff]">
-              AI Powered Agreement
-            </div>
-            <h1 className="text-2xl lg:text-3xl font-extrabold text-slate-900 mb-2 tracking-tight">
-              Generate New Agreement
-            </h1>
-            <p className="text-slate-500 text-sm">
-              Fill in the details below to draft your legal document instantly.
-            </p>
-          </div>
-
-          <hr
-            className="border-slate-100 mb-6 animate-on-scroll"
-            style={{ transitionDelay: "0.1s" }}
-          />
-
-          <div
-            className="mb-6 relative animate-on-scroll"
-            style={{ transitionDelay: "0.2s" }}
-          >
-            <input
-              type="file"
-              accept=".pdf, .png, .jpg, .jpeg, .doc, .docx"
-              onChange={handleFileUpload}
-              className="hidden"
-              id="ai-autofill-upload"
-              disabled={isExtracting}
+            <img
+              src={logo}
+              alt="Logo"
+              className="h-14 object-contain brightness-0 invert"
             />
-            <label
-              htmlFor="ai-autofill-upload"
-              className={`flex items-center justify-center w-full py-4 bg-[#f8fafc] border border-slate-300 hover:border-[#8D81F2] transition-all rounded-md cursor-pointer group ${
-                isExtracting ? "opacity-60 cursor-not-allowed" : ""
-              }`}
-            >
-              <svg
-                className="w-5 h-5 mr-3 text-slate-400 group-hover:text-[#8D81F2] transition-colors"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
-                />
-              </svg>
-              <span className="text-sm font-bold text-slate-600 group-hover:text-[#8D81F2] transition-colors tracking-wide">
-                UPLOAD DOCUMENT TO AUTO-FILL
-              </span>
-            </label>
-
-            {isExtracting && (
-              <div className="absolute inset-0 bg-white/90 z-20 flex flex-col items-center justify-center backdrop-blur-sm rounded-md">
-                <div className="w-6 h-6 border-3 border-[#8D81F2] border-t-transparent rounded-full animate-spin mb-2"></div>
-                <span className="text-xs font-bold text-[#8D81F2] tracking-wide">
-                  Extracting Data...
-                </span>
-              </div>
-            )}
           </div>
 
-          {selectedDocs.length > 0 && (
+          <div className="w-full flex flex-col px-5 sm:px-10 lg:px-12 max-w-5xl mx-auto lg:pt-10 pb-12">
             <div
-              className="mb-6 bg-[#f8fafc] border border-slate-200 p-4 rounded-md animate-on-scroll"
+              className="mb-6 animate-on-scroll"
+              style={{ transitionDelay: "0.1s" }}
+            >
+              <div className="inline-block font-poppins bg-[#f8f7ff] text-[#8D81F2] font-medium text-[10px] px-3 py-1.5 mb-3 rounded-none tracking-widest uppercase border-[0.5px] border-[#efedff]">
+                AI Powered Agreement
+              </div>
+              <h1 className="font-pp-agrandir text-2xl lg:text-3xl font-medium text-slate-900 mb-2 tracking-tight">
+                Generate New Agreement
+              </h1>
+              <p className="font-poppins text-slate-500 text-sm font-light">
+                Fill in the details below to draft your legal document
+                instantly.
+              </p>
+            </div>
+
+            <hr
+              className="border-slate-100 mb-6 animate-on-scroll"
+              style={{ transitionDelay: "0.1s" }}
+            />
+
+            {/* UPLOAD SECTION */}
+            <div
+              className="mb-6 relative animate-on-scroll"
               style={{ transitionDelay: "0.2s" }}
             >
-              <Label>Selected Documents for Generation</Label>
-              <div className="flex flex-wrap gap-2 mt-2">
-                {selectedDocs.map((doc) => (
-                  <span
-                    key={doc}
-                    className="bg-white border border-slate-300 text-slate-700 px-2.5 py-1 text-xs rounded-full font-medium"
-                  >
-                    {doc}
+              <input
+                type="file"
+                accept=".pdf, .png, .jpg, .jpeg, .doc, .docx"
+                onChange={handleFileUpload}
+                className="hidden"
+                id="ai-autofill-upload"
+                disabled={isExtracting}
+              />
+              <label
+                htmlFor="ai-autofill-upload"
+                className={`flex items-center justify-center w-full py-5 bg-[#f8fafc] border-[0.5px] border-slate-300 hover:border-[#8D81F2] transition-all rounded-none cursor-pointer group shadow-sm ${
+                  isExtracting ? "opacity-60 cursor-not-allowed" : ""
+                }`}
+              >
+                <svg
+                  className="w-5 h-5 mr-3 text-slate-400 group-hover:text-[#8D81F2] transition-colors"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="1.5"
+                    d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+                  />
+                </svg>
+                <span className="font-poppins text-xs font-medium text-slate-600 group-hover:text-[#8D81F2] transition-colors tracking-widest uppercase">
+                  UPLOAD DOCUMENT TO AUTO-FILL
+                </span>
+              </label>
+
+              {isExtracting && (
+                <div className="absolute inset-0 bg-white/90 z-20 flex flex-col items-center justify-center backdrop-blur-sm rounded-none">
+                  <div className="w-6 h-6 border-[2.5px] border-[#8D81F2] border-t-transparent rounded-full animate-spin mb-2"></div>
+                  <span className="font-poppins text-xs font-medium text-[#8D81F2] tracking-wide uppercase">
+                    Extracting Data...
                   </span>
-                ))}
+                </div>
+              )}
+            </div>
+
+            {/* SELECTED DOCUMENTS LIST */}
+            {selectedDocs.length > 0 && (
+              <div
+                className="mb-6 bg-[#f8fafc] border-[0.5px] border-slate-200 p-4 rounded-none animate-on-scroll shadow-sm"
+                style={{ transitionDelay: "0.2s" }}
+              >
+                <Label>Selected Documents</Label>
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {selectedDocs.map((doc) => (
+                    <span
+                      key={doc}
+                      className="font-poppins bg-white border-[0.5px] border-slate-300 text-slate-700 px-3 py-1.5 text-[10px] uppercase tracking-wider rounded-none font-medium"
+                    >
+                      {doc}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div
+              className="animate-on-scroll"
+              style={{ transitionDelay: "0.3s" }}
+            >
+              <SectionHeader number="1" title="Property & Document Details" />
+              <div className="bg-[#fcfdff] border-[0.5px] border-slate-200 p-5 rounded-none mb-4 shadow-sm">
+                <div className="mb-6">
+                  <Label>Select Property Type</Label>
+                  <div className="flex flex-wrap gap-3 mt-2">
+                    {["Flat", "Shop", "Apartment", "Row House", "Unit"].map(
+                      (type) => (
+                        <label
+                          key={type}
+                          className={`font-poppins flex items-center gap-2 px-4 py-2 border-[0.5px] rounded-none cursor-pointer transition-all ${
+                            propertyType === type
+                              ? "border-[#8D81F2] bg-[#f8f7ff] text-[#8D81F2]"
+                              : "border-slate-200 hover:border-slate-300 bg-white"
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="propertyType"
+                            value={type}
+                            checked={propertyType === type}
+                            onChange={(e) => setPropertyType(e.target.value)}
+                            className="w-3.5 h-3.5 accent-[#8D81F2] rounded-none"
+                          />
+                          <span className="font-medium text-xs tracking-wide uppercase">
+                            {type}
+                          </span>
+                        </label>
+                      ),
+                    )}
+                  </div>
+                </div>
+
+                <hr className="border-slate-100 mb-5" />
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label>Place of Execution</Label>
+                    <Input
+                      name="placeOfExecution"
+                      placeholder="e.g. Mumbai"
+                      value={formData.placeOfExecution}
+                      onChange={handleChange}
+                    />
+                  </div>
+                  <div>
+                    <Label>Society Name</Label>
+                    <Input
+                      name="societyName"
+                      placeholder="e.g. Sunrise CHS"
+                      value={formData.societyName}
+                      onChange={handleChange}
+                    />
+                  </div>
+                  <div>
+                    <Label>{propertyType} No.</Label>
+                    <Input
+                      name="flatNo"
+                      placeholder={`e.g. ${
+                        propertyType === "Shop" ? "10" : "402"
+                      }`}
+                      value={formData.flatNo}
+                      onChange={handleChange}
+                    />
+                  </div>
+                  <div>
+                    <Label>Building Address</Label>
+                    <Input
+                      name="buildingAddress"
+                      placeholder="e.g. Wing A"
+                      value={formData.buildingAddress}
+                      onChange={handleChange}
+                    />
+                  </div>
+                  <div className="md:col-span-2">
+                    <Label>Property Full Address</Label>
+                    <textarea
+                      name="propertyAddress"
+                      placeholder="Enter the complete address here..."
+                      value={formData.propertyAddress}
+                      onChange={handleChange}
+                      className="font-poppins w-full bg-white border-[0.5px] border-slate-200 p-3 outline-none focus:border-[#8D81F2] transition-colors text-slate-700 text-sm rounded-none placeholder:text-slate-400 h-20 resize-none shadow-sm"
+                    />
+                  </div>
+                  <div>
+                    <Label>Share Certificate Number</Label>
+                    <Input
+                      name="shareCertificateNumber"
+                      placeholder="e.g. 1502"
+                      value={formData.shareCertificateNumber}
+                      onChange={handleChange}
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <Label>Distinctive From</Label>
+                      <Input
+                        type="number"
+                        name="shareDistinctiveFrom"
+                        placeholder="From"
+                        value={formData.shareDistinctiveFrom}
+                        onChange={handleChange}
+                      />
+                    </div>
+                    <div>
+                      <Label>Distinctive To</Label>
+                      <Input
+                        type="number"
+                        name="shareDistinctiveTo"
+                        placeholder="To"
+                        value={formData.shareDistinctiveTo}
+                        onChange={handleChange}
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
-          )}
 
-          <div
-            className="animate-on-scroll"
-            style={{ transitionDelay: "0.3s" }}
-          >
-            <SectionHeader number="1" title="Property & Document Details" />
-            <div className="bg-[#fcfdff] border border-slate-200 p-4 rounded-md mb-4">
-              {/* Property Type Radio Buttons with "Unit" added */}
-              <div className="mb-6">
-                <Label>Select Property Type</Label>
-                <div className="flex flex-wrap gap-3 mt-2">
-                  {["Flat", "Shop", "Apartment", "Row House", "Unit"].map(
-                    (type) => (
-                      <label
-                        key={type}
-                        className={`flex items-center gap-2 px-4 py-2 border rounded-md cursor-pointer transition-all ${
-                          propertyType === type
-                            ? "border-[#8D81F2] bg-[#f8f7ff] text-[#8D81F2]"
-                            : "border-slate-200 hover:border-slate-300"
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name="propertyType"
-                          value={type}
-                          checked={propertyType === type}
-                          onChange={(e) => setPropertyType(e.target.value)}
-                          className="w-4 h-4 accent-[#8D81F2]"
-                        />
-                        <span className="font-medium text-sm">{type}</span>
-                      </label>
-                    ),
+            <div
+              className="animate-on-scroll"
+              style={{ transitionDelay: "0.4s" }}
+            >
+              <SectionHeader number="2" title="Transaction Details" />
+              <div className="bg-[#fcfdff] border-[0.5px] border-slate-200 p-5 rounded-none mb-4 shadow-sm">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label>Total Consideration Amount</Label>
+                    <Input
+                      type="number"
+                      name="totalConsideration"
+                      placeholder="Amount in Rs."
+                      value={formData.totalConsideration}
+                      onChange={handleChange}
+                    />
+                  </div>
+                  <div>
+                    <Label>Bank Name</Label>
+                    <Input
+                      name="bankName"
+                      placeholder="e.g. HDFC Bank"
+                      value={formData.bankName}
+                      onChange={handleChange}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <hr className="border-slate-100 my-6 animate-on-scroll" />
+
+            <div className="animate-on-scroll">
+              <SectionHeader number="3" title="Seller Details" />
+              <div className="bg-[#fcfdff] border-[0.5px] border-slate-200 p-5 rounded-none mb-4 shadow-sm">
+                <Label>Common Address For All Sellers</Label>
+                <Input
+                  name="sellerAddress"
+                  placeholder="Enter the shared residential address here..."
+                  value={formData.sellerAddress}
+                  onChange={handleChange}
+                />
+              </div>
+            </div>
+
+            {sellers.map((seller, index) => (
+              <div
+                key={`seller-${index}`}
+                className="bg-white border-[0.5px] border-slate-200 p-5 rounded-none mb-4 shadow-sm relative animate-on-scroll"
+                style={{ transitionDelay: `${index * 0.1}s` }}
+              >
+                <div className="flex justify-between items-center mb-4">
+                  <h3 className="font-poppins text-[#8D81F2] font-medium text-[10px] tracking-widest uppercase border-[0.5px] border-[#8D81F2] px-2 py-1 bg-[#f8f7ff]">
+                    Seller #{index + 1}
+                  </h3>
+                  {sellers.length > 1 && (
+                    <button
+                      onClick={() => removeSeller(index)}
+                      className="font-poppins text-red-400 hover:text-red-600 text-[10px] font-medium uppercase tracking-widest transition-colors"
+                    >
+                      Remove
+                    </button>
                   )}
                 </div>
-              </div>
-
-              <hr className="border-slate-100 mb-5" />
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <Label>Place of Execution</Label>
-                  <Input
-                    name="placeOfExecution"
-                    placeholder="e.g. Mumbai"
-                    value={formData.placeOfExecution}
-                    onChange={handleChange}
-                  />
-                </div>
-                <div>
-                  <Label>Society Name</Label>
-                  <Input
-                    name="societyName"
-                    placeholder="e.g. Sunrise CHS"
-                    value={formData.societyName}
-                    onChange={handleChange}
-                  />
-                </div>
-                <div>
-                  <Label>{propertyType} No.</Label>
-                  <Input
-                    name="flatNo"
-                    placeholder={`e.g. ${propertyType === "Shop" ? "10" : "402"}`}
-                    value={formData.flatNo}
-                    onChange={handleChange}
-                  />
-                </div>
-                <div>
-                  <Label>Building Address</Label>
-                  <Input
-                    name="buildingAddress"
-                    placeholder="e.g. Wing A"
-                    value={formData.buildingAddress}
-                    onChange={handleChange}
-                  />
-                </div>
-                <div className="md:col-span-2">
-                  <Label>Property Full Address</Label>
-                  <textarea
-                    name="propertyAddress"
-                    placeholder="Enter the complete address here..."
-                    value={formData.propertyAddress}
-                    onChange={handleChange}
-                    className="w-full bg-white border border-slate-200 p-2.5 outline-none focus:border-[#8D81F2] transition-colors text-slate-700 text-sm rounded-sm placeholder:text-slate-400 h-16 resize-none"
-                  />
-                </div>
-                <div>
-                  <Label>Share Certificate Number</Label>
-                  <Input
-                    name="shareCertificateNumber"
-                    placeholder="e.g. 1502"
-                    value={formData.shareCertificateNumber}
-                    onChange={handleChange}
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <Label>Distinctive From</Label>
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                  <div className="md:col-span-2">
+                    <Label>Title</Label>
+                    <select
+                      value={seller.title}
+                      onChange={(e) =>
+                        updateSeller(index, "title", e.target.value)
+                      }
+                      className="font-poppins w-full bg-white border-[0.5px] border-slate-200 p-3 outline-none focus:border-[#8D81F2] text-slate-700 text-sm rounded-none appearance-none cursor-pointer shadow-sm"
+                    >
+                      <option value="Shri">Shri</option>
+                      <option value="Smt.">Smt.</option>
+                      <option value="Mr.">Mr.</option>
+                      <option value="Mrs.">Mrs.</option>
+                      <option value="Ms.">Ms.</option>
+                    </select>
+                  </div>
+                  <div className="md:col-span-5">
+                    <Label>Full Legal Name</Label>
                     <Input
-                      type="number"
-                      name="shareDistinctiveFrom"
-                      placeholder="From"
-                      value={formData.shareDistinctiveFrom}
-                      onChange={handleChange}
+                      placeholder="e.g. John Doe"
+                      value={seller.name}
+                      onChange={(e) =>
+                        updateSeller(index, "name", e.target.value)
+                      }
                     />
                   </div>
-                  <div>
-                    <Label>Distinctive To</Label>
+                  <div className="md:col-span-2">
+                    <Label>Age</Label>
                     <Input
                       type="number"
-                      name="shareDistinctiveTo"
-                      placeholder="To"
-                      value={formData.shareDistinctiveTo}
-                      onChange={handleChange}
+                      placeholder="Years"
+                      value={seller.age}
+                      onChange={(e) =>
+                        updateSeller(index, "age", e.target.value)
+                      }
+                    />
+                  </div>
+                  <div className="md:col-span-3">
+                    <Label>PAN Card No.</Label>
+                    <Input
+                      placeholder="ABCDE1234F"
+                      value={seller.pan}
+                      onChange={(e) =>
+                        updateSeller(index, "pan", e.target.value)
+                      }
+                      className="uppercase"
                     />
                   </div>
                 </div>
               </div>
-            </div>
-          </div>
+            ))}
 
-          <div
-            className="animate-on-scroll"
-            style={{ transitionDelay: "0.4s" }}
-          >
-            <SectionHeader number="2" title="Transaction Details" />
-            <div className="bg-[#fcfdff] border border-slate-200 p-4 rounded-md mb-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <Label>Total Consideration Amount</Label>
-                  <Input
-                    type="number"
-                    name="totalConsideration"
-                    placeholder="Amount in Rs."
-                    value={formData.totalConsideration}
-                    onChange={handleChange}
-                  />
-                </div>
-                <div>
-                  <Label>Bank Name</Label>
-                  <Input
-                    name="bankName"
-                    placeholder="e.g. HDFC Bank"
-                    value={formData.bankName}
-                    onChange={handleChange}
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <hr className="border-slate-100 my-6 animate-on-scroll" />
-
-          <div className="animate-on-scroll">
-            <SectionHeader number="3" title="Seller Details" />
-            <div className="bg-[#fcfdff] border border-slate-200 p-4 rounded-md mb-4 shadow-sm">
-              <Label>Common Address For All Sellers</Label>
-              <Input
-                name="sellerAddress"
-                placeholder="Enter the shared residential address here..."
-                value={formData.sellerAddress}
-                onChange={handleChange}
-              />
-            </div>
-          </div>
-
-          {sellers.map((seller, index) => (
-            <div
-              key={`seller-${index}`}
-              className="bg-white border border-slate-200 p-4 rounded-md mb-4 shadow-sm relative animate-on-scroll"
-              style={{ transitionDelay: `${index * 0.1}s` }}
-            >
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-[#8D81F2] font-bold text-xs tracking-widest uppercase">
-                  Seller #{index + 1}
-                </h3>
-                {sellers.length > 1 && (
-                  <button
-                    onClick={() => removeSeller(index)}
-                    className="text-red-500 hover:text-red-700 text-xs font-bold uppercase tracking-wider transition-colors"
-                  >
-                    Remove
-                  </button>
-                )}
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-                <div className="md:col-span-2">
-                  <Label>Title</Label>
-                  <select
-                    value={seller.title}
-                    onChange={(e) =>
-                      updateSeller(index, "title", e.target.value)
-                    }
-                    className="w-full bg-white border border-slate-200 p-2.5 outline-none focus:border-[#8D81F2] text-slate-700 text-sm rounded-sm appearance-none cursor-pointer"
-                  >
-                    <option value="Shri">Shri</option>
-                    <option value="Smt.">Smt.</option>
-                    <option value="Mr.">Mr.</option>
-                    <option value="Mrs.">Mrs.</option>
-                    <option value="Ms.">Ms.</option>
-                  </select>
-                </div>
-                <div className="md:col-span-5">
-                  <Label>Full Legal Name</Label>
-                  <Input
-                    placeholder="e.g. John Doe"
-                    value={seller.name}
-                    onChange={(e) =>
-                      updateSeller(index, "name", e.target.value)
-                    }
-                  />
-                </div>
-                <div className="md:col-span-2">
-                  <Label>Age</Label>
-                  <Input
-                    type="number"
-                    placeholder="Years"
-                    value={seller.age}
-                    onChange={(e) => updateSeller(index, "age", e.target.value)}
-                  />
-                </div>
-                <div className="md:col-span-3">
-                  <Label>PAN Card No.</Label>
-                  <Input
-                    placeholder="ABCDE1234F"
-                    value={seller.pan}
-                    onChange={(e) => updateSeller(index, "pan", e.target.value)}
-                    className="uppercase"
-                  />
-                </div>
-              </div>
-            </div>
-          ))}
-
-          <button
-            onClick={addSeller}
-            className="flex items-center gap-2 bg-[#f8f7ff] text-[#8D81F2] text-xs font-bold px-4 py-2 rounded-sm hover:bg-[#efedff] transition-colors mb-6 animate-on-scroll"
-          >
-            <span className="text-lg leading-none font-normal">+</span> ADD
-            ANOTHER SELLER
-          </button>
-
-          <hr className="border-slate-100 my-6 animate-on-scroll" />
-
-          <div className="animate-on-scroll">
-            <SectionHeader number="4" title="Purchaser Details" />
-            <div className="bg-[#fcfdff] border border-slate-200 p-4 rounded-md mb-4 shadow-sm">
-              <Label>Common Address For All Purchasers</Label>
-              <Input
-                name="purchaserAddress"
-                placeholder="Enter the shared residential address here..."
-                value={formData.purchaserAddress}
-                onChange={handleChange}
-              />
-            </div>
-          </div>
-
-          {purchasers.map((purchaser, index) => (
-            <div
-              key={`purchaser-${index}`}
-              className="bg-white border border-slate-200 p-4 rounded-md mb-4 shadow-sm relative animate-on-scroll"
-              style={{ transitionDelay: `${index * 0.1}s` }}
-            >
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-[#8D81F2] font-bold text-xs tracking-widest uppercase">
-                  Purchaser #{index + 1}
-                </h3>
-                {purchasers.length > 1 && (
-                  <button
-                    onClick={() => removePurchaser(index)}
-                    className="text-red-500 hover:text-red-700 text-xs font-bold uppercase tracking-wider transition-colors"
-                  >
-                    Remove
-                  </button>
-                )}
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-                <div className="md:col-span-2">
-                  <Label>Title</Label>
-                  <select
-                    value={purchaser.title}
-                    onChange={(e) =>
-                      updatePurchaser(index, "title", e.target.value)
-                    }
-                    className="w-full bg-white border border-slate-200 p-2.5 outline-none focus:border-[#8D81F2] text-slate-700 text-sm rounded-sm appearance-none cursor-pointer"
-                  >
-                    <option value="Shri">Shri</option>
-                    <option value="Smt.">Smt.</option>
-                    <option value="Mr.">Mr.</option>
-                    <option value="Mrs.">Mrs.</option>
-                    <option value="Ms.">Ms.</option>
-                  </select>
-                </div>
-                <div className="md:col-span-5">
-                  <Label>Full Legal Name</Label>
-                  <Input
-                    placeholder="e.g. John Doe"
-                    value={purchaser.name}
-                    onChange={(e) =>
-                      updatePurchaser(index, "name", e.target.value)
-                    }
-                  />
-                </div>
-                <div className="md:col-span-2">
-                  <Label>Age</Label>
-                  <Input
-                    type="number"
-                    placeholder="Years"
-                    value={purchaser.age}
-                    onChange={(e) =>
-                      updatePurchaser(index, "age", e.target.value)
-                    }
-                  />
-                </div>
-                <div className="md:col-span-3">
-                  <Label>PAN Card No.</Label>
-                  <Input
-                    placeholder="ABCDE1234F"
-                    value={purchaser.pan}
-                    onChange={(e) =>
-                      updatePurchaser(index, "pan", e.target.value)
-                    }
-                    className="uppercase"
-                  />
-                </div>
-              </div>
-            </div>
-          ))}
-
-          <button
-            onClick={addPurchaser}
-            className="flex items-center gap-2 bg-[#f8f7ff] text-[#8D81F2] text-xs font-bold px-4 py-2 rounded-sm hover:bg-[#efedff] transition-colors mb-8 animate-on-scroll"
-          >
-            <span className="text-lg leading-none font-normal">+</span> ADD
-            ANOTHER PURCHASER
-          </button>
-
-          <div className="flex flex-col sm:flex-row justify-end gap-3 mt-6 pt-5 border-t border-slate-200 animate-on-scroll">
             <button
-              onClick={() => navigate("/all-documents")}
-              className="bg-white border border-slate-300 text-slate-700 px-6 py-2.5 text-sm font-bold hover:bg-slate-50 transition-colors"
+              onClick={addSeller}
+              className="font-poppins flex items-center justify-center gap-2 border-[0.5px] border-[#8D81F2] bg-[#f8f7ff] text-[#8D81F2] text-xs font-medium px-4 py-3 rounded-none hover:bg-[#8D81F2] hover:text-white transition-all mb-6 animate-on-scroll w-full sm:w-auto"
             >
-              Back
+              <span className="text-lg leading-none font-light">+</span> ADD
+              ANOTHER SELLER
             </button>
+
+            <hr className="border-slate-100 my-6 animate-on-scroll" />
+
+            <div className="animate-on-scroll">
+              <SectionHeader number="4" title="Purchaser Details" />
+              <div className="bg-[#fcfdff] border-[0.5px] border-slate-200 p-5 rounded-none mb-4 shadow-sm">
+                <Label>Common Address For All Purchasers</Label>
+                <Input
+                  name="purchaserAddress"
+                  placeholder="Enter the shared residential address here..."
+                  value={formData.purchaserAddress}
+                  onChange={handleChange}
+                />
+              </div>
+            </div>
+
+            {purchasers.map((purchaser, index) => (
+              <div
+                key={`purchaser-${index}`}
+                className="bg-white border-[0.5px] border-slate-200 p-5 rounded-none mb-4 shadow-sm relative animate-on-scroll"
+                style={{ transitionDelay: `${index * 0.1}s` }}
+              >
+                <div className="flex justify-between items-center mb-4">
+                  <h3 className="font-poppins text-[#8D81F2] font-medium text-[10px] tracking-widest uppercase border-[0.5px] border-[#8D81F2] px-2 py-1 bg-[#f8f7ff]">
+                    Purchaser #{index + 1}
+                  </h3>
+                  {purchasers.length > 1 && (
+                    <button
+                      onClick={() => removePurchaser(index)}
+                      className="font-poppins text-red-400 hover:text-red-600 text-[10px] font-medium uppercase tracking-widest transition-colors"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                  <div className="md:col-span-2">
+                    <Label>Title</Label>
+                    <select
+                      value={purchaser.title}
+                      onChange={(e) =>
+                        updatePurchaser(index, "title", e.target.value)
+                      }
+                      className="font-poppins w-full bg-white border-[0.5px] border-slate-200 p-3 outline-none focus:border-[#8D81F2] text-slate-700 text-sm rounded-none appearance-none cursor-pointer shadow-sm"
+                    >
+                      <option value="Shri">Shri</option>
+                      <option value="Smt.">Smt.</option>
+                      <option value="Mr.">Mr.</option>
+                      <option value="Mrs.">Mrs.</option>
+                      <option value="Ms.">Ms.</option>
+                    </select>
+                  </div>
+                  <div className="md:col-span-5">
+                    <Label>Full Legal Name</Label>
+                    <Input
+                      placeholder="e.g. John Doe"
+                      value={purchaser.name}
+                      onChange={(e) =>
+                        updatePurchaser(index, "name", e.target.value)
+                      }
+                    />
+                  </div>
+                  <div className="md:col-span-2">
+                    <Label>Age</Label>
+                    <Input
+                      type="number"
+                      placeholder="Years"
+                      value={purchaser.age}
+                      onChange={(e) =>
+                        updatePurchaser(index, "age", e.target.value)
+                      }
+                    />
+                  </div>
+                  <div className="md:col-span-3">
+                    <Label>PAN Card No.</Label>
+                    <Input
+                      placeholder="ABCDE1234F"
+                      value={purchaser.pan}
+                      onChange={(e) =>
+                        updatePurchaser(index, "pan", e.target.value)
+                      }
+                      className="uppercase"
+                    />
+                  </div>
+                </div>
+              </div>
+            ))}
+
             <button
-              onClick={handleGenerate}
-              style={gradientStyle}
-              className="text-white px-8 py-2.5 text-sm font-bold shadow-md hover:opacity-90 transition-colors rounded-sm"
+              onClick={addPurchaser}
+              className="font-poppins flex items-center justify-center gap-2 border-[0.5px] border-[#8D81F2] bg-[#f8f7ff] text-[#8D81F2] text-xs font-medium px-4 py-3 rounded-none hover:bg-[#8D81F2] hover:text-white transition-all mb-8 animate-on-scroll w-full sm:w-auto"
             >
-              Generate Documents
+              <span className="text-lg leading-none font-light">+</span> ADD
+              ANOTHER PURCHASER
             </button>
+
+            <div className="flex flex-col sm:flex-row justify-end gap-3 mt-6 pt-6 border-t border-slate-200 animate-on-scroll">
+              <button
+                onClick={() => navigate("/all-documents")}
+                className="font-pp-agrandir bg-white border-[0.5px] border-slate-300 text-slate-600 px-8 py-3 md:py-4 text-sm font-medium hover:bg-slate-50 transition-colors rounded-none uppercase tracking-wide shadow-sm"
+              >
+                Back
+              </button>
+              <button
+                onClick={handleGenerate}
+                style={gradientStyle}
+                className="font-pp-agrandir text-white px-8 py-3 md:py-4 text-sm font-medium shadow-lg hover:shadow-xl hover:shadow-[#8D81F2]/20 hover:opacity-95 active:scale-[0.98] transition-all rounded-none uppercase tracking-wide flex justify-center items-center gap-2"
+              >
+                GENERATE DOCUMENTS
+                <svg
+                  className="w-4 h-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M14 5l7 7m0 0l-7 7m7-7H3"
+                  ></path>
+                </svg>
+              </button>
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }
 
