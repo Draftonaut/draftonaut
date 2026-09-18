@@ -193,8 +193,9 @@ function NewAgreement() {
     },
   ]);
 
-  // Property details - Added isShareCertificateIssued
+  // Property details - ADDED propertyType
   const [property, setProperty] = useState({
+    propertyType: "", // NEW STATE FOR PROPERTY TYPE
     flatNumber: "",
     buildingName: "",
     fullAddress: "",
@@ -236,6 +237,13 @@ function NewAgreement() {
   const showTDS = totalConsiderationNum > 5000000;
 
   // --- Dropdown Options arrays ---
+  const propertyTypeOptions = [
+    "Flat",
+    "Apartment",
+    "Unit",
+    "Shop",
+    "Row House",
+  ]; // NEW OPTIONS
   const loanBankOptions = [
     "HDFC Bank",
     "ICICI Bank",
@@ -756,6 +764,15 @@ function NewAgreement() {
               <SectionHeader number="3" title="Property & Consideration" />
 
               <div className="grid md:grid-cols-2 gap-4 md:gap-5 p-5 md:p-6 bg-white border-[0.5px] border-slate-200 shadow-sm mb-6 rounded-none">
+                {/* NEW PROPERTY TYPE DROPDOWN */}
+                <SelectField
+                  label="Property Type"
+                  name="propertyType"
+                  value={property.propertyType}
+                  onChange={handlePropertyChange}
+                  options={propertyTypeOptions}
+                />
+
                 <InputField
                   label="Date of Agreement"
                   type="date"
@@ -764,21 +781,32 @@ function NewAgreement() {
                   onChange={handlePropertyChange}
                   isLegalDate={true}
                 />
+
+                {/* DYNAMIC LABEL FOR NUMBER */}
                 <InputField
-                  label="Flat/Unit Number"
+                  label={
+                    property.propertyType
+                      ? `${property.propertyType} Number`
+                      : "Flat/Unit/Shop Number"
+                  }
                   name="flatNumber"
                   value={property.flatNumber}
                   onChange={handlePropertyChange}
-                  placeholder="e.g. A-101"
+                  placeholder={
+                    property.propertyType
+                      ? `e.g. ${property.propertyType} 101`
+                      : "e.g. A-101"
+                  }
                 />
+
                 <InputField
                   label="Building Name"
                   name="buildingName"
                   value={property.buildingName}
                   onChange={handlePropertyChange}
                   placeholder="e.g. Sunshine Apartments"
-                  className="md:col-span-2"
                 />
+
                 <InputField
                   label="Full Property Address"
                   name="fullAddress"
