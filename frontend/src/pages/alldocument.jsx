@@ -17,6 +17,7 @@ function AllDocuments() {
         "Legally binding contract outlining the terms and conditions of a property sale.",
       type: "standalone",
     },
+
     {
       id: "MOU",
       title: "Memorandum of Understanding",
@@ -64,6 +65,13 @@ function AllDocuments() {
       title: "Reconveyence Deed",
       description:
         "Document transferring property title back to the original owner.",
+      type: "standalone",
+    },
+    {
+      id: "Sale Deed",
+      title: "Sale Deed",
+      description:
+        "Legal document that officially records the transfer of property ownership from seller to buyer.",
       type: "standalone",
     },
     {
@@ -215,7 +223,9 @@ function AllDocuments() {
 
     localStorage.setItem("selectedDocuments", JSON.stringify(selectedDocs));
 
-    if (selectedDocs.includes("Agreement for Sale")) {
+    if (selectedDocs.includes("Sale Deed")) {
+      navigate("/sale-deed");
+    } else if (selectedDocs.includes("Agreement for Sale")) {
       navigate("/new-agreement");
     } else if (selectedDocs.includes("MOU")) {
       navigate("/mou");
@@ -431,34 +441,33 @@ function AllDocuments() {
           <img
             src={logo}
             alt="Logo"
-            className="absolute top-12 left-22 h-16 object-contain"
+            className="absolute top-12 left-16 xl:left-22 h-12 lg:h-14 object-contain"
           />
 
           {/* MAIN HEADLINE WITH CLIP ANIMATION */}
-          <div className="flex flex-col items-start text-[#0169fe] text-[3.5rem] sm:text-[4.5rem] md:text-[7rem] lg:text-[8.5rem] xl:text-[9.5rem] leading-[0.85] tracking-normal font-barlow-condensed font-light uppercase">
+          <div className="flex flex-col items-start text-[#0169fe] text-[3rem] sm:text-[3.5rem] md:text-[6rem] lg:text-[7.5rem] xl:text-[7.5rem] leading-[0.85] tracking-normal font-barlow-condensed font-light uppercase">
             <span className="clip-type type-1">DRAFT</span>
             <span className="clip-type type-2">IN</span>
             <span className="clip-type type-3">SECONDS</span>
           </div>
           {/* NEW SUB-HEADLINE */}
-          <p className="font-['Poppins',sans-serif] text-[0.75rem] md:text-[1.1rem] lg:text-[1.1rem] leading-snug font-light mt-4 md:mt-5 clip-type type-4 text-[#0169fe] opacity-90 tracking-wide max-w-sm md:max-w-md lg:max-w-lg whitespace-normal drop-shadow-sm">
-            Say goodbye to manual paperwork. Generate flawless & Accurate,
+          <p className="font-poppins text-[0.75rem] md:text-[1.1rem] lg:text-[1.1rem] leading-snug font-light mt-4 md:mt-5 clip-type type-4 text-[#0169fe] opacity-90 tracking-wide max-w-sm md:max-w-md lg:max-w-lg whitespace-normal drop-shadow-sm">
+            Say goodbye to manual paperwork. Generate flawless & accurate,
             customized agreements instantly.
           </p>
         </div>
 
         {/* ================= RIGHT SIDE: FORM ================= */}
-        {/* Restored White Background for the Form Container */}
         <div className="absolute right-0 top-0 h-full w-full lg:w-1/2 z-20 flex flex-col bg-white/95 backdrop-blur-md shadow-2xl overflow-y-auto custom-slim-scroll border-l border-slate-200/50">
           {/* MOBILE LOGO HEADER */}
           <div
-            className="w-full flex justify-center lg:hidden py-2 shadow-sm shrink-0"
+            className="w-full flex justify-center lg:hidden py-4 shadow-sm shrink-0"
             style={gradientStyle}
           >
             <img
               src={logo}
               alt="Logo"
-              className="h-14 object-contain brightness-0 invert"
+              className="h-10 object-contain brightness-0 invert"
             />
           </div>
 

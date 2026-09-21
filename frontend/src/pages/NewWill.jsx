@@ -351,12 +351,12 @@ function NewWill() {
           <img
             src={logo}
             alt="Logo"
-            className="absolute top-12 left-16 h-16 object-contain cursor-pointer"
+            className="absolute top-12 left-22 h-14 object-contain cursor-pointer"
             onClick={() => navigate("/")}
           />
 
           {/* MAIN HEADLINE */}
-          <div className="flex flex-col items-start text-[#0169fe] text-[3.5rem] sm:text-[4.5rem] md:text-[7rem] lg:text-[8.5rem] xl:text-[9.5rem] leading-[0.85] tracking-normal font-barlow-condensed font-light uppercase">
+          <div className="flex flex-col items-start text-[#0169fe] text-[3rem] sm:text-[3.5rem] md:text-[6rem] lg:text-[7.5rem] xl:text-[7.5rem] leading-[0.85] tracking-normal font-barlow-condensed font-light uppercase">
             <span className="clip-type type-1">DRAFT</span>
             <span className="clip-type type-2">IN</span>
             <span className="clip-type type-3">SECONDS</span>
