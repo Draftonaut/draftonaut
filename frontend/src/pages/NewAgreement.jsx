@@ -1,17 +1,11 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 
-// Updated to match your inspo code background and logo
 import bgImage from "../assets/pcbg.png";
 import logo from "../assets/logo.png";
 
-// =========================================================================
-// DATE FORMATTER ENGINE
-// =========================================================================
 const formatLegalDate = (dateString) => {
   if (!dateString) return "";
-
-  // Split manually to avoid timezone shift issues
   const [year, month, day] = dateString.split("-");
   if (!year || !month || !day) return dateString;
 
@@ -33,13 +27,9 @@ const formatLegalDate = (dateString) => {
         return "th";
     }
   };
-
   return `${dayNum}${getOrdinalSuffix(dayNum)} day of ${monthName}, ${yearNum}`;
 };
 
-// =========================================================================
-// 1. REUSABLE PREMIUM INPUT COMPONENTS (SHARP CORNERS)
-// =========================================================================
 const InputField = ({
   label,
   type = "text",
@@ -160,26 +150,22 @@ const SectionHeader = ({ number, title }) => (
   </div>
 );
 
-// =========================================================================
-// 2. MAIN AGREEMENT COMPONENT
-// =========================================================================
 function NewAgreement() {
   const navigate = useNavigate();
-  const scrollRef = useRef(null); // Ref for precise scroll tracking
+  const scrollRef = useRef(null);
+  const fileInputRef = useRef(null);
 
-  // Dynamic States for Sellers and Purchasers
+  const [isExtracting, setIsExtracting] = useState(false);
+
+  // Dynamic States
   const [sellers, setSellers] = useState([
     { title: "", fullName: "", age: "", panCard: "" },
   ]);
   const [purchasers, setPurchasers] = useState([
     { title: "", fullName: "", age: "", panCard: "" },
   ]);
-
-  // States for Common Addresses
   const [sellerAddress, setSellerAddress] = useState("");
   const [purchaserAddress, setPurchaserAddress] = useState("");
-
-  // Payments Array State
   const [payments, setPayments] = useState([
     {
       paymentType: "",
@@ -193,14 +179,14 @@ function NewAgreement() {
     },
   ]);
 
-  // Property details - ADDED propertyType
+  // Property State
   const [property, setProperty] = useState({
-    propertyType: "", // NEW STATE FOR PROPERTY TYPE
+    propertyType: "",
     flatNumber: "",
     buildingName: "",
     fullAddress: "",
     agreementDate: "",
-    isShareCertificateIssued: true, // NEW LOGIC STATE
+    isShareCertificateIssued: true,
     shareCertificateNumber: "",
     shareDistinctiveNumberFrom: "",
     shareDistinctiveNumberTo: "",
@@ -214,36 +200,30 @@ function NewAgreement() {
     loanBankName: "",
   });
 
-  // =========================================================================
-  // USER CUSTOM GRADIENT STYLE
-  // =========================================================================
   const gradientStyle = {
     backgroundColor: "#8D81F2",
     backgroundImage:
       "linear-gradient(311deg, rgba(141, 129, 242, 1) 0%, rgba(255, 255, 255, 1) 100%)",
   };
 
-  // --- Automatic Calculations & Logic ---
+  // Calculations
   const totalConsiderationNum = Number(property.totalConsideration) || 0;
   const loanAmountNum = Number(property.loanAmount) || 0;
-
   const totalPaymentsPaid = payments.reduce(
     (sum, p) => sum + (Number(p.amount) || 0) + (Number(p.tokenAmount) || 0),
     0,
   );
-
   const balanceAmount =
     totalConsiderationNum - totalPaymentsPaid - loanAmountNum;
   const showTDS = totalConsiderationNum > 5000000;
 
-  // --- Dropdown Options arrays ---
   const propertyTypeOptions = [
     "Flat",
     "Apartment",
     "Unit",
     "Shop",
     "Row House",
-  ]; // NEW OPTIONS
+  ];
   const loanBankOptions = [
     "HDFC Bank",
     "ICICI Bank",
@@ -256,32 +236,25 @@ function NewAgreement() {
     "Union Bank of India",
     "IDBI Bank",
   ];
-  const paymentModeOptions = ["Cash", "UPI", "RTGS", "NEFT", "Cheque"];
+  const paymentModeOptions = ["Cash", "UPI", "RTGS", "NEFT", "Cheque", "Draft"];
 
-  // =========================================================================
-  // SCROLL ANIMATION OBSERVER
-  // =========================================================================
+  // Scroll Animations
   useEffect(() => {
-    const observerOptions = {
-      root: scrollRef.current,
-      rootMargin: "50px",
-      threshold: 0.1,
-    };
-
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("is-visible");
-          observer.unobserve(entry.target);
-        }
-      });
-    }, observerOptions);
-
-    const elements = document.querySelectorAll(
-      ".animate-on-scroll:not(.is-visible)",
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { root: scrollRef.current, rootMargin: "50px", threshold: 0.1 },
     );
-    elements.forEach((el) => observer.observe(el));
 
+    document
+      .querySelectorAll(".animate-on-scroll:not(.is-visible)")
+      .forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, [
     sellers.length,
@@ -291,104 +264,187 @@ function NewAgreement() {
     showTDS,
   ]);
 
-  // --- Handlers ---
-  const handlePropertyChange = (e) => {
-    setProperty({ ...property, [e.target.name]: e.target.value });
+  // =========================================================================
+  // AI AUTOFILL DOCUMENT UPLOAD
+  // =========================================================================
+  const handleFileUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    setIsExtracting(true);
+
+    try {
+      const formData = new FormData();
+      formData.append("document", file);
+
+      const response = await fetch("http://localhost:5000/api/extract", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) throw new Error("Failed to extract data from backend");
+      const extractedData = await response.json();
+      console.log("AI Extracted Data:", extractedData);
+
+      if (extractedData.sellers?.length > 0) {
+        setSellers(
+          extractedData.sellers.map((s) => ({
+            title: s.title || "",
+            fullName: s.name || "",
+            age: s.age || "",
+            panCard: s.pan || "",
+          })),
+        );
+      }
+
+      if (extractedData.purchasers?.length > 0) {
+        setPurchasers(
+          extractedData.purchasers.map((p) => ({
+            title: p.title || "",
+            fullName: p.name || "",
+            age: p.age || "",
+            panCard: p.pan || "",
+          })),
+        );
+      }
+
+      if (extractedData.sellerAddress)
+        setSellerAddress(extractedData.sellerAddress);
+      if (extractedData.purchaserAddress)
+        setPurchaserAddress(extractedData.purchaserAddress);
+
+      if (extractedData.payments?.length > 0) {
+        setPayments(
+          extractedData.payments.map((p) => ({
+            paymentType: p.paymentType || "Part Payment",
+            tokenAmount: p.tokenAmount || "",
+            tokenMode: p.tokenMode || "",
+            amount: p.amount || "",
+            mode: p.mode || "",
+            date: p.date || "",
+            bankName: p.bankName || "",
+            transactionDetails: p.transactionDetails || "",
+          })),
+        );
+      }
+
+      setProperty((prev) => ({
+        ...prev,
+        flatNumber: extractedData.flatNo || prev.flatNumber,
+        buildingName: extractedData.societyName || prev.buildingName,
+        // UPDATED: Now directly pulling the full receipt address generated by the AI
+        fullAddress:
+          extractedData.receiptFullAddress ||
+          extractedData.propertyAddress ||
+          prev.fullAddress,
+        shareCertificateNumber:
+          extractedData.shareCertificateNumber || prev.shareCertificateNumber,
+        shareDistinctiveNumberFrom:
+          extractedData.shareDistinctiveFrom || prev.shareDistinctiveNumberFrom,
+        shareDistinctiveNumberTo:
+          extractedData.shareDistinctiveTo || prev.shareDistinctiveNumberTo,
+        isShareCertificateIssued:
+          !!(
+            extractedData.shareCertificateNumber ||
+            extractedData.shareDistinctiveFrom
+          ) || prev.isShareCertificateIssued,
+        totalConsideration: extractedData.totalConsideration
+          ? extractedData.totalConsideration.replace(/[^0-9]/g, "")
+          : prev.totalConsideration,
+        loanBankName: extractedData.bankName || prev.loanBankName,
+      }));
+    } catch (error) {
+      console.error("Extraction error:", error);
+      alert("Failed to read document. Please ensure your backend is running.");
+    } finally {
+      setIsExtracting(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
   };
+
+  // State Handlers
+  const handlePropertyChange = (e) =>
+    setProperty({ ...property, [e.target.name]: e.target.value });
 
   const handleArrayChange = (index, e, state, setState) => {
-    const updatedArray = state.map((item, i) => {
-      if (i === index) {
-        if (
-          e.target.name === "paymentType" &&
-          e.target.value === "Full Payment"
-        ) {
-          return {
-            ...item,
-            [e.target.name]: e.target.value,
-            tokenAmount: "",
-            tokenMode: "",
-          };
+    setState(
+      state.map((item, i) => {
+        if (i === index) {
+          if (
+            e.target.name === "paymentType" &&
+            e.target.value === "Full Payment"
+          ) {
+            return {
+              ...item,
+              [e.target.name]: e.target.value,
+              tokenAmount: "",
+              tokenMode: "",
+            };
+          }
+          return { ...item, [e.target.name]: e.target.value };
         }
-        return { ...item, [e.target.name]: e.target.value };
-      }
-      return item;
-    });
-    setState(updatedArray);
+        return item;
+      }),
+    );
   };
 
-  const addField = (state, setState, defaultObject) => {
+  const addField = (state, setState, defaultObject) =>
     setState([...state, defaultObject]);
-  };
-
-  const removeField = (index, state, setState) => {
-    const updatedArray = state.filter((_, i) => i !== index);
-    setState(updatedArray);
-  };
+  const removeField = (index, state, setState) =>
+    setState(state.filter((_, i) => i !== index));
 
   const generatePartyFormats = (parties, commonAddress) => {
     const validParties = parties.filter((p) => p.fullName.trim() !== "");
     if (validParties.length === 0) return null;
-
-    const total = validParties.length;
     let memberStrings = [];
-    let addressStr = commonAddress ? commonAddress : "[Address]";
+    let addressStr = commonAddress || "[Address]";
 
     validParties.forEach((p, i) => {
-      let title = p.title || "";
-      let name = p.fullName || "";
-      let age = p.age || "[Age]";
-      let pan = p.panCard || "[PAN]";
-      let prefix = title ? `${title} ` : "";
-
-      if (total === 1) {
+      let prefix = p.title ? `${p.title} ` : "";
+      if (validParties.length === 1) {
         memberStrings.push(
-          `${prefix}${name}, aged ${age} years, having PAN card ${pan}`,
+          `${prefix}${p.fullName}, aged ${p.age || "[Age]"} years, having PAN card ${p.panCard || "[PAN]"}`,
         );
       } else {
-        if (i === 0) {
-          memberStrings.push(
-            `(1) ${prefix}${name}, aged ${age} years, having PAN card ${pan}`,
-          );
-        } else {
-          memberStrings.push(
-            `(${i + 1}) ${prefix}${name}, aged ${age} years, (${pan})`,
-          );
-        }
+        memberStrings.push(
+          `(${i + 1}) ${prefix}${p.fullName}, aged ${p.age || "[Age]"} years, ${i === 0 ? `having PAN card ${p.panCard || "[PAN]"}` : `(${p.panCard || "[PAN]"})`}`,
+        );
       }
     });
-
-    if (total > 1) {
-      return memberStrings.join(", ") + ` both/all residing at ${addressStr}.`;
-    } else {
-      return memberStrings[0] + ` residing at ${addressStr}.`;
-    }
+    return (
+      memberStrings.join(", ") +
+      (validParties.length > 1
+        ? ` both/all residing at ${addressStr}.`
+        : ` residing at ${addressStr}.`)
+    );
   };
 
   const handleContinue = () => {
-    const formattedPayments = payments.map((p) => ({
-      ...p,
-      formattedDate: formatLegalDate(p.date),
-    }));
-
-    const finalData = {
-      sellers,
-      sellerAddress,
-      purchasers,
-      purchaserAddress,
-      property: {
-        ...property,
-        balanceAmount,
-        agreementDate: formatLegalDate(property.agreementDate),
-        rawAgreementDate: property.agreementDate,
-      },
-      payments: formattedPayments,
-      generatedClauses: {
-        sellersFormatted: generatePartyFormats(sellers, sellerAddress),
-        purchasersFormatted: generatePartyFormats(purchasers, purchaserAddress),
-      },
-    };
-    localStorage.setItem("agreementForm", JSON.stringify(finalData));
+    localStorage.setItem(
+      "agreementForm",
+      JSON.stringify({
+        sellers,
+        sellerAddress,
+        purchasers,
+        purchaserAddress,
+        property: {
+          ...property,
+          balanceAmount,
+          agreementDate: formatLegalDate(property.agreementDate),
+          rawAgreementDate: property.agreementDate,
+        },
+        payments: payments.map((p) => ({
+          ...p,
+          formattedDate: formatLegalDate(p.date),
+        })),
+        generatedClauses: {
+          sellersFormatted: generatePartyFormats(sellers, sellerAddress),
+          purchasersFormatted: generatePartyFormats(
+            purchasers,
+            purchaserAddress,
+          ),
+        },
+      }),
+    );
     navigate("/upload-document");
   };
 
@@ -397,62 +453,20 @@ function NewAgreement() {
       <style>
         {`
           @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap');
-
-          /* Font Setup */
-          .font-futura {
-            font-family: "Futura PT", system-ui, -apple-system, sans-serif;
-          }
-          .font-poppins {
-            font-family: 'Poppins', sans-serif;
-          }
-          .font-pp-agrandir {
-            font-family: 'PP Agrandir', "Futura PT", system-ui, sans-serif;
-          }
-          
-          .custom-slim-scroll::-webkit-scrollbar {
-            width: 6px;
-          }
-          .custom-slim-scroll::-webkit-scrollbar-track {
-            background: transparent;
-          }
-          .custom-slim-scroll::-webkit-scrollbar-thumb {
-            background-color: rgba(203, 213, 225, 0.8);
-            border-radius: 0px;
-          }
-          .custom-slim-scroll::-webkit-scrollbar-thumb:hover {
-            background-color: rgba(148, 163, 184, 0.9);
-          }
-
-          .animate-fade-in {
-            animation: fadeIn 0.3s ease-in-out;
-          }
-          @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(-5px); }
-            to { opacity: 1; transform: translateY(0); }
-          }
-
-          .animate-on-scroll {
-            opacity: 0;
-            transform: translateY(40px);
-            transition: opacity 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), 
-                        transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
-          }
-          
-          .animate-on-scroll.is-visible {
-            opacity: 1;
-            transform: translateY(0);
-          }
-
-          /* CLIP-TYPE ANIMATIONS */
-          @keyframes clipReveal {
-            0% { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); }
-            100% { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
-          }
-          .clip-type {
-            display: block;
-            clip-path: polygon(0 0, 0 0, 0 100%, 0 100%);
-            white-space: normal;
-          }
+          .font-futura { font-family: "Futura PT", system-ui, sans-serif; }
+          .font-poppins { font-family: 'Poppins', sans-serif; }
+          .font-pp-agrandir { font-family: 'PP Agrandir', "Futura PT", system-ui, sans-serif; }
+          .custom-slim-scroll::-webkit-scrollbar { width: 6px; }
+          .custom-slim-scroll::-webkit-scrollbar-track { background: transparent; }
+          .custom-slim-scroll::-webkit-scrollbar-thumb { background-color: rgba(203, 213, 225, 0.8); border-radius: 0px; }
+          .animate-fade-in { animation: fadeIn 0.3s ease-in-out; }
+          @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+          .animate-pulse-slow { animation: pulseSlow 2s infinite; }
+          @keyframes pulseSlow { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+          .animate-on-scroll { opacity: 0; transform: translateY(40px); transition: opacity 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
+          .animate-on-scroll.is-visible { opacity: 1; transform: translateY(0); }
+          @keyframes clipReveal { 0% { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); } 100% { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); } }
+          .clip-type { display: block; clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); white-space: normal; }
           .type-1 { animation: clipReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.2s forwards; white-space: nowrap; }
           .type-2 { animation: clipReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.5s forwards; white-space: nowrap; }
           .type-3 { animation: clipReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.8s forwards; white-space: nowrap; }
@@ -461,7 +475,6 @@ function NewAgreement() {
       </style>
 
       <div className="fixed inset-0 w-full overflow-hidden font-futura flex bg-slate-50">
-        {/* BACKGROUND IMAGE */}
         <div
           className="absolute inset-0 z-0"
           style={{
@@ -472,7 +485,6 @@ function NewAgreement() {
           }}
         />
 
-        {/* ================= LEFT SIDE: LOGO, TYPEWRITER TEXT & SUBTEXT ================= */}
         <div className="hidden lg:flex absolute left-0 top-0 h-full w-1/2 z-10 flex-col justify-center px-16 xl:px-24">
           <img
             src={logo}
@@ -480,26 +492,21 @@ function NewAgreement() {
             className="absolute top-12 left-22 h-14 object-contain cursor-pointer"
             onClick={() => navigate("/")}
           />
-
-          {/* MAIN HEADLINE */}
           <div className="flex flex-col items-start text-[#0169fe] text-[3rem] sm:text-[3.5rem] md:text-[6rem] lg:text-[7.5rem] xl:text-[7.5rem] leading-[0.85] tracking-normal font-barlow-condensed font-light uppercase">
             <span className="clip-type type-1">DRAFT</span>
             <span className="clip-type type-2">IN</span>
             <span className="clip-type type-3">SECONDS</span>
           </div>
-          {/* SUB-HEADLINE */}
           <p className="font-poppins text-[0.75rem] md:text-[1.1rem] lg:text-[1.1rem] leading-snug font-light mt-4 md:mt-5 clip-type type-4 text-[#0169fe] opacity-90 tracking-wide max-w-sm md:max-w-md lg:max-w-lg whitespace-normal drop-shadow-sm">
             Say goodbye to manual paperwork. Generate flawless & Accurate,
             customized agreements instantly.
           </p>
         </div>
 
-        {/* ================= RIGHT SIDE: FORM ================= */}
         <div
           ref={scrollRef}
           className="absolute right-0 top-0 h-full w-full lg:w-1/2 z-20 flex flex-col bg-white/95 backdrop-blur-md shadow-2xl overflow-y-auto custom-slim-scroll border-l border-slate-200/50"
         >
-          {/* MOBILE LOGO HEADER */}
           <div
             className="w-full flex justify-center lg:hidden py-2 shadow-sm shrink-0"
             style={gradientStyle}
@@ -512,11 +519,9 @@ function NewAgreement() {
             />
           </div>
 
-          {/* Form Area */}
           <div className="w-full flex flex-col px-5 sm:px-10 lg:px-12 max-w-5xl mx-auto lg:pt-10 pb-20 space-y-10">
-            {/* Header Title */}
             <div
-              className="border-b border-slate-100 pb-6 text-left pt-6 lg:pt-0 animate-on-scroll"
+              className="pt-6 lg:pt-0 animate-on-scroll"
               style={{ transitionDelay: "0.1s" }}
             >
               <div className="inline-block font-poppins bg-[#f8f7ff] text-[#8D81F2] font-medium text-[10px] px-3 py-1.5 mb-3 rounded-none tracking-widest uppercase border-[0.5px] border-[#efedff]">
@@ -525,16 +530,72 @@ function NewAgreement() {
               <h1 className="font-pp-agrandir text-2xl lg:text-3xl font-medium text-slate-900 mb-2 tracking-tight">
                 Generate New Agreement
               </h1>
-              <p className="font-poppins text-slate-500 text-sm font-light">
+              <p className="font-poppins text-slate-500 text-sm font-light mb-6">
                 Fill in the details below to draft your legal document
                 instantly.
               </p>
+
+              <hr className="border-slate-100 mb-6" />
+
+              <input
+                type="file"
+                accept=".pdf,.doc,.docx"
+                ref={fileInputRef}
+                className="hidden"
+                onChange={handleFileUpload}
+              />
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isExtracting}
+                className={`w-full flex items-center justify-center gap-3 bg-[#f8f9fb] border border-slate-200 text-slate-600 font-poppins text-xs font-semibold tracking-widest uppercase py-5 rounded-none transition-colors shadow-sm ${isExtracting ? "opacity-70 cursor-not-allowed" : "hover:bg-slate-100"}`}
+              >
+                {isExtracting ? (
+                  <span className="flex items-center gap-2 animate-pulse-slow">
+                    <svg
+                      className="animate-spin w-5 h-5"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                      ></circle>
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                      ></path>
+                    </svg>
+                    Extracting Info...
+                  </span>
+                ) : (
+                  <>
+                    <svg
+                      className="w-5 h-5 text-slate-400"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="1.5"
+                        d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+                      />
+                    </svg>
+                    UPLOAD DOCUMENT TO AUTO-FILL
+                  </>
+                )}
+              </button>
             </div>
 
-            {/* ================= SELLERS SECTION ================= */}
+            {/* SELLERS */}
             <section className="animate-on-scroll">
               <SectionHeader number="1" title="Seller Details" />
-
               <div className="p-5 mb-5 bg-[#fcfdff] border-[0.5px] border-slate-200 rounded-none shadow-sm">
                 <InputField
                   label="Common Address for All Sellers"
@@ -544,7 +605,6 @@ function NewAgreement() {
                   placeholder="Enter the shared residential address here..."
                 />
               </div>
-
               <div className="space-y-4">
                 {sellers.map((seller, index) => (
                   <div
@@ -632,13 +692,11 @@ function NewAgreement() {
                 ANOTHER SELLER
               </button>
             </section>
-
             <hr className="border-slate-100 animate-on-scroll" />
 
-            {/* ================= PURCHASERS SECTION ================= */}
+            {/* PURCHASERS */}
             <section className="animate-on-scroll">
               <SectionHeader number="2" title="Purchaser Details" />
-
               <div className="p-5 mb-5 bg-[#fcfdff] border-[0.5px] border-slate-200 rounded-none shadow-sm">
                 <InputField
                   label="Common Address for All Purchasers"
@@ -648,7 +706,6 @@ function NewAgreement() {
                   placeholder="Enter the shared residential address here..."
                 />
               </div>
-
               <div className="space-y-4">
                 {purchasers.map((purchaser, index) => (
                   <div
@@ -756,15 +813,12 @@ function NewAgreement() {
                 ANOTHER PURCHASER
               </button>
             </section>
-
             <hr className="border-slate-100 animate-on-scroll" />
 
-            {/* ================= PROPERTY SECTION ================= */}
+            {/* PROPERTY */}
             <section className="animate-on-scroll">
               <SectionHeader number="3" title="Property & Consideration" />
-
               <div className="grid md:grid-cols-2 gap-4 md:gap-5 p-5 md:p-6 bg-white border-[0.5px] border-slate-200 shadow-sm mb-6 rounded-none">
-                {/* NEW PROPERTY TYPE DROPDOWN */}
                 <SelectField
                   label="Property Type"
                   name="propertyType"
@@ -772,7 +826,6 @@ function NewAgreement() {
                   onChange={handlePropertyChange}
                   options={propertyTypeOptions}
                 />
-
                 <InputField
                   label="Date of Agreement"
                   type="date"
@@ -781,8 +834,6 @@ function NewAgreement() {
                   onChange={handlePropertyChange}
                   isLegalDate={true}
                 />
-
-                {/* DYNAMIC LABEL FOR NUMBER */}
                 <InputField
                   label={
                     property.propertyType
@@ -798,7 +849,6 @@ function NewAgreement() {
                       : "e.g. A-101"
                   }
                 />
-
                 <InputField
                   label="Building Name"
                   name="buildingName"
@@ -806,7 +856,6 @@ function NewAgreement() {
                   onChange={handlePropertyChange}
                   placeholder="e.g. Sunshine Apartments"
                 />
-
                 <InputField
                   label="Full Property Address"
                   name="fullAddress"
@@ -816,12 +865,10 @@ function NewAgreement() {
                   className="md:col-span-2"
                 />
 
-                {/* ================= SHARE CERTIFICATE LOGIC HERE ================= */}
                 <div className="md:col-span-2 mt-4 md:mt-6 border-b border-slate-100 pb-4 mb-2">
                   <h3 className="font-poppins text-xs font-medium text-slate-800 uppercase tracking-wide mb-4">
                     Share Certificate Details
                   </h3>
-
                   <div className="flex gap-6 mb-2">
                     <label className="font-poppins flex items-center gap-2 cursor-pointer group">
                       <input
@@ -863,102 +910,73 @@ function NewAgreement() {
                   </div>
                 </div>
 
-                <div className="animate-on-scroll">
-                  <InputField
-                    label="Share Certificate Number"
-                    name="shareCertificateNumber"
-                    value={property.shareCertificateNumber}
-                    onChange={handlePropertyChange}
-                    readOnly={!property.isShareCertificateIssued}
-                    placeholder={
-                      !property.isShareCertificateIssued
-                        ? "N/A (Not Issued)"
-                        : ""
-                    }
-                  />
-                </div>
-                <div
+                <InputField
                   className="animate-on-scroll"
-                  style={{ transitionDelay: "0.1s" }}
-                >
-                  <InputField
-                    label="Distinctive Number From"
-                    name="shareDistinctiveNumberFrom"
-                    value={property.shareDistinctiveNumberFrom}
-                    onChange={handlePropertyChange}
-                    readOnly={!property.isShareCertificateIssued}
-                    placeholder={
-                      !property.isShareCertificateIssued
-                        ? "N/A (Not Issued)"
-                        : ""
-                    }
-                  />
-                </div>
-                <div
+                  label="Share Certificate Number"
+                  name="shareCertificateNumber"
+                  value={property.shareCertificateNumber}
+                  onChange={handlePropertyChange}
+                  readOnly={!property.isShareCertificateIssued}
+                  placeholder={
+                    !property.isShareCertificateIssued ? "N/A (Not Issued)" : ""
+                  }
+                />
+                <InputField
                   className="animate-on-scroll"
-                  style={{ transitionDelay: "0.2s" }}
-                >
-                  <InputField
-                    label="Distinctive Number To"
-                    name="shareDistinctiveNumberTo"
-                    value={property.shareDistinctiveNumberTo}
-                    onChange={handlePropertyChange}
-                    readOnly={!property.isShareCertificateIssued}
-                    placeholder={
-                      !property.isShareCertificateIssued
-                        ? "N/A (Not Issued)"
-                        : ""
-                    }
-                  />
-                </div>
+                  label="Distinctive Number From"
+                  name="shareDistinctiveNumberFrom"
+                  value={property.shareDistinctiveNumberFrom}
+                  onChange={handlePropertyChange}
+                  readOnly={!property.isShareCertificateIssued}
+                  placeholder={
+                    !property.isShareCertificateIssued ? "N/A (Not Issued)" : ""
+                  }
+                />
+                <InputField
+                  className="animate-on-scroll"
+                  label="Distinctive Number To"
+                  name="shareDistinctiveNumberTo"
+                  value={property.shareDistinctiveNumberTo}
+                  onChange={handlePropertyChange}
+                  readOnly={!property.isShareCertificateIssued}
+                  placeholder={
+                    !property.isShareCertificateIssued ? "N/A (Not Issued)" : ""
+                  }
+                />
 
                 <div className="md:col-span-2 mt-4 md:mt-6 animate-on-scroll">
                   <h3 className="font-poppins text-xs font-medium text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2 mb-4">
                     Property Boundaries
                   </h3>
                 </div>
-
-                <div className="animate-on-scroll">
-                  <InputField
-                    label="North By"
-                    name="northBy"
-                    value={property.northBy}
-                    onChange={handlePropertyChange}
-                  />
-                </div>
-                <div
+                <InputField
                   className="animate-on-scroll"
-                  style={{ transitionDelay: "0.1s" }}
-                >
-                  <InputField
-                    label="South By"
-                    name="southBy"
-                    value={property.southBy}
-                    onChange={handlePropertyChange}
-                  />
-                </div>
-                <div
+                  label="North By"
+                  name="northBy"
+                  value={property.northBy}
+                  onChange={handlePropertyChange}
+                />
+                <InputField
                   className="animate-on-scroll"
-                  style={{ transitionDelay: "0.2s" }}
-                >
-                  <InputField
-                    label="East By"
-                    name="eastBy"
-                    value={property.eastBy}
-                    onChange={handlePropertyChange}
-                  />
-                </div>
-                <div
+                  label="South By"
+                  name="southBy"
+                  value={property.southBy}
+                  onChange={handlePropertyChange}
+                />
+                <InputField
                   className="animate-on-scroll"
-                  style={{ transitionDelay: "0.3s" }}
-                >
-                  <InputField
-                    label="West By"
-                    name="westBy"
-                    value={property.westBy}
-                    onChange={handlePropertyChange}
-                  />
-                </div>
+                  label="East By"
+                  name="eastBy"
+                  value={property.eastBy}
+                  onChange={handlePropertyChange}
+                />
+                <InputField
+                  className="animate-on-scroll"
+                  label="West By"
+                  name="westBy"
+                  value={property.westBy}
+                  onChange={handlePropertyChange}
+                />
               </div>
 
               <div className="grid md:grid-cols-2 gap-4 md:gap-5 p-5 md:p-6 bg-[#fcfdff] border-[0.5px] border-slate-200 shadow-sm rounded-none animate-on-scroll">
@@ -975,7 +993,6 @@ function NewAgreement() {
                   onChange={handlePropertyChange}
                   placeholder="₹ 0.00"
                 />
-
                 {showTDS && (
                   <div className="animate-fade-in animate-on-scroll">
                     <InputField
@@ -988,11 +1005,7 @@ function NewAgreement() {
                     />
                   </div>
                 )}
-
-                <div
-                  className="animate-on-scroll"
-                  style={{ transitionDelay: "0.1s" }}
-                >
+                <div className="animate-on-scroll">
                   <InputField
                     label="Loan Amount"
                     type="number"
@@ -1002,11 +1015,7 @@ function NewAgreement() {
                     placeholder="₹ 0.00"
                   />
                 </div>
-
-                <div
-                  className="animate-on-scroll"
-                  style={{ transitionDelay: "0.2s" }}
-                >
+                <div className="animate-on-scroll">
                   <SelectField
                     label="Loan Bank Name"
                     name="loanBankName"
@@ -1015,7 +1024,6 @@ function NewAgreement() {
                     options={loanBankOptions}
                   />
                 </div>
-
                 <div className="md:col-span-2 mt-2 p-4 bg-[#8D81F2]/5 border-[0.5px] border-[#8D81F2]/20 rounded-none animate-on-scroll">
                   <InputField
                     label="Balance Amount To Be Paid (Auto-Calculated)"
@@ -1028,13 +1036,11 @@ function NewAgreement() {
                 </div>
               </div>
             </section>
-
             <hr className="border-slate-100 animate-on-scroll" />
 
-            {/* ================= PAYMENTS SECTION ================= */}
+            {/* PAYMENTS */}
             <section className="animate-on-scroll">
               <SectionHeader number="4" title="Payment History" />
-
               <div className="space-y-5">
                 {payments.map((payment, index) => (
                   <div
@@ -1057,7 +1063,6 @@ function NewAgreement() {
                         </button>
                       )}
                     </div>
-
                     <div className="grid md:grid-cols-2 gap-4 md:gap-5">
                       <div className="md:col-span-2">
                         <SelectField
@@ -1070,7 +1075,6 @@ function NewAgreement() {
                           options={["Full Payment", "Part Payment"]}
                         />
                       </div>
-
                       {payment.paymentType === "Part Payment" && (
                         <div className="md:col-span-2 grid md:grid-cols-2 gap-4 md:gap-5 p-4 md:p-5 bg-[#8D81F2]/5 border-[0.5px] border-[#8D81F2]/30 relative overflow-hidden animate-fade-in rounded-none">
                           <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-[#8D81F2]"></div>
@@ -1111,7 +1115,6 @@ function NewAgreement() {
                           />
                         </div>
                       )}
-
                       <InputField
                         label={
                           payment.paymentType === "Part Payment"
@@ -1135,7 +1138,6 @@ function NewAgreement() {
                         }
                         options={paymentModeOptions}
                       />
-
                       <InputField
                         label="Date of Payment"
                         type="date"
@@ -1146,7 +1148,6 @@ function NewAgreement() {
                         }
                         isLegalDate={true}
                       />
-
                       <InputField
                         label="Bank Name"
                         name="bankName"
@@ -1170,7 +1171,6 @@ function NewAgreement() {
                   </div>
                 ))}
               </div>
-
               <button
                 onClick={() =>
                   addField(payments, setPayments, {
@@ -1191,7 +1191,7 @@ function NewAgreement() {
               </button>
             </section>
 
-            {/* ================= FOOTER ================= */}
+            {/* FOOTER */}
             <div className="flex flex-col sm:flex-row items-center justify-between mt-10 pt-6 border-t border-slate-100 gap-4 animate-on-scroll">
               <div className="flex-col w-full sm:w-auto text-center sm:text-left hidden sm:flex">
                 <span className="font-poppins text-[10px] text-slate-400 font-medium uppercase tracking-widest">
@@ -1206,7 +1206,7 @@ function NewAgreement() {
                 style={gradientStyle}
                 className="font-pp-agrandir w-full sm:w-auto text-white px-8 py-3 md:py-4 text-sm font-medium shadow-lg hover:shadow-xl hover:shadow-[#8D81F2]/20 hover:opacity-95 active:scale-[0.98] transition-all rounded-none uppercase tracking-wide flex justify-center items-center gap-2"
               >
-                UPLOAD DOCUMENTS
+                UPLOAD DOCUMENTS{" "}
                 <svg
                   className="w-4 h-4"
                   fill="none"

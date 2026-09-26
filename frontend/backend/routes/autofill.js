@@ -18,7 +18,7 @@ const storage = multer.diskStorage({
 const upload = multer({ storage });
 
 // ==========================================
-// 1. AUTOFILL ROUTE
+// 1. AUTOFILL ROUTE (UPGRADED)
 // ==========================================
 router.post("/api/extract", upload.single("document"), async (req, res) => {
   try {
@@ -123,7 +123,7 @@ router.post("/api/extract", upload.single("document"), async (req, res) => {
 
     const response = await openai.chat.completions.create({
       model: "gpt-4o",
-      temperature: 1, // <-- EXPLICITLY SET TO 1 TO OVERRIDE THE API ERROR
+      temperature: 0.1, // Lower temperature is better for strict data extraction
       response_format: { type: "json_object" },
       messages: [
         {
@@ -131,10 +131,12 @@ router.post("/api/extract", upload.single("document"), async (req, res) => {
           content: `You are a highly precise legal document data extractor. 
           
           CRITICAL INSTRUCTIONS:
-          1. PROPERTY ADDRESS: Extract the ENTIRE, complete property address word-for-word same to same address which is given below SCHEDULE OF THE FLAT do not change anything & DO NOT ADD THIS (hereinafter referred the “Said Flat”) and which the said flat is bounded as follows that is to say.. Stop extracting before the boundaries are mentioned.
-          2. TITLES: For every person, strictly extract their prefix/title (e.g., "Mr.", "Mrs.", "Shri", "Smt.", "Ms.","miss.") into the "title" field.
-          3. MULTIPLE PARTIES: Scan the entire document. If there are 2, 3, or more sellers/purchasers, you MUST extract ALL of them and add them as separate objects inside the "sellers" and "purchasers" arrays.
-          4. BUILDING ADDRESS: STRICTLY extract ONLY the Plot No., Sector No., and Place Name. DO NOT include the Flat No., Floor, or Society Name navi mumbai pincode in this field. (Example format: "Plot Nos. 19, 20, 21, & 22, Sector-18, Koparkhairane"). 
+          1. PROPERTY ADDRESS: Extract the complete property address word-for-word exactly as given below "SCHEDULE OF THE FLAT". Stop before boundaries.
+          2. RECEIPT FULL ADDRESS: Extract the complete, proper, full property address exactly as it should be printed on a formal payment receipt (including flat no, building, plot, sector, city).
+          3. TITLES: For every person, strictly extract their prefix/title (e.g., "Mr.", "Mrs.", "Shri", "Smt.", "Ms.") into the "title" field.
+          4. MULTIPLE PARTIES: Scan the entire document. If there are multiple sellers/purchasers, extract ALL of them into the arrays.
+          5. BUILDING ADDRESS: STRICTLY extract ONLY the Plot No., Sector No., and Place Name. DO NOT include the Flat No. (Example format: "Plot Nos. 19, 20, Sector-18, Koparkhairane"). 
+          6. PAYMENTS: Extract all payment transactions mentioned. Set paymentType to "Part Payment" or "Full Payment". Extract amount, mode (Cheque, NEFT, RTGS, Cash), date in YYYY-MM-DD format, Bank Name, and transactionDetails (Cheque/Ref No).
 
           Return a STRICT JSON object mapping EXACTLY to these keys:
           {
@@ -143,6 +145,7 @@ router.post("/api/extract", upload.single("document"), async (req, res) => {
             "flatNo": "",
             "buildingAddress": "",
             "propertyAddress": "",
+            "receiptFullAddress": "",
             "shareCertificateNumber": "",
             "shareDistinctiveFrom": "",
             "shareDistinctiveTo": "",
@@ -151,7 +154,8 @@ router.post("/api/extract", upload.single("document"), async (req, res) => {
             "sellerAddress": "",
             "purchaserAddress": "",
             "sellers": [{"title": "", "name": "", "age": "", "pan": ""}],
-            "purchasers": [{"title": "", "name": "", "age": "", "pan": ""}]
+            "purchasers": [{"title": "", "name": "", "age": "", "pan": ""}],
+            "payments": [{"paymentType": "", "tokenAmount": "", "tokenMode": "", "amount": "", "mode": "", "date": "", "bankName": "", "transactionDetails": ""}]
           }
           If a specific value is not found, leave the string empty (""). Only return valid JSON.`,
         },
@@ -174,14 +178,12 @@ router.post("/api/extract", upload.single("document"), async (req, res) => {
 // ==========================================
 router.post("/extract-pan", upload.single("image"), async (req, res) => {
   try {
-    if (!req.file) {
+    if (!req.file)
       return res
         .status(400)
         .json({ success: false, message: "No image uploaded." });
-    }
 
     console.log("--> RUNNING PAN EXTRACTION (VISION MODEL) <--");
-
     const mimeType = req.file.mimetype;
     const filePath = req.file.path;
 
@@ -192,7 +194,6 @@ router.post("/extract-pan", upload.single("image"), async (req, res) => {
         .json({ success: false, message: "Unsupported file type." });
     }
 
-    // Read image straight into base64 for GPT-4o
     const base64Image = fs.readFileSync(filePath).toString("base64");
     const currentDate = new Date().toLocaleDateString("en-IN", {
       timeZone: "Asia/Kolkata",
@@ -200,28 +201,21 @@ router.post("/extract-pan", upload.single("image"), async (req, res) => {
 
     const response = await openai.chat.completions.create({
       model: "gpt-4o",
-      temperature: 1, // <-- Kept exactly as you requested
+      temperature: 1,
       response_format: { type: "json_object" },
       messages: [
         {
           role: "system",
-          content: `You are a highly precise OCR data extractor for Indian PAN cards. 
-          TODAY'S DATE: ${currentDate}.
+          content: `You are a highly precise OCR data extractor for Indian PAN cards. TODAY'S DATE: ${currentDate}.
           
-          CRITICAL INSTRUCTIONS:
           Return a STRICT JSON object mapping EXACTLY to these keys:
-          {
-            "extractedName": "", 
-            "panNumber": "", 
-            "age": "", 
-            "title": "" 
-          }
+          { "extractedName": "", "panNumber": "", "age": "", "title": "" }
           
           RULES:
           - "extractedName": The perfect full name printed on the card. Do NOT include the Father's Name.
           - "panNumber": The exact 10-character alphanumeric PAN number.
           - "age": Calculate the exact current age in years using the Date of Birth on the card and TODAY'S DATE (${currentDate}). Return just the number.
-          - "title": Determine the gender from the name/photo, then pick exactly ONE title from this dropdown list: "Mr.", "Mrs.", "Ms.", "Smt.", "Shri.". 
+          - "title": Determine the gender from the name/photo, then pick exactly ONE title: "Mr.", "Mrs.", "Ms.", "Smt.", "Shri.". 
           If a specific value is not found, leave the string empty ("").`,
         },
         {
@@ -244,9 +238,7 @@ router.post("/extract-pan", upload.single("image"), async (req, res) => {
     res.json(JSON.parse(response.choices[0].message.content));
   } catch (error) {
     console.error("PAN Extraction API Error:", error);
-    if (req.file && fs.existsSync(req.file.path)) {
-      fs.unlinkSync(req.file.path);
-    }
+    if (req.file && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
     res
       .status(500)
       .json({ success: false, message: "Failed to process PAN card image." });
