@@ -59,9 +59,9 @@ function UploadDocument() {
     formData.append("document", file);
 
     try {
-      // NOTE: Change this back to http://localhost:5000/api/extract-scanned-history if testing locally!
+      // NOTE: Change this back to  http://localhost:5000/api/extract-scanned-history if testing locally!
       const response = await axios.post(
-        "https://draftonaut.onrender.com/api/extract-scanned-history",
+        "ttps://draftonaut.onrender.com/api/extract-scanned-history ",
         formData,
         { headers: { "Content-Type": "multipart/form-data" } },
       );

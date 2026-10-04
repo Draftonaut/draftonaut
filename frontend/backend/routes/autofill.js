@@ -122,7 +122,7 @@ router.post("/api/extract", upload.single("document"), async (req, res) => {
     }
 
     const response = await openai.chat.completions.create({
-      model: "gpt-4o",
+      model: "gpt-6.1-sol",
       temperature: 0.1, // Lower temperature is better for strict data extraction
       response_format: { type: "json_object" },
       messages: [
@@ -200,7 +200,7 @@ router.post("/extract-pan", upload.single("image"), async (req, res) => {
     });
 
     const response = await openai.chat.completions.create({
-      model: "gpt-4o",
+      model: "gpt-6.1-sol",
       temperature: 1,
       response_format: { type: "json_object" },
       messages: [
@@ -257,7 +257,7 @@ router.post("/api/ai-clause", async (req, res) => {
         .json({ success: false, message: "No prompt provided." });
 
     const completion = await openai.chat.completions.create({
-      model: "gpt-4o",
+      model: "gpt-6.1-sol",
       temperature: 1,
       messages: [
         {
