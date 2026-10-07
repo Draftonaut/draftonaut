@@ -15,6 +15,9 @@ import { consentLetterTemplate } from "../templates/consentLetterTemplate";
 import { affidavitLoanTemplate } from "../templates/affidavitLoanTemplate";
 import { nocTemplate } from "../templates/nocTemplate";
 
+// Dynamically sets the API route for development vs. production
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+
 const SectionHeader = ({ number, title }) => (
   <div className="flex items-center mt-8 mb-4 animate-on-scroll">
     <div className="w-7 h-7 bg-[#8D81F2] text-white flex items-center justify-center font-medium rounded-none mr-3 text-base">
@@ -112,13 +115,11 @@ function DocumentGenerator() {
     data.append("document", file);
 
     try {
-      const response = await fetch(
-        "https://draftonaut.onrender.com/api/extract",
-        {
-          method: "POST",
-          body: data,
-        },
-      );
+      // Updated to use the environment variable
+      const response = await fetch(`${API_BASE_URL}/api/extract`, {
+        method: "POST",
+        body: data,
+      });
 
       if (!response.ok) {
         const errorData = await response.json();

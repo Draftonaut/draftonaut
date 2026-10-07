@@ -18,7 +18,7 @@ const storage = multer.diskStorage({
 const upload = multer({ storage });
 
 // ==========================================
-// 1. AUTOFILL ROUTE (UPGRADED)
+// 1. AUTOFILL ROUTE (UPGRADED TO GPT-4o STRICT SCHEMA)
 // ==========================================
 router.post("/api/extract", upload.single("document"), async (req, res) => {
   try {
@@ -27,7 +27,7 @@ router.post("/api/extract", upload.single("document"), async (req, res) => {
         .status(400)
         .json({ success: false, message: "No file uploaded." });
 
-    console.log("--> RUNNING NEW AUTOFILL CODE WITH GPT-4o <--");
+    console.log("--> RUNNING AUTOFILL CODE WITH GPT-4o STRICT OUTPUTS <--");
 
     const mimeType = req.file.mimetype;
     const filePath = req.file.path;
@@ -122,9 +122,107 @@ router.post("/api/extract", upload.single("document"), async (req, res) => {
     }
 
     const response = await openai.chat.completions.create({
-      model: "gpt-6.1-sol",
-      temperature: 0.1, // Lower temperature is better for strict data extraction
-      response_format: { type: "json_object" },
+      model: "gpt-4o",
+      temperature: 0.1,
+      response_format: {
+        type: "json_schema",
+        json_schema: {
+          name: "legal_document_extraction",
+          strict: true,
+          schema: {
+            type: "object",
+            properties: {
+              placeOfExecution: { type: "string" },
+              societyName: { type: "string" },
+              flatNo: { type: "string" },
+              buildingAddress: { type: "string" },
+              propertyAddress: { type: "string" },
+              receiptFullAddress: { type: "string" },
+              shareCertificateNumber: { type: "string" },
+              shareDistinctiveFrom: { type: "string" },
+              shareDistinctiveTo: { type: "string" },
+              totalConsideration: { type: "string" },
+              bankName: { type: "string" },
+              sellerAddress: { type: "string" },
+              purchaserAddress: { type: "string" },
+              sellers: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    title: { type: "string" },
+                    name: { type: "string" },
+                    age: { type: "string" },
+                    pan: { type: "string" },
+                  },
+                  required: ["title", "name", "age", "pan"],
+                  additionalProperties: false,
+                },
+              },
+              purchasers: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    title: { type: "string" },
+                    name: { type: "string" },
+                    age: { type: "string" },
+                    pan: { type: "string" },
+                  },
+                  required: ["title", "name", "age", "pan"],
+                  additionalProperties: false,
+                },
+              },
+              payments: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    paymentType: { type: "string" },
+                    tokenAmount: { type: "string" },
+                    tokenMode: { type: "string" },
+                    amount: { type: "string" },
+                    mode: { type: "string" },
+                    date: { type: "string" },
+                    bankName: { type: "string" },
+                    transactionDetails: { type: "string" },
+                  },
+                  required: [
+                    "paymentType",
+                    "tokenAmount",
+                    "tokenMode",
+                    "amount",
+                    "mode",
+                    "date",
+                    "bankName",
+                    "transactionDetails",
+                  ],
+                  additionalProperties: false,
+                },
+              },
+            },
+            required: [
+              "placeOfExecution",
+              "societyName",
+              "flatNo",
+              "buildingAddress",
+              "propertyAddress",
+              "receiptFullAddress",
+              "shareCertificateNumber",
+              "shareDistinctiveFrom",
+              "shareDistinctiveTo",
+              "totalConsideration",
+              "bankName",
+              "sellerAddress",
+              "purchaserAddress",
+              "sellers",
+              "purchasers",
+              "payments",
+            ],
+            additionalProperties: false,
+          },
+        },
+      },
       messages: [
         {
           role: "system",
@@ -137,27 +235,8 @@ router.post("/api/extract", upload.single("document"), async (req, res) => {
           4. MULTIPLE PARTIES: Scan the entire document. If there are multiple sellers/purchasers, extract ALL of them into the arrays.
           5. BUILDING ADDRESS: STRICTLY extract ONLY the Plot No., Sector No., and Place Name. DO NOT include the Flat No. (Example format: "Plot Nos. 19, 20, Sector-18, Koparkhairane"). 
           6. PAYMENTS: Extract all payment transactions mentioned. Set paymentType to "Part Payment" or "Full Payment". Extract amount, mode (Cheque, NEFT, RTGS, Cash), date in YYYY-MM-DD format, Bank Name, and transactionDetails (Cheque/Ref No).
-
-          Return a STRICT JSON object mapping EXACTLY to these keys:
-          {
-            "placeOfExecution": "",
-            "societyName": "",
-            "flatNo": "",
-            "buildingAddress": "",
-            "propertyAddress": "",
-            "receiptFullAddress": "",
-            "shareCertificateNumber": "",
-            "shareDistinctiveFrom": "",
-            "shareDistinctiveTo": "",
-            "totalConsideration": "",
-            "bankName": "",
-            "sellerAddress": "",
-            "purchaserAddress": "",
-            "sellers": [{"title": "", "name": "", "age": "", "pan": ""}],
-            "purchasers": [{"title": "", "name": "", "age": "", "pan": ""}],
-            "payments": [{"paymentType": "", "tokenAmount": "", "tokenMode": "", "amount": "", "mode": "", "date": "", "bankName": "", "transactionDetails": ""}]
-          }
-          If a specific value is not found, leave the string empty (""). Only return valid JSON.`,
+          
+          If a specific value is not found, leave the string empty ("").`,
         },
         { role: "user", content: extractionContent },
       ],
@@ -174,7 +253,7 @@ router.post("/api/extract", upload.single("document"), async (req, res) => {
 });
 
 // ==========================================
-// 2. PAN CARD ROUTE (UPGRADED TO GPT-4o VISION)
+// 2. PAN CARD ROUTE (UPGRADED TO GPT-4o STRICT SCHEMA)
 // ==========================================
 router.post("/extract-pan", upload.single("image"), async (req, res) => {
   try {
@@ -183,7 +262,7 @@ router.post("/extract-pan", upload.single("image"), async (req, res) => {
         .status(400)
         .json({ success: false, message: "No image uploaded." });
 
-    console.log("--> RUNNING PAN EXTRACTION (VISION MODEL) <--");
+    console.log("--> RUNNING PAN EXTRACTION WITH GPT-4o STRICT OUTPUTS <--");
     const mimeType = req.file.mimetype;
     const filePath = req.file.path;
 
@@ -200,16 +279,30 @@ router.post("/extract-pan", upload.single("image"), async (req, res) => {
     });
 
     const response = await openai.chat.completions.create({
-      model: "gpt-6.1-sol",
-      temperature: 1,
-      response_format: { type: "json_object" },
+      model: "gpt-4o",
+      temperature: 0.1,
+      response_format: {
+        type: "json_schema",
+        json_schema: {
+          name: "pan_card_extraction",
+          strict: true,
+          schema: {
+            type: "object",
+            properties: {
+              extractedName: { type: "string" },
+              panNumber: { type: "string" },
+              age: { type: "string" },
+              title: { type: "string" },
+            },
+            required: ["extractedName", "panNumber", "age", "title"],
+            additionalProperties: false,
+          },
+        },
+      },
       messages: [
         {
           role: "system",
           content: `You are a highly precise OCR data extractor for Indian PAN cards. TODAY'S DATE: ${currentDate}.
-          
-          Return a STRICT JSON object mapping EXACTLY to these keys:
-          { "extractedName": "", "panNumber": "", "age": "", "title": "" }
           
           RULES:
           - "extractedName": The perfect full name printed on the card. Do NOT include the Father's Name.
@@ -257,8 +350,8 @@ router.post("/api/ai-clause", async (req, res) => {
         .json({ success: false, message: "No prompt provided." });
 
     const completion = await openai.chat.completions.create({
-      model: "gpt-6.1-sol",
-      temperature: 1,
+      model: "gpt-4o",
+      temperature: 0.7, // 0.7 is better for drafting clauses than 1.0
       messages: [
         {
           role: "system",
