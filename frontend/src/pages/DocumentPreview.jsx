@@ -30,7 +30,7 @@ function DocumentPreview() {
   // UI States
   const [pageSize, setPageSize] = useState("a4");
   const [isDownloadMenuOpen, setIsDownloadMenuOpen] = useState(false);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false); // Mobile Sidebar State
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   // Save Modal States
   const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
@@ -38,6 +38,9 @@ function DocumentPreview() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState(null);
   const [errorMessage, setErrorMessage] = useState("");
+
+  // TRACKER: Check if the user has saved to My Work yet
+  const [hasSaved, setHasSaved] = useState(false);
 
   const downloadMenuRef = useRef(null);
 
@@ -97,7 +100,7 @@ function DocumentPreview() {
     setErrorMessage("");
 
     try {
-      for (const doc of docs) {
+      const saveRequests = docs.map((doc) => {
         const payload = {
           uid: user.uid,
           userId: user.uid,
@@ -106,14 +109,21 @@ function DocumentPreview() {
           html: doc.html || "",
           date: new Date().toISOString(),
         };
-        await axios.post("https://draftonaut.onrender.com/api/drafts", payload);
-      }
+        return axios.post(
+          "https://draftonaut.onrender.com/api/drafts",
+          payload,
+        );
+      });
 
-      setSaveStatus("success");
-      setTimeout(() => {
-        setIsSaveModalOpen(false);
-        setSaveStatus(null);
-      }, 1500);
+      await Promise.all(saveRequests);
+
+      // SUCCESS: Mark as saved, close modal, and notify user
+      setHasSaved(true);
+      setIsSaveModalOpen(false);
+      setBundleName("");
+      alert(
+        "Documents successfully saved to My Work! You can now download them.",
+      );
     } catch (error) {
       console.error("Failed to save drafts:", error);
       setSaveStatus("error");
@@ -134,6 +144,8 @@ function DocumentPreview() {
       day: "numeric",
     });
     setBundleName(`Bundle - ${today}`);
+    setSaveStatus(null);
+    setErrorMessage("");
     setIsSaveModalOpen(true);
   };
 
@@ -272,21 +284,6 @@ function DocumentPreview() {
         ></path>
       </svg>
     ),
-    share: (
-      <svg
-        className="w-4 h-4 shrink-0"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="2"
-          d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"
-        ></path>
-      </svg>
-    ),
     save: (
       <svg
         className="w-4 h-4 shrink-0"
@@ -361,7 +358,6 @@ function DocumentPreview() {
           .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 0px; }
           .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
           
-          /* Hide scrollbar for top action bar to keep it clean */
           .hide-scrollbar::-webkit-scrollbar { display: none; }
           .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         `}
@@ -382,7 +378,7 @@ function DocumentPreview() {
             className="h-16 object-contain cursor-pointer"
             onClick={() => navigate("/")}
           />
-          <div className="w-6"></div> {/* Empty spacer for perfect centering */}
+          <div className="w-6"></div>
         </div>
 
         {/* ================= MOBILE SIDEBAR OVERLAY ================= */}
@@ -430,7 +426,7 @@ function DocumentPreview() {
                   key={doc.title}
                   onClick={() => {
                     setSelectedDoc(doc);
-                    setIsSidebarOpen(false); // Close drawer on mobile after selection
+                    setIsSidebarOpen(false);
                   }}
                   style={isActive ? gradientStyle : {}}
                   className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-none text-sm transition-colors text-left font-medium
@@ -493,7 +489,7 @@ function DocumentPreview() {
               </span>
             </div>
 
-            {/* Right: Actions (Wraps on mobile perfectly) */}
+            {/* Right: Actions */}
             <div className="flex items-center flex-wrap gap-2 md:gap-3 w-full xl:w-auto">
               <div className="flex items-center gap-1">
                 <button className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-none transition-colors">
@@ -521,13 +517,20 @@ function DocumentPreview() {
                 </div>
               </div>
 
-              {/* DOWNLOAD DROPDOWN BUTTON (Updated to match #8D81F2 theme) */}
+              {/* DOWNLOAD DROPDOWN BUTTON - Opens Save Modal directly if not saved! */}
               <div
                 className="relative shrink-0 grow sm:grow-0"
                 ref={downloadMenuRef}
               >
                 <button
-                  onClick={() => setIsDownloadMenuOpen(!isDownloadMenuOpen)}
+                  onClick={() => {
+                    // Check if they saved yet. If not, open save modal immediately!
+                    if (!hasSaved) {
+                      openSaveModal();
+                    } else {
+                      setIsDownloadMenuOpen(!isDownloadMenuOpen);
+                    }
+                  }}
                   className="w-full sm:w-auto flex items-center justify-center gap-2 px-3 md:px-4 py-2 md:py-2.5 border border-[#8D81F2] text-[#8D81F2] rounded-none text-[13px] md:text-sm font-bold bg-[#f8f7ff] hover:bg-[#efedff] transition-colors"
                 >
                   {Icons.download} Download {Icons.chevronDown}
@@ -613,7 +616,6 @@ function DocumentPreview() {
                       table { width: 100%; border-collapse: collapse; }
                       td, th { border: 1px solid black; padding: 5px; }
                       
-                      /* Responsive padding for mobile */
                       @media (max-width: 600px) { 
                         body { padding: 24px 16px; } 
                       }
@@ -657,11 +659,6 @@ function DocumentPreview() {
                   />
                 </div>
 
-                {saveStatus === "success" && (
-                  <div className="mb-4 p-3 bg-green-50 border border-green-200 text-green-700 text-sm font-medium flex items-center gap-2 rounded-none">
-                    {Icons.checkCircle} All documents saved separately!
-                  </div>
-                )}
                 {saveStatus === "error" && (
                   <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-sm font-medium flex flex-col gap-1 rounded-none">
                     <span className="font-bold">Failed to save</span>
@@ -677,7 +674,6 @@ function DocumentPreview() {
                   >
                     Cancel
                   </button>
-                  {/* MODAL SAVE BUTTON */}
                   <button
                     onClick={handleSaveBundle}
                     disabled={isSaving || !bundleName.trim()}
