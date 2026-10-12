@@ -39,10 +39,31 @@ function DocumentPreview() {
   const [saveStatus, setSaveStatus] = useState(null);
   const [errorMessage, setErrorMessage] = useState("");
 
-  // TRACKER: Check if the user has saved to My Work yet
+  // TRACKER: Check if the user saved in the current session
   const [hasSaved, setHasSaved] = useState(false);
 
   const downloadMenuRef = useRef(null);
+
+  // =========================================================================
+  // FOOLPROOF CHECK: Detects if document came from database
+  // =========================================================================
+  const isDocumentSaved = () => {
+    if (hasSaved) return true;
+
+    // Checks a wide variety of DB properties to ensure it catches My Work docs
+    return docs.some(
+      (doc) =>
+        doc._id ||
+        doc.id ||
+        doc.uid ||
+        doc.userId ||
+        doc.date ||
+        doc.createdAt ||
+        doc.status === "Saved Document",
+    );
+  };
+
+  const documentAlreadySaved = isDocumentSaved();
 
   // =========================================================================
   // USER CUSTOM GRADIENT STYLE
@@ -117,13 +138,11 @@ function DocumentPreview() {
 
       await Promise.all(saveRequests);
 
-      // SUCCESS: Mark as saved, close modal, and notify user
+      // Mark as saved, hide modal, and alert
       setHasSaved(true);
       setIsSaveModalOpen(false);
       setBundleName("");
-      alert(
-        "Documents successfully saved to My Work! You can now download them.",
-      );
+      alert("Documents successfully saved to My Work!");
     } catch (error) {
       console.error("Failed to save drafts:", error);
       setSaveStatus("error");
@@ -153,18 +172,48 @@ function DocumentPreview() {
   const handleDownloadPDF = () => {
     setIsDownloadMenuOpen(false);
     if (!selectedDoc) return;
+
     const element = document.createElement("div");
     element.innerHTML = editorContent;
+
+    element.style.fontFamily = "'Lucida Bright', Georgia, serif";
+    element.style.fontSize = "12pt";
+    element.style.lineHeight = "1.6";
+    element.style.color = "#1e293b";
+    element.style.background = "#fff";
+    element.style.padding = "48px 64px";
+    element.style.width = pageSize === "legal" ? "8.5in" : "8.27in";
+
+    element.style.position = "absolute";
+    element.style.left = "-9999px";
+    element.style.top = "-9999px";
+    document.body.appendChild(element);
 
     const options = {
       margin: 0.5,
       filename: `${selectedDoc.title || "document"}.pdf`,
       image: { type: "jpeg", quality: 0.98 },
-      html2canvas: { scale: 2, useCORS: true },
+      html2canvas: { scale: 2, useCORS: true, logging: false },
       jsPDF: { unit: "in", format: pageSize, orientation: "portrait" },
     };
 
-    html2pdf().set(options).from(element).save();
+    html2pdf()
+      .set(options)
+      .from(element)
+      .save()
+      .then(() => {
+        setTimeout(() => {
+          if (document.body.contains(element)) {
+            document.body.removeChild(element);
+          }
+        }, 100);
+      })
+      .catch((err) => {
+        console.error("PDF generation failed:", err);
+        if (document.body.contains(element)) {
+          document.body.removeChild(element);
+        }
+      });
   };
 
   const handleDownloadDOCX = () => {
@@ -517,20 +566,13 @@ function DocumentPreview() {
                 </div>
               </div>
 
-              {/* DOWNLOAD DROPDOWN BUTTON - Opens Save Modal directly if not saved! */}
+              {/* DOWNLOAD DROPDOWN BUTTON - NOW ALWAYS ALLOWS DOWNLOADS */}
               <div
                 className="relative shrink-0 grow sm:grow-0"
                 ref={downloadMenuRef}
               >
                 <button
-                  onClick={() => {
-                    // Check if they saved yet. If not, open save modal immediately!
-                    if (!hasSaved) {
-                      openSaveModal();
-                    } else {
-                      setIsDownloadMenuOpen(!isDownloadMenuOpen);
-                    }
-                  }}
+                  onClick={() => setIsDownloadMenuOpen(!isDownloadMenuOpen)}
                   className="w-full sm:w-auto flex items-center justify-center gap-2 px-3 md:px-4 py-2 md:py-2.5 border border-[#8D81F2] text-[#8D81F2] rounded-none text-[13px] md:text-sm font-bold bg-[#f8f7ff] hover:bg-[#efedff] transition-colors"
                 >
                   {Icons.download} Download {Icons.chevronDown}
@@ -554,14 +596,16 @@ function DocumentPreview() {
                 )}
               </div>
 
-              {/* SAVE BUTTON */}
-              <button
-                onClick={openSaveModal}
-                style={gradientStyle}
-                className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 md:px-5 py-2 md:py-2.5 text-white hover:opacity-90 rounded-none text-[13px] md:text-sm font-bold shadow-sm transition-all active:scale-95 shrink-0"
-              >
-                {Icons.save} Save Document
-              </button>
+              {/* SAVE BUTTON - ONLY SHOWS IF NOT SAVED YET */}
+              {!documentAlreadySaved && (
+                <button
+                  onClick={openSaveModal}
+                  style={gradientStyle}
+                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 md:px-5 py-2 md:py-2.5 text-white hover:opacity-90 rounded-none text-[13px] md:text-sm font-bold shadow-sm transition-all active:scale-95 shrink-0"
+                >
+                  {Icons.save} Save Document
+                </button>
+              )}
             </div>
           </div>
 
