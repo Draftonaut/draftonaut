@@ -97,7 +97,7 @@ export const consentLetterTemplate = (data) => {
 
       <!-- Subject Line -->
       <p style="margin-bottom: 24px; font-weight: bold; padding-left: 20px; text-indent: -20px;">
-        Subject: Consent Letter from the PURCHASER/GIFT/ RELEASE for Transfer of ${pTypeTitle} <strong>${data.propertyAddress || "…………………."}</strong>
+        Subject: Consent Letter from the PURCHASER/GIFT/ RELEASE for Transfer of <strong>${data.propertyAddress || "…………………."}</strong>
       </p>
 
       <p style="margin-bottom: 16px;">Sir/Madam,</p>

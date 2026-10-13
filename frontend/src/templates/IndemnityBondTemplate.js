@@ -1,4 +1,12 @@
 export const indemnityBondTemplate = (data) => {
+  // Helper to add 'th', 'st', 'nd', 'rd' to numbers
+  const getOrdinal = (n) => {
+    if (isNaN(n)) return "___";
+    const s = ["th", "st", "nd", "rd"];
+    const v = n % 100;
+    return n + (s[(v - 20) % 10] || s[v] || s[0]);
+  };
+
   // 1. Dynamic Grammar Logic
   const isSellerPlural = data.sellers && data.sellers.length > 1;
   const isPurchaserPlural = data.purchasers && data.purchasers.length > 1;
@@ -88,7 +96,24 @@ export const indemnityBondTemplate = (data) => {
     data.propertyAddress ||
     `Flat No. ${data.flatNo || "____"}, ${data.buildingAddress || "____"}, ${data.societyName || "____"}`;
 
-  // 5. The Template Literal (Exact Formatting & Alignment)
+  // 5. Format the Execution Date for the Header & Footer
+  let footerDay = "___";
+  let footerMonth = "__________";
+  let footerYear = "___";
+
+  if (data?.executionDateFormatted) {
+    const parts = data.executionDateFormatted.split(".");
+    if (parts.length === 3) {
+      footerDay = getOrdinal(parseInt(parts[0], 10));
+      const m = new Date(parts[2], parseInt(parts[1], 10) - 1, parts[0]);
+      footerMonth = m.toLocaleString("default", { month: "long" });
+      footerYear = parts[2].replace("20", "");
+    }
+  }
+
+  const placeOfExec = data?.placeOfExecution || "Navi Mumbai";
+
+  // 6. The Template Literal (Exact Formatting & Alignment)
   return `
     <div style="font-family: 'Cambria', serif; font-size: 11pt; line-height: 1.8; max-width: 850px; margin: 0 auto; text-align: justify; color: #000; padding: 40px;">
         
@@ -97,7 +122,7 @@ export const indemnityBondTemplate = (data) => {
         </h2>
 
         <p style="margin-bottom: 20px;">
-            THIS INDENTURE OF INDEMNITY BOND is executed, <strong>${data.placeOfExecution || "Navi Mumbai"}</strong> on this ___day of __________, 20___.
+            THIS INDENTURE OF INDEMNITY BOND is executed, <strong>${placeOfExec}</strong> on this <strong>${footerDay}</strong> day of <strong>${footerMonth}</strong>, 20<strong>${footerYear}</strong>.
         </p>
 
         <p style="margin-bottom: 20px;">
@@ -137,7 +162,7 @@ export const indemnityBondTemplate = (data) => {
         </p>
 
         <p style="margin-bottom: 40px;">
-            In <strong>WITNESS WHEREOF</strong> ${s_PronounSubj} have set and subscribed ${s_PronounPoss} hands to this bond of indemnity on this _____ day of _______________, 20___.
+            In <strong>WITNESS WHEREOF</strong> ${s_PronounSubj} have set and subscribed ${s_PronounPoss} hands to this bond of indemnity on this <strong>${footerDay}</strong> day of <strong>${footerMonth}</strong>, 20<strong>${footerYear}</strong>.
         </p>
 
         <!-- FIXED: DOCX-safe invisible table, strictly pinned to the right, fully stacked signatures inside -->

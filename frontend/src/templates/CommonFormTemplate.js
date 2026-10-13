@@ -177,10 +177,16 @@ export const commonFormTemplate = (data) => {
 
   const considerationText = formatIndianCurrency(data.totalConsideration);
 
+  // Mapped Auto-Fill Dates
+  const execDate = data?.executionDateFormatted || "_________________";
+  const appDate = data?.applicationDateFormatted || "______________";
+  const letterDate = data?.cidcoLetterDateFormatted || "_______________";
+  const place = data?.placeOfExecution || "_________________";
+
   return `
     <div class="document-container" style="font-family: 'Cambria', serif; font-size: 11pt; line-height: 1.6; color: #000; text-align: left;">
 
-        <p style="margin: 10px 0 10px 0;">Dated: _________________</p>
+        <p style="margin: 10px 0 10px 0;">Dated: <strong>${execDate}</strong></p>
         <p style="margin: 0 0 10px 0;">To,<br>
         The Estate Officer,<br>
         Cidco Ltd., Koparkhairane<br>
@@ -207,7 +213,7 @@ export const commonFormTemplate = (data) => {
       <!-- ========================================================= -->
       <br clear="all" style="page-break-before: always; mso-break-type: page-break;" />
 
-        <p style="margin: 10px 0 10px 0;">Dated: _________________</p>
+        <p style="margin: 10px 0 10px 0;">Dated: <strong>${execDate}</strong></p>
         <p style="margin: 0 0 10px 0;">To,<br>
         The Estate officer,<br>
         Cidco Ltd., Koparkhairane<br>
@@ -215,9 +221,9 @@ export const commonFormTemplate = (data) => {
         
         <h2 style="text-align: center; text-decoration: underline; font-size: 11pt; margin: 20px 0;">RESOLUTION</h2>
         
-        <p style="text-align: justify; margin: 0 0 10px 0;">Extract from proceeding of the managing committee meeting property <strong>${data.propertyAddress || "(Full Address)"}</strong>, held on ______________</p>
+        <p style="text-align: justify; margin: 0 0 10px 0;">Extract from proceeding of the managing committee meeting property <strong>${data.propertyAddress || "(Full Address)"}</strong>, held on <strong>${execDate}</strong></p>
         
-        <p style="text-align: justify; margin: 0 0 10px 0;">Resolved that the resignation of the following ${sMember} for ${pTypeTitle} No ________, on the ________ Floor, have been accepted by the Managing committee.</p>
+        <p style="text-align: justify; margin: 0 0 10px 0;">Resolved that the resignation of the following ${sMember} for ${pTypeTitle} No <strong>${data.flatNo || "________"}</strong>, on the <strong>${data.floorNo || "________"}</strong> Floor, have been accepted by the Managing committee.</p>
         <p style="margin: 0 0 10px 0;"><strong>${sellerName}</strong>, (${sLabel})</p>
         
         <p style="text-align: justify; margin: 0 0 10px 0;">Resolved that the new membership of the following ${pMember} have been accepted by the managing committee in place of old ${sMember}.</p>
@@ -299,7 +305,7 @@ export const commonFormTemplate = (data) => {
             <td width="50%" align="left" valign="top" style="border: none; text-align: left; font-family: inherit; font-size: inherit;">
               <strong>${sellerName}</strong><br>
               <span style="white-space: pre-wrap;">${data.sellerAddress || "(SELLER ADDRESS)"}</span><br><br>
-              Dated : _________________
+              Dated : <strong>${execDate}</strong>
             </td>
           </tr>
         </table>
@@ -344,10 +350,10 @@ export const commonFormTemplate = (data) => {
       <!-- ========================================================= -->
       <br clear="all" style="page-break-before: always; mso-break-type: page-break;" />
 
-        <p style="margin: 10px 0 10px 0;">Date: _________________</p>
+        <p style="margin: 10px 0 10px 0;">Date: <strong>${execDate}</strong></p>
         <h2 style="text-align: center; text-decoration: underline; font-size: 11pt; margin: 20px 0;">AUTHORITY LETTER</h2>
         
-        <p style="text-align: justify; margin: 0 0 10px 0;">${sProSubj} <strong>${sellerName}</strong>, aged- <strong>${sellerAge}</strong> years, having Pan No. <strong>${sellerPan}</strong>,  ${sAdult}, Indian inhabitants, having address at <strong>${data.sellerAddress || "(Seller Address)"}</strong> ${sProSubj} have applied CIDCO for Transfer of <strong>${data.propertyAddress || "(Full Property Address)"}</strong>, to <strong>${purchaserName}</strong>, vide application No. ______________ dt. ______________.</p>
+        <p style="text-align: justify; margin: 0 0 10px 0;">${sProSubj} <strong>${sellerName}</strong>, aged- <strong>${sellerAge}</strong> years, having Pan No. <strong>${sellerPan}</strong>,  ${sAdult}, Indian inhabitants, having address at <strong>${data.sellerAddress || "(Seller Address)"}</strong> ${sProSubj} have applied CIDCO for Transfer of <strong>${data.propertyAddress || "(Full Property Address)"}</strong>, to <strong>${purchaserName}</strong>, vide application No. <strong>${data.applicationNo || "______________"}</strong> dt. <strong>${appDate}</strong>.</p>
         
         <p style="text-align: justify; margin: 0 0 10px 0;">However, due to some ${sProPoss} personal reasons, ${sProSubj} ${sAmAre} unable to attend CIDCO office in this matter.</p>
         
@@ -386,7 +392,7 @@ export const commonFormTemplate = (data) => {
             <td width="50%" align="left" valign="top" style="border: none; text-align: left; font-family: inherit; font-size: inherit;">
               From: <strong>${purchaserName}</strong><br>
               <span style="white-space: pre-wrap;">${data.purchaserAddress || "(Purchaser Address)"}</span><br><br>
-              Dated: _________________
+              Dated: <strong>${execDate}</strong>
             </td>
           </tr>
         </table>
@@ -401,7 +407,7 @@ export const commonFormTemplate = (data) => {
         <p style="margin: 0 0 10px 0;">Sir,</p>
         <p style="margin: 20px 0; text-align: justify;"><strong>Sub : ${data.propertyAddress || "(Full Property Address)"}.</strong></p>
         
-        <p style="text-align: justify; margin: 0 0 10px 0;">With reference to your Sale Permission vide Letter No. CIDCO/AEO/ ____________ date_______________ in respect of following <strong>${data.propertyAddress || "(Full Property Address)"}</strong>,</p>
+        <p style="text-align: justify; margin: 0 0 10px 0;">With reference to your Sale Permission vide Letter No. CIDCO/AEO/ <strong>${data.cidcoLetterNo || "____________"}</strong> date <strong>${letterDate}</strong> in respect of following <strong>${data.propertyAddress || "(Full Property Address)"}</strong>,</p>
         
         <p style="text-align: justify; margin: 0 0 10px 0;">As ${pProSubj} ${pAmAre} raising loan from <strong>${data.bankName || "M/S.______________________________________"}</strong></p>
         
@@ -469,8 +475,8 @@ export const commonFormTemplate = (data) => {
         <table width="100%" cellpadding="0" cellspacing="0" style="margin-top: 40px; border: none; border-collapse: collapse;">
           <tr>
             <td width="50%" align="left" valign="bottom" style="border: none; text-align: left; white-space: nowrap;">
-              <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">Place : _________________</span><br>
-              <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">Date : _________________</span>
+              <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">Place : <strong>${place}</strong></span><br>
+              <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">Date : <strong>${execDate}</strong></span>
             </td>
             <td width="50%" align="center" valign="bottom" style="border: none; text-align: center; white-space: nowrap;">
               ${renderStackedSignatures(purchaserName, `Signature of the Nominator Member`)}
@@ -484,16 +490,16 @@ export const commonFormTemplate = (data) => {
         <p style="text-align: left; margin: 0 0 10px 0;">2) Shri/Shrimati ________________________________________ Address ________________________________________</p>
         
         <div style="margin-top: 50px; padding-top: 30px;">
-          <p style="text-align: left; margin: 0;">Place : _________________</p>
-          <p style="text-align: left; margin: 10px 0 0 0;">Date : _________________</p>
+          <p style="text-align: left; margin: 0;">Place : <strong>${place}</strong></p>
+          <p style="text-align: left; margin: 10px 0 0 0;">Date : <strong>${execDate}</strong></p>
           <br>
-          <p style="text-align: justify; margin: 0 0 10px 0;">The Nomination Application was placed in the meeting of the Managing Committee of the society held on _______________.</p>
+          <p style="text-align: justify; margin: 0 0 10px 0;">The Nomination Application was placed in the meeting of the Managing Committee of the society held on <strong>${execDate}</strong>.</p>
           <p style="text-align: left; margin: 0 0 10px 0;">And the same was accepted / rejected.</p>
           
           <table width="100%" cellpadding="0" cellspacing="0" style="margin-top: 60px; border: none; border-collapse: collapse;">
             <tr>
               <td align="left" valign="bottom" style="border: none; text-align: left; white-space: nowrap;">
-                <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">Date : _________________</span>
+                <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">Date : <strong>${execDate}</strong></span>
               </td>
               <td align="right" valign="bottom" style="border: none; text-align: right; white-space: nowrap; width: 1%;">
                 <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">Hon. Secretary</span>
@@ -557,8 +563,8 @@ export const commonFormTemplate = (data) => {
         <table width="100%" cellpadding="0" cellspacing="0" style="margin-top: 40px; border: none; border-collapse: collapse;">
           <tr>
             <td width="50%" align="left" valign="bottom" style="border: none; text-align: left; white-space: nowrap;">
-              <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">Place : _________________</span><br>
-              <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">Date : _________________</span>
+              <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">Place : <strong>${place}</strong></span><br>
+              <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">Date : <strong>${execDate}</strong></span>
             </td>
             <td width="50%" align="center" valign="bottom" style="border: none; text-align: center; white-space: nowrap;">
               ${renderStackedSignatures(purchaserName, `Signature of the Nominator Member`)}
@@ -572,16 +578,16 @@ export const commonFormTemplate = (data) => {
         <p style="text-align: left; margin: 0 0 10px 0;">2) Shri/Shrimati ________________________________________ Address ________________________________________</p>
         
         <div style="margin-top: 50px; padding-top: 30px;">
-          <p style="text-align: left; margin: 0;">Place : _________________</p>
-          <p style="text-align: left; margin: 10px 0 0 0;">Date : _________________</p>
+          <p style="text-align: left; margin: 0;">Place : <strong>${place}</strong></p>
+          <p style="text-align: left; margin: 10px 0 0 0;">Date : <strong>${execDate}</strong></p>
           <br>
-          <p style="text-align: justify; margin: 0 0 10px 0;">The Nomination Application was placed in the meeting of the Managing Committee of the society held on _______________.</p>
+          <p style="text-align: justify; margin: 0 0 10px 0;">The Nomination Application was placed in the meeting of the Managing Committee of the society held on <strong>${execDate}</strong>.</p>
           <p style="text-align: left; margin: 0 0 10px 0;">And the same was accepted / rejected.</p>
           
           <table width="100%" cellpadding="0" cellspacing="0" style="margin-top: 60px; border: none; border-collapse: collapse;">
             <tr>
               <td align="left" valign="bottom" style="border: none; text-align: left; white-space: nowrap;">
-                <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">Date : _________________</span>
+                <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">Date : <strong>${execDate}</strong></span>
               </td>
               <td align="right" valign="bottom" style="border: none; text-align: right; white-space: nowrap; width: 1%;">
                 <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">Hon. Secretary</span>
@@ -645,8 +651,8 @@ export const commonFormTemplate = (data) => {
         <table width="100%" cellpadding="0" cellspacing="0" style="margin-top: 40px; border: none; border-collapse: collapse;">
           <tr>
             <td width="50%" align="left" valign="bottom" style="border: none; text-align: left; white-space: nowrap;">
-              <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">Place : _________________</span><br>
-              <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">Date : _________________</span>
+              <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">Place : <strong>${place}</strong></span><br>
+              <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">Date : <strong>${execDate}</strong></span>
             </td>
             <td width="50%" align="center" valign="bottom" style="border: none; text-align: center; white-space: nowrap;">
               ${renderStackedSignatures(purchaserName, `Signature of the Nominator Member`)}
@@ -660,16 +666,16 @@ export const commonFormTemplate = (data) => {
         <p style="text-align: left; margin: 0 0 10px 0;">2) Shri/Shrimati ________________________________________ Address ________________________________________</p>
         
         <div style="margin-top: 50px; padding-top: 30px;">
-          <p style="text-align: left; margin: 0;">Place : _________________</p>
-          <p style="text-align: left; margin: 10px 0 0 0;">Date : _________________</p>
+          <p style="text-align: left; margin: 0;">Place : <strong>${place}</strong></p>
+          <p style="text-align: left; margin: 10px 0 0 0;">Date : <strong>${execDate}</strong></p>
           <br>
-          <p style="text-align: justify; margin: 0 0 10px 0;">The Nomination Application was placed in the meeting of the Managing Committee of the society held on _______________.</p>
+          <p style="text-align: justify; margin: 0 0 10px 0;">The Nomination Application was placed in the meeting of the Managing Committee of the society held on <strong>${execDate}</strong>.</p>
           <p style="text-align: left; margin: 0 0 10px 0;">And the same was accepted / rejected.</p>
           
           <table width="100%" cellpadding="0" cellspacing="0" style="margin-top: 60px; border: none; border-collapse: collapse;">
             <tr>
               <td align="left" valign="bottom" style="border: none; text-align: left; white-space: nowrap;">
-                <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">Date : _________________</span>
+                <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">Date : <strong>${execDate}</strong></span>
               </td>
               <td align="right" valign="bottom" style="border: none; text-align: right; white-space: nowrap; width: 1%;">
                 <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">Hon. Secretary</span>
@@ -694,14 +700,13 @@ export const commonFormTemplate = (data) => {
         <p style="text-align: center; margin: 0 0 10px 0;">(Under the Bye-law No.38(a)</p>
         <p style="text-align: center; font-weight: bold; margin: 20px 0 10px 0;">A form of Notice of intention of ${sMemberLabel} to transfer ${sHisTheir} Shares and interest in the Capital/Property of the Society.</p>
         
-        <!-- FIXED: Right aligned, no paragraphs, perfect font scaling -->
         <table width="100%" cellpadding="0" cellspacing="0" style="margin: 30px 0 20px 0; border: none; border-collapse: collapse;">
           <tr>
             <td width="50%" style="border: none;"></td>
             <td width="50%" align="left" valign="top" style="border: none; text-align: left; font-family: inherit; font-size: inherit;">
               <strong>${sellerName}</strong><br>
               <span style="white-space: pre-wrap;">${data.sellerAddress || "(SELLER ADDRESS)"}</span><br><br>
-              Dated : _________________
+              Dated : <strong>${execDate}</strong>
             </td>
           </tr>
         </table>
@@ -716,15 +721,15 @@ export const commonFormTemplate = (data) => {
         <p style="text-align: left; margin: 20px 0 10px 0;">Sir,</p>
         <p style="text-align: justify; margin: 0 0 10px 0;">${sProSubj} <strong>${sellerName}</strong>, ${sIsAre} the ${sMember} of the at <strong>${data.propertyAddress || "(Full Property Address)"}</strong>, and is ten Shares of Rs.50/- each, bearing distinctive numbers from <strong>${data.shareDistinctiveFrom || "(Share Certificate From)"}</strong>, to <strong>${data.shareDistinctiveTo || "(Share Certificate To.)"}</strong>, under Share Certificate No. <strong>${data.shareCertificateNumber || "(Share Certificate No.)"}</strong>, issued in ${sHisTheir} favour by the said Society and the at <strong>${data.propertyAddress || "(Full Property Address)"}</strong>, in the building of the society, numbered/known as <strong>${safeSocietyName}</strong>, hereby give you notice as required under Rule 24 of the Maharashtra Co-operative Societies Rules, 1961, as under.</p>
         
-        <p style="text-align: justify; margin: 0 0 10px 0;">${sProSubj} <strong>${sellerName}</strong>, intend to transfer ${sProPoss} shares and ${sProPoss} right, title and interest in the ${pTypeTitle} in the building of the Society and ${sProPoss} interest in the capital of the society to <strong>${safeSocietyName}</strong>, for consideration of <strong>${considerationText}</strong></p>
+        <p style="text-align: justify; margin: 0 0 10px 0;">${sProSubj} <strong>${sellerName}</strong>, intend to transfer ${sProPoss} shares and ${sProPoss} right, title and interest in the ${pTypeTitle} in the building of the Society and ${sProPoss} interest in the capital of the society to <strong>${purchaserName}</strong>, for consideration of <strong>${considerationText}</strong></p>
         
         <p style="text-align: left; margin: 0 0 10px 0;">The consent of the ${pTransferee} is enclosed.</p>
         
         <table width="100%" cellpadding="0" cellspacing="0" style="margin-top: 60px; border: none; border-collapse: collapse;">
           <tr>
             <td width="50%" align="left" valign="bottom" style="border: none; text-align: left; white-space: nowrap;">
-              <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">Place : _________________</span><br>
-              <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">Date : _________________</span>
+              <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">Place : <strong>${place}</strong></span><br>
+              <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">Date : <strong>${execDate}</strong></span>
               <br><br>
               <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">Encl : Consent letter from the ${pTransferee}</span>
             </td>
@@ -744,14 +749,13 @@ export const commonFormTemplate = (data) => {
         <p style="text-align: center; margin: 0 0 10px 0;">[Under the Bye-law No.38 (a)]</p>
         <p style="text-align: center; font-weight: bold; margin: 20px 0 10px 0;">A form of letter of consent of the proposed ${pTransferee} for the transfer of the shares and interest of the ${sMember} (${sTransferor}) to ${pProObj} (${pTransferee})</p>
         
-        <!-- FIXED: Right aligned, no paragraphs, perfect font scaling -->
         <table width="100%" cellpadding="0" cellspacing="0" style="margin: 30px 0 20px 0; border: none; border-collapse: collapse;">
           <tr>
             <td width="50%" style="border: none;"></td>
             <td width="50%" align="left" valign="top" style="border: none; text-align: left; font-family: inherit; font-size: inherit;">
               <strong>${purchaserName}</strong><br>
               <span style="white-space: pre-wrap;">${data.purchaserAddress || "(PURCHASER ADDRESS)"}</span><br><br>
-              Dated : _________________
+              Dated : <strong>${execDate}</strong>
             </td>
           </tr>
         </table>
@@ -791,14 +795,13 @@ export const commonFormTemplate = (data) => {
         <p style="text-align: center; margin: 0 0 10px 0;">[Under bye-law No.38(e)(i)]</p>
         <p style="text-align: center; font-weight: bold; margin: 20px 0 10px 0;">Form of application for transfer of shares and interest in the Capital Property of the Society by the Proposed ${sTransferor} (being an ${isMultiSeller ? "individuals" : "individual"})</p>
         
-        <!-- FIXED: Right aligned, no paragraphs, perfect font scaling -->
         <table width="100%" cellpadding="0" cellspacing="0" style="margin: 30px 0 20px 0; border: none; border-collapse: collapse;">
           <tr>
             <td width="50%" style="border: none;"></td>
             <td width="50%" align="left" valign="top" style="border: none; text-align: left; font-family: inherit; font-size: inherit;">
               <strong>${sellerName}</strong><br>
               <span style="white-space: pre-wrap;">${data.sellerAddress || "(SELLER ADDRESS)"}</span><br><br>
-              Dated : _________________
+              Dated : <strong>${execDate}</strong>
             </td>
           </tr>
         </table>
@@ -813,7 +816,7 @@ export const commonFormTemplate = (data) => {
         <p style="text-align: left; margin: 20px 0 10px 0;">Sir</p>
         <p style="text-align: justify; margin: 0 0 10px 0;">${sProSubj} <strong>${sellerName}</strong>, ${sIsAre} the ${sMember} of the <strong>${data.propertyAddress || "(Full Property Address)"}</strong> and ten Shares of Rs.50/- each, bearing distinctive numbers from <strong>${data.shareDistinctiveFrom || "(Share Certificate From)"}</strong>, to <strong>${data.shareDistinctiveTo || "(Share Certificate To.)"}</strong>, under Share Certificate No. <strong>${data.shareCertificateNumber || "(Share Certificate No.)"}</strong> and holding the at <strong>${data.propertyAddress || "(Full Property Address)"}</strong> the building of the said Society numbered/known as <strong>${safeSocietyName}</strong>.</p>
         
-        <p style="text-align: justify; margin: 0 0 10px 0;">2. ${sProSubj} had given you notice of ${sProPoss} intention to transfer the said shares and ${sProPoss} interest in the capital/ property of the Society on________________ as required under Rule 24 (l)(b) of the Maharashtra Co-Operative Societies Rules 1961. along with the consent of the proposed ${pTransferee}.</p>
+        <p style="text-align: justify; margin: 0 0 10px 0;">2. ${sProSubj} had given you notice of ${sProPoss} intention to transfer the said shares and ${sProPoss} interest in the capital/ property of the Society on <strong>${execDate}</strong> as required under Rule 24 (l)(b) of the Maharashtra Co-Operative Societies Rules 1961. along with the consent of the proposed ${pTransferee}.</p>
         
         <p style="text-align: justify; margin: 0 0 10px 0;">3. ${sProSubj} enclose herewith the application in the prescribed from for membership of the said society by the proposed ${pTransferee}.</p>
         
@@ -855,14 +858,13 @@ export const commonFormTemplate = (data) => {
         <p style="text-align: center; margin: 0 0 10px 0;">[Under bye-law No.38 (e) (ii)]</p>
         <p style="text-align: center; font-weight: bold; margin: 20px 0 10px 0;">Form of application for membership of the Society by the Proposed ${pTransferee} (being an ${pIndividual})</p>
         
-        <!-- FIXED: Right aligned, no paragraphs, perfect font scaling -->
         <table width="100%" cellpadding="0" cellspacing="0" style="margin: 30px 0 20px 0; border: none; border-collapse: collapse;">
           <tr>
             <td width="50%" style="border: none;"></td>
             <td width="50%" align="left" valign="top" style="border: none; text-align: left; font-family: inherit; font-size: inherit;">
               <strong>${purchaserName}</strong><br>
               <span style="white-space: pre-wrap;">${data.purchaserAddress || "(PURCHASER ADDRESS)"}</span><br><br>
-              Dated : _________________
+              Dated : <strong>${execDate}</strong>
             </td>
           </tr>
         </table>
@@ -877,7 +879,7 @@ export const commonFormTemplate = (data) => {
         <p style="text-align: left; margin: 20px 0 10px 0;">Sir</p>
         <p style="text-align: justify; margin: 0 0 10px 0;">${pProSubj} <strong>${purchaserName}</strong>, intend to become a ${pMember} of the <strong>${data.propertyAddress || "(Full Property Address)"}</strong>, by transfer of the ten Shares of Rs.50/- each, bearing distinctive numbers from <strong>${data.shareDistinctiveFrom || "(Share Certificate From)"}</strong>, to <strong>${data.shareDistinctiveTo || "(Share Certificate To.)"}</strong>, under Share Certificate No. <strong>${data.shareCertificateNumber || "(Share Certificate No.)"}</strong> held by <strong>${sellerName}</strong>, the ${sMember} of the said society and their interest in <strong>${data.propertyAddress || "(Full Property Address)"}</strong>,in the building of the said society, numbered known as <strong>${safeSocietyName}</strong>., held by the said <strong>${sellerName}</strong>, ${capitalize(pProPoss)} name.</p>
         
-        <p style="text-align: justify; margin: 0 0 10px 0;">2. ${pProSubj} had given ${pProPoss} consent to the Proposed transfer of the said shares and the interest of the said ${sTransferor} in the Capital/Property of the said society to ${pProObj} on ____________</p>
+        <p style="text-align: justify; margin: 0 0 10px 0;">2. ${pProSubj} had given ${pProPoss} consent to the Proposed transfer of the said shares and the interest of the said ${sTransferor} in the Capital/Property of the said society to ${pProObj} on <strong>${execDate}</strong></p>
         
         <p style="text-align: justify; margin: 0 0 10px 0;">3. ${pProSubj} now make this application for membership of the said society and for transfer of the said shares and the interest of the said ${sTransferor} in the capital/property of the said society to ${pProPoss} name.</p>
         
@@ -949,8 +951,8 @@ export const commonFormTemplate = (data) => {
         <table width="100%" cellpadding="0" cellspacing="0" style="margin-top: 80px; border: none; border-collapse: collapse;">
           <tr>
             <td width="50%" align="left" valign="bottom" style="border: none; text-align: left; white-space: nowrap;">
-              <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">PLACE : Navi Mumbai</span><br>
-              <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">DATE : _________________</span>
+              <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">PLACE : <strong>${place}</strong></span><br>
+              <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">DATE : <strong>${execDate}</strong></span>
             </td>
             <td width="50%" align="center" valign="bottom" style="border: none; text-align: center; white-space: nowrap; width: 1%;">
               <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">Signature</span>
@@ -975,8 +977,8 @@ export const commonFormTemplate = (data) => {
         <table width="100%" cellpadding="0" cellspacing="0" style="margin-top: 80px; border: none; border-collapse: collapse;">
           <tr>
             <td width="50%" align="left" valign="bottom" style="border: none; text-align: left; white-space: nowrap;">
-              <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">PLACE : _________________</span><br>
-              <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">DATE : _________________</span>
+              <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">PLACE : <strong>${place}</strong></span><br>
+              <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">DATE : <strong>${execDate}</strong></span>
             </td>
             <td width="50%" align="center" valign="bottom" style="border: none; text-align: center; white-space: nowrap; width: 1%;">
               <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">Signature of the ${sTransferor}</span>
@@ -1001,8 +1003,8 @@ export const commonFormTemplate = (data) => {
         <table width="100%" cellpadding="0" cellspacing="0" style="margin-top: 80px; border: none; border-collapse: collapse;">
           <tr>
             <td width="50%" align="left" valign="bottom" style="border: none; text-align: left; white-space: nowrap;">
-              <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">PLACE : Koparkhairane, Navi Mumbai</span><br>
-              <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">DATE : _________________</span>
+              <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">PLACE : <strong>${place}</strong></span><br>
+              <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">DATE : <strong>${execDate}</strong></span>
             </td>
             <td width="50%" align="center" valign="bottom" style="border: none; text-align: center; white-space: nowrap; width: 1%;">
               <span style="white-space: nowrap; font-family: inherit; font-size: inherit;">Signature of the ${pTransferee} - Prospective ${capitalize(pMember)}</span>

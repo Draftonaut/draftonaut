@@ -1,4 +1,12 @@
 export const declarationTemplate = (data) => {
+  // Helper to add 'th', 'st', 'nd', 'rd' to numbers for the footer date
+  const getOrdinal = (n) => {
+    if (isNaN(n)) return "_____";
+    const s = ["th", "st", "nd", "rd"];
+    const v = n % 100;
+    return n + (s[(v - 20) % 10] || s[v] || s[0]);
+  };
+
   // Dynamic Property Type Logic
   const pTypeTitle = data?.propertyTypeTitle || "Flat";
 
@@ -17,7 +25,6 @@ export const declarationTemplate = (data) => {
     if (!sellers || sellers.length === 0) return "";
 
     // Step A: Format Name, Age, and PAN with numbering
-    // Added white-space: nowrap to the strong tag so the name NEVER breaks into 2 lines
     const details = sellers.map((s, index) => {
       const prefix = sellers.length > 1 ? `${index + 1}) ` : "";
       return `${prefix}<strong style="white-space: nowrap; font-family: inherit; font-size: inherit;">${s.title} ${s.name}</strong>, aged ${s.age || "___"} years, having (PAN NO. <strong>${s.pan || "__________"}</strong>)`;
@@ -60,11 +67,9 @@ export const declarationTemplate = (data) => {
     if (!sellers || sellers.length === 0)
       return "<span>___________________________</span>";
 
-    // Added white-space: nowrap directly to the name elements to strictly force 1 line
     if (sellers.length === 1)
       return `<strong style="white-space: nowrap; font-family: inherit; font-size: inherit;">${sellers[0].title} ${sellers[0].name}</strong>`;
 
-    // Create stacked numbered signatures for multiple sellers using break tags
     return sellers
       .map(
         (s, i) =>
@@ -81,7 +86,31 @@ export const declarationTemplate = (data) => {
     data?.propertyAddress ||
     `${pTypeTitle} No. ${data?.flatNo || "____"}, ${data?.buildingAddress || "____"}, ${data?.societyName || "____"}`;
 
-  // 6. The Template Literal (Exact Formatting & Alignment)
+  // 6. Template Variables Mapping
+  const agreementDay = data?.agreementDateDay || "_____";
+  const agreementMonth = data?.agreementDateMonth || "_______________";
+  const agreementYear = data?.agreementDateYear
+    ? data.agreementDateYear.replace("20", "")
+    : "___";
+
+  const placeOfExec = data?.placeOfExecution || "Navi Mumbai";
+
+  // Format the footer execution date
+  let footerDay = "_____";
+  let footerMonth = "_______________";
+  let footerYear = "___";
+
+  if (data?.executionDateFormatted) {
+    const parts = data.executionDateFormatted.split(".");
+    if (parts.length === 3) {
+      footerDay = getOrdinal(parseInt(parts[0], 10));
+      const m = new Date(parts[2], parseInt(parts[1], 10) - 1, parts[0]);
+      footerMonth = m.toLocaleString("default", { month: "long" });
+      footerYear = parts[2].replace("20", "");
+    }
+  }
+
+  // 7. The Template Literal (Exact Formatting & Alignment)
   return `
     <div style="font-family: 'Cambria', serif; font-size: 11pt; line-height: 1.8; max-width: 850px; margin: 0 auto; text-align: justify; color: #000; padding: 40px;">
         
@@ -94,7 +123,7 @@ export const declarationTemplate = (data) => {
         </p>
 
         <p style="margin-bottom: 20px;">
-            ${s_PronounSubj} have sale the in <strong>${fullPropertyAddress}</strong> (hereinafter called the "said ${pTypeTitle}"), to <strong style="white-space: nowrap;">${purchaserNames}</strong>, vide an agreement for sale dated _____ day of _______________, 20___.
+            ${s_PronounSubj} have sale the in <strong>${fullPropertyAddress}</strong> (hereinafter called the "said ${pTypeTitle}"), to <strong style="white-space: nowrap;">${purchaserNames}</strong>, vide an agreement for sale dated <strong>${agreementDay}</strong> day of <strong>${agreementMonth}</strong>, 20<strong>${agreementYear}</strong>.
         </p>
 
         <p style="margin-bottom: 20px;">
@@ -114,8 +143,8 @@ export const declarationTemplate = (data) => {
         </p>
 
         <div style="margin-bottom: 60px;">
-            <p style="margin: 0;">Solemnly affirmed at <strong>${data?.placeOfExecution || "Navi Mumbai"}</strong></p>
-            <p style="margin: 0;">On this _____ day of _______________, 20___.</p>
+            <p style="margin: 0;">Solemnly affirmed at <strong>${placeOfExec}</strong></p>
+            <p style="margin: 0;">On this <strong>${footerDay}</strong> day of <strong>${footerMonth}</strong>, 20<strong>${footerYear}</strong>.</p>
         </div>
 
         <!-- FIXED: Right-aligned signature table -->

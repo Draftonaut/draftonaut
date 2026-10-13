@@ -23,9 +23,12 @@ export const nocTemplate = (data) => {
   const pOwner = isMultiPurchaser ? "owners" : "owner";
   const pPurchaser = isMultiPurchaser ? "purchasers" : "purchaser";
 
-  // Safe Extraction of Place and Date
+  // Safe Extraction of Place and Date (MAPPED TO FORM)
   const executionDate =
-    data.execution?.dateFormatted || "_______________________";
+    data.executionDateFormatted ||
+    data.datedFieldFormatted ||
+    data.execution?.dateFormatted ||
+    "_______________________";
 
   // Dynamic "Adult" Grammar Logic
   const getAdultText = (count) => {
@@ -153,7 +156,7 @@ export const nocTemplate = (data) => {
                 ${formatSellersForRightBlock()}
                 <span style="white-space: normal;">${data.sellerAddress || data.commonAddress || data.propertyAddress || "(Property/Seller Address)"}</span>
               </div>
-              <div style="margin-top: 20px;">Dated : ${executionDate}</div>
+              <div style="margin-top: 20px;">Dated : <strong>${executionDate}</strong></div>
             </td>
           </tr>
         </table>
@@ -223,7 +226,7 @@ export const nocTemplate = (data) => {
                 ${formatSellersForRightBlock()}
                 <span style="white-space: normal;">${data.sellerAddress || data.commonAddress || data.propertyAddress || "(Property/Seller Address)"}</span>
               </div>
-              <div style="margin-top: 20px;">Date : ${executionDate}</div>
+              <div style="margin-top: 20px;">Date : <strong>${executionDate}</strong></div>
             </td>
           </tr>
         </table>

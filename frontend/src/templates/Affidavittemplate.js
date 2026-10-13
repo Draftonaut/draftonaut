@@ -85,13 +85,30 @@ export const affidavitTemplate = (data) => {
     : "";
 
   // --- DATE FORMATTING ---
-  const execDay = data?.executionDay || "";
-  const execMonth = data?.executionMonth || "";
-  const execYear = data?.executionYear || "";
-  const dateLine =
-    execDay || execMonth || execYear
-      ? `On this ${execDay} day of ${execMonth}, ${execYear}.`
-      : "";
+  // Helper to add 'th', 'st', 'nd', 'rd' to numbers
+  const getOrdinal = (n) => {
+    if (isNaN(n)) return "___";
+    const s = ["th", "st", "nd", "rd"];
+    const v = n % 100;
+    return n + (s[(v - 20) % 10] || s[v] || s[0]);
+  };
+
+  let execDay = "___";
+  let execMonth = "__________";
+  let execYear = "___";
+
+  if (data?.executionDateFormatted) {
+    const parts = data.executionDateFormatted.split(".");
+    if (parts.length === 3) {
+      execDay = getOrdinal(parseInt(parts[0], 10));
+      const m = new Date(parts[2], parseInt(parts[1], 10) - 1, parts[0]);
+      execMonth = m.toLocaleString("default", { month: "long" });
+      execYear = parts[2].replace("20", "");
+    }
+  }
+
+  const dateLine = `On this <strong>${execDay}</strong> day of <strong>${execMonth}</strong>, 20<strong>${execYear}</strong>.`;
+  const placeOfExec = data?.placeOfExecution || "Navi Mumbai";
 
   // --- FIXED: Helper to stack signatures one below the other if 2 or more ---
   const renderStackedSignatures = (namesString) => {
@@ -208,8 +225,8 @@ export const affidavitTemplate = (data) => {
         as per the conditions of lease.
       </p>
 
-      <div style="margin-top: 40px;">
-        Solemnly affirmed at ${data?.placeOfExecution || "Navi Mumbai"}
+      <div style="text-align:left; margin-top: 40px;">
+        Solemnly affirmed at <strong>${placeOfExec}</strong>
         <br />
         ${dateLine}
       </div>

@@ -132,7 +132,6 @@ router.post("/api/extract", upload.single("document"), async (req, res) => {
           schema: {
             type: "object",
             properties: {
-              placeOfExecution: { type: "string" },
               societyName: { type: "string" },
               flatNo: { type: "string" },
               buildingAddress: { type: "string" },
@@ -145,6 +144,18 @@ router.post("/api/extract", upload.single("document"), async (req, res) => {
               bankName: { type: "string" },
               sellerAddress: { type: "string" },
               purchaserAddress: { type: "string" },
+
+              // NEW FIELDS FOR BOTTOM SECTION
+              placeOfExecution: { type: "string" },
+              agreementDateDay: { type: "string" },
+              agreementDateMonth: { type: "string" },
+              agreementDateYear: { type: "string" },
+              floorNo: { type: "string" },
+              applicationNo: { type: "string" },
+              applicationDate: { type: "string" },
+              cidcoLetterNo: { type: "string" },
+              cidcoLetterDate: { type: "string" },
+
               sellers: {
                 type: "array",
                 items: {
@@ -202,7 +213,6 @@ router.post("/api/extract", upload.single("document"), async (req, res) => {
               },
             },
             required: [
-              "placeOfExecution",
               "societyName",
               "flatNo",
               "buildingAddress",
@@ -215,6 +225,16 @@ router.post("/api/extract", upload.single("document"), async (req, res) => {
               "bankName",
               "sellerAddress",
               "purchaserAddress",
+              // REQUIRED NEW FIELDS
+              "placeOfExecution",
+              "agreementDateDay",
+              "agreementDateMonth",
+              "agreementDateYear",
+              "floorNo",
+              "applicationNo",
+              "applicationDate",
+              "cidcoLetterNo",
+              "cidcoLetterDate",
               "sellers",
               "purchasers",
               "payments",
@@ -233,8 +253,11 @@ router.post("/api/extract", upload.single("document"), async (req, res) => {
           2. RECEIPT FULL ADDRESS: Extract the complete, proper, full property address exactly as it should be printed on a formal payment receipt (including flat no, building, plot, sector, city).
           3. TITLES: For every person, strictly extract their prefix/title (e.g., "Mr.", "Mrs.", "Shri", "Smt.", "Ms.") into the "title" field.
           4. MULTIPLE PARTIES: Scan the entire document. If there are multiple sellers/purchasers, extract ALL of them into the arrays.
-          5. BUILDING ADDRESS: STRICTLY extract ONLY the Plot No., Sector No., and Place Name. DO NOT include the Flat No. (Example format: "Plot Nos. 19, 20, Sector-18, Koparkhairane"). 
-          6. PAYMENTS: Extract all payment transactions mentioned. Set paymentType to "Part Payment" or "Full Payment". Extract amount, mode (Cheque, NEFT, RTGS, Cash), date in YYYY-MM-DD format, Bank Name, and transactionDetails (Cheque/Ref No).
+          5. BUILDING ADDRESS: STRICTLY extract ONLY the Plot No., Sector No., and Place Name. DO NOT include the Flat No.
+          6. PAYMENTS: Extract all payment transactions mentioned. Set paymentType to "Part Payment" or "Full Payment". Extract amount, mode (Cheque, NEFT, RTGS, Cash), date, Bank Name, and transactionDetails.
+          7. AGREEMENT DATE: Look for the Agreement for Sale Date. Extract the Day (e.g. "15th" or "21st"), Month (e.g. "October"), and Year (e.g. "2026") into their specific variables.
+          8. NEW CIDCO FIELDS: Look for Application No., Application Date, Sale Permission Letter No. (CIDCO/AEO/...), and Sale Permission Date.
+          9. FLOOR & EXECUTION: Extract the floor level (e.g., "4th") into floorNo. Extract Place of Execution (e.g., "Mumbai") into placeOfExecution.
           
           If a specific value is not found, leave the string empty ("").`,
         },
@@ -253,7 +276,7 @@ router.post("/api/extract", upload.single("document"), async (req, res) => {
 });
 
 // ==========================================
-// 2. PAN CARD ROUTE (UPGRADED TO GPT-4o STRICT SCHEMA)
+// 2. PAN CARD ROUTE
 // ==========================================
 router.post("/extract-pan", upload.single("image"), async (req, res) => {
   try {
@@ -351,7 +374,7 @@ router.post("/api/ai-clause", async (req, res) => {
 
     const completion = await openai.chat.completions.create({
       model: "gpt-4o",
-      temperature: 0.7, // 0.7 is better for drafting clauses than 1.0
+      temperature: 0.7,
       messages: [
         {
           role: "system",

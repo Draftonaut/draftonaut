@@ -15,6 +15,50 @@ import { consentLetterTemplate } from "../templates/consentLetterTemplate";
 import { affidavitLoanTemplate } from "../templates/affidavitLoanTemplate";
 import { nocTemplate } from "../templates/nocTemplate";
 
+// --- Date Formatting Helpers ---
+const formatDDMMYYYY = (d) => {
+  if (!d || isNaN(d.getTime())) return "";
+  const day = String(d.getDate()).padStart(2, "0");
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const year = d.getFullYear();
+  return `${day}.${month}.${year}`;
+};
+
+const formatDateForInput = (val) => {
+  if (
+    !val ||
+    typeof val !== "string" ||
+    val.toLowerCase().includes("not") ||
+    val.includes("_")
+  )
+    return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(val)) return val;
+  const parts = val.match(/(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})/);
+  if (parts)
+    return `${parts[3]}-${parts[2].padStart(2, "0")}-${parts[1].padStart(2, "0")}`;
+  const d = new Date(val);
+  if (!isNaN(d.getTime())) return d.toISOString().split("T")[0];
+  return "";
+};
+
+const getOrdinal = (n) => {
+  const s = ["th", "st", "nd", "rd"];
+  const v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+};
+
+const getAgreementParts = (dateStr) => {
+  if (!dateStr) return { day: "", month: "", year: "" };
+  const d = new Date(dateStr);
+  if (isNaN(d)) return { day: "", month: "", year: "" };
+  return {
+    day: getOrdinal(d.getDate()),
+    month: d.toLocaleString("default", { month: "long" }),
+    year: d.getFullYear(),
+  };
+};
+// ------------------------------
+
 const SectionHeader = ({ number, title }) => (
   <div className="flex items-center mt-8 mb-4 animate-on-scroll">
     <div className="w-7 h-7 bg-[#8D81F2] text-white flex items-center justify-center font-medium rounded-none mr-3 text-base">
@@ -51,9 +95,9 @@ function DocumentGenerator() {
   const [propertyType, setPropertyType] = useState("Flat");
 
   const [formData, setFormData] = useState({
-    placeOfExecution: "",
     societyName: "",
     flatNo: "",
+    floorNo: "",
     buildingAddress: "",
     propertyAddress: "",
     shareCertificateNumber: "",
@@ -63,6 +107,17 @@ function DocumentGenerator() {
     bankName: "",
     sellerAddress: "",
     purchaserAddress: "",
+
+    // --- Bottom Fields ---
+    placeOfExecution: "",
+    executionDefaultDate: new Date().toISOString().split("T")[0],
+    agreementDateDay: "",
+    agreementDateMonth: "",
+    agreementDateYear: "",
+    applicationNo: "",
+    applicationDate: "",
+    cidcoLetterNo: "",
+    cidcoLetterDate: "",
   });
 
   const [sellers, setSellers] = useState([
@@ -126,12 +181,28 @@ function DocumentGenerator() {
       }
 
       const extracted = await response.json();
+      console.log("RAW AI DATA RECEIVED:", extracted);
+
+      let parsedDay = extracted.agreementDateDay;
+      let parsedMonth = extracted.agreementDateMonth;
+      let parsedYear = extracted.agreementDateYear;
+
+      if (!parsedDay && extracted.agreementDate) {
+        const parts = getAgreementParts(extracted.agreementDate);
+        parsedDay = parts.day;
+        parsedMonth = parts.month;
+        parsedYear = parts.year;
+      }
+
+      // STRIP COMMAS from totalConsideration to prevent HTML number input crash
+      let rawConsideration = extracted.totalConsideration || "";
+      rawConsideration = rawConsideration.replace(/,/g, "");
 
       setFormData((prev) => ({
         ...prev,
-        placeOfExecution: extracted.placeOfExecution || prev.placeOfExecution,
         societyName: extracted.societyName || prev.societyName,
         flatNo: extracted.flatNo || prev.flatNo,
+        floorNo: extracted.floorNo || prev.floorNo,
         buildingAddress: extracted.buildingAddress || prev.buildingAddress,
         propertyAddress: extracted.propertyAddress || prev.propertyAddress,
         shareCertificateNumber:
@@ -140,11 +211,23 @@ function DocumentGenerator() {
           extracted.shareDistinctiveFrom || prev.shareDistinctiveFrom,
         shareDistinctiveTo:
           extracted.shareDistinctiveTo || prev.shareDistinctiveTo,
-        totalConsideration:
-          extracted.totalConsideration || prev.totalConsideration,
+        totalConsideration: rawConsideration || prev.totalConsideration,
         bankName: extracted.bankName || prev.bankName,
         sellerAddress: extracted.sellerAddress || prev.sellerAddress,
         purchaserAddress: extracted.purchaserAddress || prev.purchaserAddress,
+
+        // --- Bottom Section Fields ---
+        placeOfExecution: extracted.placeOfExecution || prev.placeOfExecution,
+        agreementDateDay: parsedDay || prev.agreementDateDay,
+        agreementDateMonth: parsedMonth || prev.agreementDateMonth,
+        agreementDateYear: parsedYear || prev.agreementDateYear,
+
+        applicationDate:
+          formatDateForInput(extracted.applicationDate) || prev.applicationDate,
+        cidcoLetterDate:
+          formatDateForInput(extracted.cidcoLetterDate) || prev.cidcoLetterDate,
+        applicationNo: extracted.applicationNo || prev.applicationNo,
+        cidcoLetterNo: extracted.cidcoLetterNo || prev.cidcoLetterNo,
       }));
 
       if (extracted.sellers && extracted.sellers.length > 0) {
@@ -202,7 +285,6 @@ function DocumentGenerator() {
   ) => {
     const validPeople = people.filter((p) => p.name.trim());
     if (validPeople.length === 0) return "";
-
     const mappedNames = validPeople.map((p) => {
       let text = `${p.title} ${p.name.trim()}`.trim();
       if (includePan && p.pan.trim()) {
@@ -210,7 +292,6 @@ function DocumentGenerator() {
       }
       return text;
     });
-
     const separator = useInlineAnd ? " and " : " & ";
     if (mappedNames.length === 1) return mappedNames[0];
     if (mappedNames.length === 2)
@@ -229,10 +310,28 @@ function DocumentGenerator() {
       return;
     }
 
+    const selectedExecutionDate = new Date(formData.executionDefaultDate);
+
     const finalData = {
       ...formData,
       propertyType: propertyType.toLowerCase(),
       propertyTypeTitle: propertyType,
+
+      // Format the split agreement date
+      agreementDateFormatted:
+        `${formData.agreementDateDay} day ${formData.agreementDateMonth} ${formData.agreementDateYear}`.trim(),
+
+      // Auto-assigning the user-editable Default Date for Execution fields
+      executionDateFormatted: formatDDMMYYYY(selectedExecutionDate),
+      datedFieldFormatted: formatDDMMYYYY(selectedExecutionDate),
+      footerDate: formatDDMMYYYY(selectedExecutionDate),
+
+      applicationDateFormatted: formData.applicationDate
+        ? formatDDMMYYYY(new Date(formData.applicationDate))
+        : "",
+      cidcoLetterDateFormatted: formData.cidcoLetterDate
+        ? formatDDMMYYYY(new Date(formData.cidcoLetterDate))
+        : "",
 
       sellers,
       purchasers,
@@ -275,24 +374,21 @@ function DocumentGenerator() {
         title: "Annexure A",
         html: annexureATemplate(finalData),
       });
-    if (selectedDocs.includes("Consent Letter CIDCO")) {
+    if (selectedDocs.includes("Consent Letter CIDCO"))
       documents.push({
         title: "Consent Letter (CIDCO Transfer)",
         html: consentLetterTemplate(finalData),
       });
-    }
-    if (selectedDocs.includes("Affidavit Cum Undertaking Loan")) {
+    if (selectedDocs.includes("Affidavit Cum Undertaking Loan"))
       documents.push({
         title: "Affidavit Cum Undertaking (Loan)",
         html: affidavitLoanTemplate(finalData),
       });
-    }
-    if (selectedDocs.includes("NOC")) {
+    if (selectedDocs.includes("NOC"))
       documents.push({
         title: "No Objection Certificate (NOC)",
         html: nocTemplate(finalData),
       });
-    }
 
     localStorage.setItem("generatedDocuments", JSON.stringify(documents));
     localStorage.setItem("documentForm", JSON.stringify(finalData));
@@ -305,52 +401,27 @@ function DocumentGenerator() {
         {`
           @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap');
 
-          /* Font Setup */
-          .font-futura {
-            font-family: "Futura PT", system-ui, -apple-system, sans-serif;
-          }
-          .font-poppins {
-            font-family: 'Poppins', sans-serif;
-          }
-          .font-pp-agrandir {
-            font-family: 'PP Agrandir', "Futura PT", system-ui, sans-serif;
-          }
+          .font-futura { font-family: "Futura PT", system-ui, -apple-system, sans-serif; }
+          .font-poppins { font-family: 'Poppins', sans-serif; }
+          .font-pp-agrandir { font-family: 'PP Agrandir', "Futura PT", system-ui, sans-serif; }
           
-          .custom-slim-scroll::-webkit-scrollbar {
-            width: 6px;
-          }
-          .custom-slim-scroll::-webkit-scrollbar-track {
-            background: transparent;
-          }
-          .custom-slim-scroll::-webkit-scrollbar-thumb {
-            background-color: rgba(203, 213, 225, 0.8);
-            border-radius: 0px;
-          }
-          .custom-slim-scroll::-webkit-scrollbar-thumb:hover {
-            background-color: rgba(148, 163, 184, 0.9);
-          }
+          .custom-slim-scroll::-webkit-scrollbar { width: 6px; }
+          .custom-slim-scroll::-webkit-scrollbar-track { background: transparent; }
+          .custom-slim-scroll::-webkit-scrollbar-thumb { background-color: rgba(203, 213, 225, 0.8); border-radius: 0px; }
+          .custom-slim-scroll::-webkit-scrollbar-thumb:hover { background-color: rgba(148, 163, 184, 0.9); }
 
           .animate-on-scroll {
             opacity: 0;
             transform: translateY(40px);
-            transition: opacity 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), 
-                        transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+            transition: opacity 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
           }
-          .animate-on-scroll.is-visible {
-            opacity: 1;
-            transform: translateY(0);
-          }
+          .animate-on-scroll.is-visible { opacity: 1; transform: translateY(0); }
 
-          /* CLIP-TYPE ANIMATIONS */
           @keyframes clipReveal {
             0% { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); }
             100% { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
           }
-          .clip-type {
-            display: block;
-            clip-path: polygon(0 0, 0 0, 0 100%, 0 100%);
-            white-space: normal;
-          }
+          .clip-type { display: block; clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); white-space: normal; }
           .type-1 { animation: clipReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.2s forwards; white-space: nowrap; }
           .type-2 { animation: clipReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.5s forwards; white-space: nowrap; }
           .type-3 { animation: clipReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.8s forwards; white-space: nowrap; }
@@ -359,7 +430,6 @@ function DocumentGenerator() {
       </style>
 
       <div className="fixed inset-0 w-full overflow-hidden font-futura flex">
-        {/* BACKGROUND IMAGE */}
         <div
           className="absolute inset-0 z-0"
           style={{
@@ -370,21 +440,18 @@ function DocumentGenerator() {
           }}
         />
 
-        {/* ================= LEFT SIDE: LOGO, TYPEWRITER TEXT & SUBTEXT ================= */}
+        {/* ================= LEFT SIDE ================= */}
         <div className="hidden lg:flex absolute left-0 top-0 h-full w-1/2 z-10 flex-col justify-center px-16 xl:px-24">
           <img
             src={logo}
             alt="Logo"
             className="absolute top-12 left-22 h-14 object-contain"
           />
-
-          {/* MAIN HEADLINE */}
           <div className="flex flex-col items-start text-[#0169fe] text-[3rem] sm:text-[3.5rem] md:text-[6rem] lg:text-[7.5rem] xl:text-[7.5rem] leading-[0.85] tracking-normal font-barlow-condensed font-light uppercase">
             <span className="clip-type type-1">DRAFT</span>
             <span className="clip-type type-2">IN</span>
             <span className="clip-type type-3">SECONDS</span>
           </div>
-          {/* SUB-HEADLINE */}
           <p className="font-poppins text-[0.75rem] md:text-[1.1rem] lg:text-[1.1rem] leading-snug font-light mt-4 md:mt-5 clip-type type-4 text-[#0169fe] opacity-90 tracking-wide max-w-sm md:max-w-md lg:max-w-lg whitespace-normal drop-shadow-sm">
             Say goodbye to manual paperwork. Generate flawless & Accurate,
             customized agreements instantly.
@@ -396,7 +463,6 @@ function DocumentGenerator() {
           ref={scrollRef}
           className="absolute right-0 top-0 h-full w-full lg:w-1/2 z-20 flex flex-col bg-white/95 backdrop-blur-md shadow-2xl overflow-y-auto custom-slim-scroll border-l border-slate-200/50"
         >
-          {/* MOBILE LOGO HEADER */}
           <div
             className="w-full flex justify-center lg:hidden py-2 shadow-sm shrink-0"
             style={gradientStyle}
@@ -445,9 +511,7 @@ function DocumentGenerator() {
               />
               <label
                 htmlFor="ai-autofill-upload"
-                className={`flex items-center justify-center w-full py-5 bg-[#f8fafc] border-[0.5px] border-slate-300 hover:border-[#8D81F2] transition-all rounded-none cursor-pointer group shadow-sm ${
-                  isExtracting ? "opacity-60 cursor-not-allowed" : ""
-                }`}
+                className={`flex items-center justify-center w-full py-5 bg-[#f8fafc] border-[0.5px] border-slate-300 hover:border-[#8D81F2] transition-all rounded-none cursor-pointer group shadow-sm ${isExtracting ? "opacity-60 cursor-not-allowed" : ""}`}
               >
                 <svg
                   className="w-5 h-5 mr-3 text-slate-400 group-hover:text-[#8D81F2] transition-colors"
@@ -477,7 +541,6 @@ function DocumentGenerator() {
               )}
             </div>
 
-            {/* SELECTED DOCUMENTS LIST */}
             {selectedDocs.length > 0 && (
               <div
                 className="mb-6 bg-[#f8fafc] border-[0.5px] border-slate-200 p-4 rounded-none animate-on-scroll shadow-sm"
@@ -497,11 +560,12 @@ function DocumentGenerator() {
               </div>
             )}
 
+            {/* ================= SECTION 1 ================= */}
             <div
               className="animate-on-scroll"
               style={{ transitionDelay: "0.3s" }}
             >
-              <SectionHeader number="1" title="Property & Document Details" />
+              <SectionHeader number="1" title="Property Details" />
               <div className="bg-[#fcfdff] border-[0.5px] border-slate-200 p-5 rounded-none mb-4 shadow-sm">
                 <div className="mb-6">
                   <Label>Select Property Type</Label>
@@ -510,11 +574,7 @@ function DocumentGenerator() {
                       (type) => (
                         <label
                           key={type}
-                          className={`font-poppins flex items-center gap-2 px-4 py-2 border-[0.5px] rounded-none cursor-pointer transition-all ${
-                            propertyType === type
-                              ? "border-[#8D81F2] bg-[#f8f7ff] text-[#8D81F2]"
-                              : "border-slate-200 hover:border-slate-300 bg-white"
-                          }`}
+                          className={`font-poppins flex items-center gap-2 px-4 py-2 border-[0.5px] rounded-none cursor-pointer transition-all ${propertyType === type ? "border-[#8D81F2] bg-[#f8f7ff] text-[#8D81F2]" : "border-slate-200 hover:border-slate-300 bg-white"}`}
                         >
                           <input
                             type="radio"
@@ -537,11 +597,20 @@ function DocumentGenerator() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <Label>Place of Execution</Label>
+                    <Label>{propertyType} No.</Label>
                     <Input
-                      name="placeOfExecution"
-                      placeholder="e.g. Mumbai"
-                      value={formData.placeOfExecution}
+                      name="flatNo"
+                      placeholder={`e.g. ${propertyType === "Shop" ? "10" : "402"}`}
+                      value={formData.flatNo}
+                      onChange={handleChange}
+                    />
+                  </div>
+                  <div>
+                    <Label>Floor No.</Label>
+                    <Input
+                      name="floorNo"
+                      placeholder="e.g. 4th"
+                      value={formData.floorNo}
                       onChange={handleChange}
                     />
                   </div>
@@ -551,17 +620,6 @@ function DocumentGenerator() {
                       name="societyName"
                       placeholder="e.g. Sunrise CHS"
                       value={formData.societyName}
-                      onChange={handleChange}
-                    />
-                  </div>
-                  <div>
-                    <Label>{propertyType} No.</Label>
-                    <Input
-                      name="flatNo"
-                      placeholder={`e.g. ${
-                        propertyType === "Shop" ? "10" : "402"
-                      }`}
-                      value={formData.flatNo}
                       onChange={handleChange}
                     />
                   </div>
@@ -619,6 +677,7 @@ function DocumentGenerator() {
               </div>
             </div>
 
+            {/* ================= SECTION 2 ================= */}
             <div
               className="animate-on-scroll"
               style={{ transitionDelay: "0.4s" }}
@@ -651,6 +710,7 @@ function DocumentGenerator() {
 
             <hr className="border-slate-100 my-6 animate-on-scroll" />
 
+            {/* ================= SECTION 3 ================= */}
             <div className="animate-on-scroll">
               <SectionHeader number="3" title="Seller Details" />
               <div className="bg-[#fcfdff] border-[0.5px] border-slate-200 p-5 rounded-none mb-4 shadow-sm">
@@ -746,6 +806,7 @@ function DocumentGenerator() {
 
             <hr className="border-slate-100 my-6 animate-on-scroll" />
 
+            {/* ================= SECTION 4 ================= */}
             <div className="animate-on-scroll">
               <SectionHeader number="4" title="Purchaser Details" />
               <div className="bg-[#fcfdff] border-[0.5px] border-slate-200 p-5 rounded-none mb-4 shadow-sm">
@@ -838,6 +899,127 @@ function DocumentGenerator() {
               <span className="text-lg leading-none font-light">+</span> ADD
               ANOTHER PURCHASER
             </button>
+
+            <hr className="border-slate-100 my-6 animate-on-scroll" />
+
+            {/* ================= SECTION 5 ================= */}
+            <div
+              className="animate-on-scroll"
+              style={{ transitionDelay: "0.2s" }}
+            >
+              <SectionHeader
+                number="5"
+                title="Registration & Execution Details"
+              />
+              <div className="bg-[#fcfdff] border-[0.5px] border-slate-200 p-5 rounded-none mb-4 shadow-sm">
+                <div className="mb-6">
+                  <Label>Agreement for Sale Date</Label>
+                  <div className="grid grid-cols-3 gap-3 mt-1">
+                    <Input
+                      name="agreementDateDay"
+                      placeholder="Day (e.g. 15th)"
+                      value={formData.agreementDateDay}
+                      onChange={handleChange}
+                    />
+                    <Input
+                      name="agreementDateMonth"
+                      placeholder="Month (e.g. October)"
+                      value={formData.agreementDateMonth}
+                      onChange={handleChange}
+                    />
+                    <Input
+                      name="agreementDateYear"
+                      placeholder="Year (e.g. 2026)"
+                      value={formData.agreementDateYear}
+                      onChange={handleChange}
+                    />
+                  </div>
+                  {(formData.agreementDateDay ||
+                    formData.agreementDateMonth ||
+                    formData.agreementDateYear) && (
+                    <span className="text-[10px] text-emerald-600 font-poppins mt-2 block uppercase tracking-wider font-medium">
+                      Will print as:{" "}
+                      {`${formData.agreementDateDay} day ${formData.agreementDateMonth} ${formData.agreementDateYear}`}
+                    </span>
+                  )}
+                </div>
+
+                <hr className="border-slate-100 mb-5" />
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                  <div>
+                    <Label>Place of Execution</Label>
+                    <Input
+                      name="placeOfExecution"
+                      placeholder="e.g. Mumbai"
+                      value={formData.placeOfExecution}
+                      onChange={handleChange}
+                    />
+                  </div>
+                  <div>
+                    <Label>Execution / Default Date</Label>
+                    <Input
+                      type="date"
+                      name="executionDefaultDate"
+                      value={formData.executionDefaultDate}
+                      onChange={handleChange}
+                      className="cursor-pointer"
+                    />
+                    {formData.executionDefaultDate && (
+                      <span className="text-[10px] text-emerald-600 font-poppins mt-1.5 block uppercase tracking-wider font-medium">
+                        Will print as:{" "}
+                        {formatDDMMYYYY(
+                          new Date(formData.executionDefaultDate),
+                        )}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <hr className="border-slate-100 mb-5" />
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                  <div>
+                    <Label>Application No.</Label>
+                    <Input
+                      name="applicationNo"
+                      placeholder="e.g. APP12345"
+                      value={formData.applicationNo}
+                      onChange={handleChange}
+                    />
+                  </div>
+                  <div>
+                    <Label>Application Date (dt.)</Label>
+                    <Input
+                      type="date"
+                      name="applicationDate"
+                      value={formData.applicationDate}
+                      onChange={handleChange}
+                      className="cursor-pointer"
+                    />
+                  </div>
+                  <div>
+                    <Label>Sale Permission Letter (CIDCO/AEO/)</Label>
+                    <Input
+                      name="cidcoLetterNo"
+                      placeholder="e.g. 98765"
+                      value={formData.cidcoLetterNo}
+                      onChange={handleChange}
+                    />
+                  </div>
+                  <div>
+                    <Label>Sale Permission Date</Label>
+                    <Input
+                      type="date"
+                      name="cidcoLetterDate"
+                      value={formData.cidcoLetterDate}
+                      onChange={handleChange}
+                      className="cursor-pointer"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
 
             <div className="flex flex-col sm:flex-row justify-end gap-3 mt-6 pt-6 border-t border-slate-200 animate-on-scroll">
               <button

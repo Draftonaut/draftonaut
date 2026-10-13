@@ -68,11 +68,14 @@ export const affidavitLoanTemplate = (data) => {
       .join("");
   };
 
-  // Safe Extraction of Place and Date
+  // Safe Extraction of Place and Date mapped to the new form variables
   const executionPlace =
-    data.placeOfExecution || data.execution?.place || "(Place of Execution)";
+    data?.placeOfExecution || data?.execution?.place || "(Place of Execution)";
   const executionDate =
-    data.execution?.dateFormatted || "_______________________";
+    data?.executionDateFormatted ||
+    data?.datedFieldFormatted ||
+    data?.execution?.dateFormatted ||
+    "_______________________";
 
   // Main HTML Template Generation
   return `
@@ -88,7 +91,7 @@ export const affidavitLoanTemplate = (data) => {
 
       <ol style="padding-left: 20px; text-align: justify; margin-bottom: 0;">
         <li style="margin-bottom: 16px;">
-          ${pProSubj} say that ${pProSubj} have purchased the ${pType} <strong>${data.propertyAddress || "(Full Property Address)"}</strong> (hereinafter called the "said ${pType}"), from the original lessee for the purpose of residential use. 
+          ${pProSubj} say that ${pProSubj} have purchased the <strong>${data.propertyAddress || "(Full Property Address)"}</strong> (hereinafter called the "said ${pType}"), from the original lessee for the purpose of residential use. 
         </li>
         <li style="margin-bottom: 16px;">
           ${pProSubj} say that ${pProSubj} have applied to <strong>${data.bankName || "_________________________________"}</strong> for the sanction of the Loan of RS. ___________/- (RUPEES _________________________ONLY) in respect of the said ${pType}. 

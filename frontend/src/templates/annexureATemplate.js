@@ -1,17 +1,22 @@
 export const annexureATemplate = (data) => {
   if (!data) return "";
 
-  // Dynamic Property Type Logic
+  // Dynamic Property Type Logic (FIXED: Added pType to prevent crashes)
   const pTypeTitle = data.propertyTypeTitle || "Apartment";
   const pTypeLower = data.propertyType || "apartment";
+  const pType = data.propertyTypeTitle || "Apartment";
 
   // Support both "DocumentGenerator" and "heirship" state structures
   const sellerName = data.sellerNames || "(SELLER FULL NAME)";
   const purchaserName = data.purchaserNames || "(PURCHASER FULL NAME)";
   const placeOfExecution =
     data.placeOfExecution || data.execution?.place || "(Place of Execution)";
+
+  // Fetching the executionDate correctly
   const executionDate =
-    data.execution?.dateFormatted || "_______________________";
+    data.datedFieldFormatted ||
+    data.execution?.dateFormatted ||
+    "_______________________";
 
   // Individual Address Components for the Subject Line
   const flatNo = data.flatNo || "(Flat No.)";
