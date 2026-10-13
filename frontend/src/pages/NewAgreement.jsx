@@ -95,7 +95,7 @@ const InputField = ({
         className={`font-poppins w-full h-11 px-4 text-sm border-[0.5px] text-slate-800 outline-none rounded-none transition-all duration-200 shadow-sm ${
           readOnly
             ? "bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed font-medium"
-            ? "bg-white border-slate-200 focus:border-[#8D81F2] hover:border-slate-300"
+            : "bg-white border-slate-200 focus:border-[#8D81F2] hover:border-slate-300"
         }`}
       />
     </div>
@@ -277,8 +277,11 @@ function NewAgreement() {
       formData.append("document", file);
 
       // --- FIX: Dynamic Backend URL instead of hardcoded localhost ---
-      const API_URL = import.meta.env.VITE_API_URL || process.env.REACT_APP_API_URL || "https://draftonaut.onrender.com"; 
-      
+      const API_URL =
+        import.meta.env.VITE_API_URL ||
+        process.env.REACT_APP_API_URL ||
+        "https://draftonaut.onrender.com";
+
       const response = await fetch(`${API_URL}/api/extract`, {
         method: "POST",
         body: formData,
