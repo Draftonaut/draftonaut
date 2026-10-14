@@ -39,7 +39,6 @@ DRAFTING REQUIREMENTS:
 3. Leave one complete blank line between every recital clause.
 4. Maintain strict chronological order.
 5. Return only clean recital clauses. No headings, notes, summaries, or conversational text.
-6. Preserve the exact paragraph and sentence length as the original document.
 
 PARTY NUMBERING FORMAT (CRITICAL):
 If there are multiple Sellers or Purchasers, number them exactly as: 1) [Name], 2) [Name] & 3) [Name]. Apply this to all mentions.
@@ -51,7 +50,6 @@ While maintaining the original legal wording, ensure the recital explicitly capt
 - Document particulars (e.g., Agreement to Lease dated X, registered at Sub-Registrar Y under Sr. No. Z)
 - Property & Society particulars
 - Rights transferred
-- Sale Consideration (Must include numbers and words if present in the original).
 
 CRITICAL REQUIREMENT FOR THE FINAL UPLOADED DOCUMENT:
 The uploaded document itself MUST be the LAST recital.
@@ -60,7 +58,7 @@ RULE: DO NOT add the actual monetary consideration amount for this final transac
 
 [START OF TEMPLATE FOR FINAL RECITAL]
 By an Agreement For Sale dated [Insert Date], made and entered into between [Insert Seller Names], therein referred to as "THE SELLER" of the One Part; [Insert Purchaser Names], therein referred to as “THE PURCHASER” of the Other Part, the said [Insert Seller Names], has agreed to sell/ transfer / assign and [Insert Purchaser Names] has agreed to purchase a Flat No. [Insert Flat No], on the [Insert Floor] Floor, admeasuring about [Insert Area] Sq. Ft. Carpet Area, or thereabouts, in the Building Society known as “[Insert Society Name], situated on Plot No. [Insert Plot No], in Sector No. [Insert Sector], at [Insert Location], Navi Mumbai, Tal & Dist. Thane, (hereinafter referred to as “the said Premises”), on the terms and conditions and at or for a consideration, as contained in the said Agreement For Sale dated [Insert Date], which is duly registered under Document No. [Insert Doc Number], dated [Insert Reg Date], for proper consideration and handed over the possession of the said premises to [Insert Purchaser Names].
-[END OF TEMPLATE]
+[END OF TEMPLATE] and if sale deed then it comes the sale deed name of in same point with the same information
 
 CRITICAL ANTI-HALLUCINATION WARNING:
 ONLY extract facts, names, and dates that actually exist in the AGREEMENT TEXT. If unreadable or empty, return "No readable history found in this document."
