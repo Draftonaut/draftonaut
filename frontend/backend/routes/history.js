@@ -99,14 +99,14 @@ router.post(
       // 2. Generate History via OpenAI
       const response = await openai.chat.completions.create({
         model: "gpt-6.1-sol",
-        temperature: 0.1, // CRITICAL FIX: Forces the AI to be highly strict and analytical, not creative.
+        // TEMPERATURE REMOVED HERE TO FIX THE 400 ERROR
         messages: [
           {
-            role: "system", // CRITICAL FIX: System role makes the AI obey the absolute instructions.
+            role: "system",
             content: propertyPrompt,
           },
           {
-            role: "user", // Keep only the actual document payload in the user role.
+            role: "user",
             content: `AGREEMENT TEXT TO PROCESS:\n\n${azureExtractedText}`,
           },
         ],
