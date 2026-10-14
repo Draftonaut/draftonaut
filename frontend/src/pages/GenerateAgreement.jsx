@@ -922,7 +922,7 @@ iii) Society Sale NOC Charges shall be borne and paid by both the parties in equ
 
 <p style="text-align: center; font-weight: bold; font-size: 14pt; margin-bottom: 15px; text-decoration: underline;">SCHEDULE OF THE LAND</p>
 
-<p style="text-align: justify; line-height: 1.5; margin-bottom: 15px;">ALL THAT PIECE OR PARCEL OF LAND known as Plot No.${data.property?.plotNumber || ""}, in Sector No.${data.property?.sectorNumber || ""}, lying and being at ________, Navi Mumbai, containing by admeasurement _______ Sq. Mtrs., or thereabouts, Taluka & District Thane, Registration District Thane & Registration Sub-District Thane, and bounded as follows that is to say:-</p>
+<p style="text-align: justify; line-height: 1.5; margin-bottom: 15px;">ALL THAT PIECE OR PARCEL OF LAND known as ______________________________________________________________and bounded as follows that is to say:-</p>
 
 <p style="text-align: left; line-height: 1.5; margin-bottom: 25px;">On Or Towards The North By :  <strong>${northBoundary}</strong><br />
 On Or Towards The South By : <strong>${southBoundary}</strong><br />

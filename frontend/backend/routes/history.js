@@ -98,7 +98,7 @@ router.post(
 
       // 2. Generate History via OpenAI
       const response = await openai.chat.completions.create({
-        model: "gpt-4o",
+        model: "gpt-6.1-sol",
         temperature: 0.1, // CRITICAL FIX: Forces the AI to be highly strict and analytical, not creative.
         messages: [
           {
