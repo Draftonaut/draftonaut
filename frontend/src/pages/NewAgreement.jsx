@@ -450,6 +450,10 @@ function NewAgreement() {
         },
       }),
     );
+
+    // --> CRITICAL ADDITION: Tell the app we are doing an Agreement for Sale
+    localStorage.setItem("currentFlow", "AgreementForSale");
+
     navigate("/upload-document");
   };
 

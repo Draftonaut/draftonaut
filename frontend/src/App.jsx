@@ -14,7 +14,9 @@ import logo from "./assets/logoblue.png";
 // Firebase setup
 import { auth } from "./firebase";
 
-// Pages
+// =========================================================
+// PAGES
+// =========================================================
 import Dashboard from "./pages/Dashboard";
 import NewAgreement from "./pages/NewAgreement";
 import UploadDocument from "./pages/UploadDocument";
@@ -28,26 +30,25 @@ import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Pricing from "./pages/Pricing";
 
-// MOU Form and MOU Template
+// MOU
 import Mou from "./pages/MouInputForm";
 import MouTemplate from "./templates/MouTemplate";
 
-// =========================================================
-// ---> ADDED: COMMON FORM GIFT DEED <---
-// =========================================================
+// COMMON FORM GIFT DEED
 import CommonFormGiftDeedInput from "./pages/CommonFormGiftDeedInput";
 import CommonFormTemplate from "./templates/CommonFormTemplate.jsx";
-// Heirship Form
+
+// OTHER DOCUMENTS
 import NewHeirship from "./pages/heirship";
-
-// Will Form
 import NewWill from "./pages/NewWill";
-
-// Leave and License
 import LeaveAndLicense from "./pages/LeaveAndLicense";
-
-// Reconveyance
 import Reconveyance from "./pages/Reconveyance";
+
+// =========================================================
+// SALE DEED PAGES
+// =========================================================
+import SaleDeed from "./pages/SaleDeed";
+import SaleDeedPreview from "./pages/SaleDeedPreview";
 
 // =========================================================
 // COMPLIANCE PAGES
@@ -61,7 +62,6 @@ import RefundPolicy from "./pages/RefundPolicy";
 // =====================================
 // PROTECTED ROUTE COMPONENT
 // =====================================
-
 function ProtectedRoute({ children }) {
   const [user, setUser] = useState(undefined);
   const location = useLocation();
@@ -116,7 +116,6 @@ function ProtectedRoute({ children }) {
 // =====================================
 // MAIN APP COMPONENT
 // =====================================
-
 function App() {
   return (
     <BrowserRouter>
@@ -127,9 +126,7 @@ function App() {
         <Route path="/pricing" element={<Pricing />} />
         <Route path="/" element={<Dashboard />} />
 
-        {/* ========================================================= */}
-        {/* COMPLIANCE PAGES                                          */}
-        {/* ========================================================= */}
+        {/* ---------------- Compliance Routes ---------------- */}
         <Route path="/about-us" element={<AboutUs />} />
         <Route path="/contact-us" element={<ContactUs />} />
         <Route path="/privacy-policy" element={<PrivacyPolicy />} />
@@ -138,60 +135,6 @@ function App() {
 
         {/* ---------------- Protected Routes ---------------- */}
         <Route
-          path="/new-agreement"
-          element={
-            <ProtectedRoute>
-              <NewAgreement />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/upload-document"
-          element={
-            <ProtectedRoute>
-              <UploadDocument />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/review-data"
-          element={
-            <ProtectedRoute>
-              <ReviewData />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/ownership-history"
-          element={
-            <ProtectedRoute>
-              <OwnershipHistory />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/generate-agreement"
-          element={
-            <ProtectedRoute>
-              <GenerateAgreement />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/draft/:id"
-          element={
-            <ProtectedRoute>
-              <GenerateAgreement />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
           path="/all-documents"
           element={
             <ProtectedRoute>
@@ -199,7 +142,6 @@ function App() {
             </ProtectedRoute>
           }
         />
-
         <Route
           path="/document-generator"
           element={
@@ -209,6 +151,55 @@ function App() {
           }
         />
 
+        {/* Agreement For Sale Flow */}
+        <Route
+          path="/new-agreement"
+          element={
+            <ProtectedRoute>
+              <NewAgreement />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/upload-document"
+          element={
+            <ProtectedRoute>
+              <UploadDocument />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/review-data"
+          element={
+            <ProtectedRoute>
+              <ReviewData />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/ownership-history"
+          element={
+            <ProtectedRoute>
+              <OwnershipHistory />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/generate-agreement"
+          element={
+            <ProtectedRoute>
+              <GenerateAgreement />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/draft/:id"
+          element={
+            <ProtectedRoute>
+              <GenerateAgreement />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/document-preview"
           element={
@@ -218,6 +209,25 @@ function App() {
           }
         />
 
+        {/* Sale Deed Flow */}
+        <Route
+          path="/sale-deed"
+          element={
+            <ProtectedRoute>
+              <SaleDeed />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/sale-deed-preview"
+          element={
+            <ProtectedRoute>
+              <SaleDeedPreview />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* MOU Flow */}
         <Route
           path="/mou"
           element={
@@ -226,7 +236,6 @@ function App() {
             </ProtectedRoute>
           }
         />
-
         <Route
           path="/mou-preview"
           element={
@@ -236,9 +245,7 @@ function App() {
           }
         />
 
-        {/* ========================================================= */}
-        {/* ---> ADDED: COMMON FORM GIFT DEED ROUTES <---             */}
-        {/* ========================================================= */}
+        {/* Gift Deed Flow */}
         <Route
           path="/new-common-form-gift-deed"
           element={
@@ -247,7 +254,6 @@ function App() {
             </ProtectedRoute>
           }
         />
-
         <Route
           path="/common-form-gift-deed-preview"
           element={
@@ -257,6 +263,7 @@ function App() {
           }
         />
 
+        {/* Miscellaneous Forms */}
         <Route
           path="/heirship"
           element={
@@ -265,7 +272,6 @@ function App() {
             </ProtectedRoute>
           }
         />
-
         <Route
           path="/new-will"
           element={
@@ -274,7 +280,6 @@ function App() {
             </ProtectedRoute>
           }
         />
-
         <Route
           path="/leave-and-license"
           element={
@@ -283,7 +288,6 @@ function App() {
             </ProtectedRoute>
           }
         />
-
         <Route
           path="/reconveyance"
           element={
