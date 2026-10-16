@@ -6,6 +6,8 @@ import logo from "../assets/logo.png";
 
 const formatLegalDate = (dateString) => {
   if (!dateString) return "";
+
+  // Split manually to avoid timezone shift issues
   const [year, month, day] = dateString.split("-");
   if (!year || !month || !day) return dateString;
 

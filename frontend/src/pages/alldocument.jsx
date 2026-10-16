@@ -17,7 +17,6 @@ function AllDocuments() {
         "Legally binding contract outlining the terms and conditions of a property sale.",
       type: "standalone",
     },
-
     {
       id: "MOU",
       title: "Memorandum of Understanding",
@@ -130,14 +129,31 @@ function AllDocuments() {
         "Standardized clearance certificate from authorized entities.",
       type: "groupable",
     },
+    // NEW HIDDEN DOCUMENT ADDED HERE
+    {
+      id: "New Sale Deed Format",
+      title: "Sale Deed (Rishi Vohra)",
+      description: "Customized new sale deed format template.",
+      type: "standalone",
+      secretKeyword: "rishi", // This key makes it hidden unless searched
+    },
   ];
 
   // Search Filtering Logic
-  const filteredDocuments = availableDocuments.filter(
-    (doc) =>
-      doc.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      doc.id.toLowerCase().includes(searchQuery.toLowerCase()),
-  );
+  const filteredDocuments = availableDocuments.filter((doc) => {
+    const query = searchQuery.toLowerCase().trim();
+
+    // Logic to strictly show the hidden document ONLY when "rishi vohra" is searched
+    if (doc.secretKeyword === "rishi vohra") {
+      return query === "rishi vohra";
+    }
+
+    // Normal logic for all other documents
+    return (
+      doc.title.toLowerCase().includes(query) ||
+      doc.id.toLowerCase().includes(query)
+    );
+  });
 
   const groupableDocs = availableDocuments
     .filter((doc) => doc.type === "groupable")
@@ -223,7 +239,10 @@ function AllDocuments() {
 
     localStorage.setItem("selectedDocuments", JSON.stringify(selectedDocs));
 
-    if (selectedDocs.includes("Sale Deed")) {
+    // NEW SALE DEED FORMAT ROUTE ADDED HERE
+    if (selectedDocs.includes("New Sale Deed Format")) {
+      navigate("/new-sale-deed-format");
+    } else if (selectedDocs.includes("Sale Deed")) {
       navigate("/sale-deed");
     } else if (selectedDocs.includes("Agreement for Sale")) {
       navigate("/new-agreement");
