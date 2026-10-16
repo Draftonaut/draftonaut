@@ -135,7 +135,7 @@ function AllDocuments() {
       title: "Sale Deed (Rishi Vohra)",
       description: "Customized new sale deed format template.",
       type: "standalone",
-      secretKeyword: "rishi", // This key makes it hidden unless searched
+      secretKeyword: "rishi vohra", // This key makes it hidden unless searched
     },
   ];
 
