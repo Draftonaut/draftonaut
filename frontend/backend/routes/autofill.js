@@ -18,7 +18,7 @@ const storage = multer.diskStorage({
 const upload = multer({ storage });
 
 // ==========================================
-// 1. AUTOFILL ROUTE (UPGRADED TO GPT-4o STRICT SCHEMA)
+// 1. AUTOFILL ROUTE (RISHI VOHRA SALE DEED SCHEMA)
 // ==========================================
 router.post("/api/extract", upload.single("document"), async (req, res) => {
   try {
@@ -27,7 +27,7 @@ router.post("/api/extract", upload.single("document"), async (req, res) => {
         .status(400)
         .json({ success: false, message: "No file uploaded." });
 
-    console.log("--> RUNNING AUTOFILL CODE WITH GPT-4o STRICT OUTPUTS <--");
+    console.log("--> RUNNING AUTOFILL CODE FOR RISHI VOHRA SALE DEED <--");
 
     const mimeType = req.file.mimetype;
     const filePath = req.file.path;
@@ -127,34 +127,26 @@ router.post("/api/extract", upload.single("document"), async (req, res) => {
       response_format: {
         type: "json_schema",
         json_schema: {
-          name: "legal_document_extraction",
+          name: "rishi_vohra_sale_deed_extraction",
           strict: true,
           schema: {
             type: "object",
             properties: {
               societyName: { type: "string" },
-              flatNo: { type: "string" },
-              buildingAddress: { type: "string" },
-              propertyAddress: { type: "string" },
-              receiptFullAddress: { type: "string" },
-              shareCertificateNumber: { type: "string" },
-              shareDistinctiveFrom: { type: "string" },
-              shareDistinctiveTo: { type: "string" },
+              fullPropertyAddress: { type: "string" },
               totalConsideration: { type: "string" },
-              bankName: { type: "string" },
               sellerAddress: { type: "string" },
               purchaserAddress: { type: "string" },
 
-              // NEW FIELDS FOR BOTTOM SECTION
-              placeOfExecution: { type: "string" },
-              agreementDateDay: { type: "string" },
-              agreementDateMonth: { type: "string" },
-              agreementDateYear: { type: "string" },
-              floorNo: { type: "string" },
-              applicationNo: { type: "string" },
-              applicationDate: { type: "string" },
-              cidcoLetterNo: { type: "string" },
-              cidcoLetterDate: { type: "string" },
+              // NEW FIELDS FOR RISHI VOHRA SALE DEED
+              subRegistrarOffice: { type: "string" },
+              previousRegistrationNo: { type: "string" },
+              previousAgreementDate: { type: "string" },
+              societyRegNo: { type: "string" },
+              societyRegDate: { type: "string" },
+              shareCertificateNo: { type: "string" },
+              distinctiveFrom: { type: "string" },
+              distinctiveTo: { type: "string" },
 
               sellers: {
                 type: "array",
@@ -184,60 +176,23 @@ router.post("/api/extract", upload.single("document"), async (req, res) => {
                   additionalProperties: false,
                 },
               },
-              payments: {
-                type: "array",
-                items: {
-                  type: "object",
-                  properties: {
-                    paymentType: { type: "string" },
-                    tokenAmount: { type: "string" },
-                    tokenMode: { type: "string" },
-                    amount: { type: "string" },
-                    mode: { type: "string" },
-                    date: { type: "string" },
-                    bankName: { type: "string" },
-                    transactionDetails: { type: "string" },
-                  },
-                  required: [
-                    "paymentType",
-                    "tokenAmount",
-                    "tokenMode",
-                    "amount",
-                    "mode",
-                    "date",
-                    "bankName",
-                    "transactionDetails",
-                  ],
-                  additionalProperties: false,
-                },
-              },
             },
             required: [
               "societyName",
-              "flatNo",
-              "buildingAddress",
-              "propertyAddress",
-              "receiptFullAddress",
-              "shareCertificateNumber",
-              "shareDistinctiveFrom",
-              "shareDistinctiveTo",
+              "fullPropertyAddress",
               "totalConsideration",
-              "bankName",
               "sellerAddress",
               "purchaserAddress",
-              // REQUIRED NEW FIELDS
-              "placeOfExecution",
-              "agreementDateDay",
-              "agreementDateMonth",
-              "agreementDateYear",
-              "floorNo",
-              "applicationNo",
-              "applicationDate",
-              "cidcoLetterNo",
-              "cidcoLetterDate",
+              "subRegistrarOffice",
+              "previousRegistrationNo",
+              "previousAgreementDate",
+              "societyRegNo",
+              "societyRegDate",
+              "shareCertificateNo",
+              "distinctiveFrom",
+              "distinctiveTo",
               "sellers",
               "purchasers",
-              "payments",
             ],
             additionalProperties: false,
           },
@@ -246,20 +201,18 @@ router.post("/api/extract", upload.single("document"), async (req, res) => {
       messages: [
         {
           role: "system",
-          content: `You are a highly precise legal document data extractor. 
+          content: `You are a highly precise legal document data extractor specifically tuned for Maharashtra/CIDCO Sale Deeds. 
           
           CRITICAL INSTRUCTIONS:
-          1. PROPERTY ADDRESS: Extract the complete property address word-for-word exactly as given below "SCHEDULE OF THE FLAT". Stop before boundaries.
-          2. RECEIPT FULL ADDRESS: Extract the complete, proper, full property address exactly as it should be printed on a formal payment receipt (including flat no, building, plot, sector, city).
-          3. TITLES: For every person, strictly extract their prefix/title (e.g., "Mr.", "Mrs.", "Shri", "Smt.", "Ms.") into the "title" field.
-          4. MULTIPLE PARTIES: Scan the entire document. If there are multiple sellers/purchasers, extract ALL of them into the arrays.
-          5. BUILDING ADDRESS: STRICTLY extract ONLY the Plot No., Sector No., and Place Name. DO NOT include the Flat No.
-          6. PAYMENTS: Extract all payment transactions mentioned. Set paymentType to "Part Payment" or "Full Payment". Extract amount, mode (Cheque, NEFT, RTGS, Cash), date, Bank Name, and transactionDetails.
-          7. AGREEMENT DATE: Look for the Agreement for Sale Date. Extract the Day (e.g. "15th" or "21st"), Month (e.g. "October"), and Year (e.g. "2026") into their specific variables.
-          8. NEW CIDCO FIELDS: Look for Application No., Application Date, Sale Permission Letter No. (CIDCO/AEO/...), and Sale Permission Date.
-          9. FLOOR & EXECUTION: Extract the floor level (e.g., "4th") into floorNo. Extract Place of Execution (e.g., "Mumbai") into placeOfExecution.
+          1. SELLERS & PURCHASERS: Extract all transferors (sellers) and transferees (purchasers). Ensure you capture their title (Mr./Mrs./Shri/Smt.), full legal name, age, and PAN card number.
+          2. ADDRESSES: Extract the common address for sellers (sellerAddress) and purchasers (purchaserAddress).
+          3. PROPERTY DETAILS: Extract the 'fullPropertyAddress' exactly as written in the Schedule of Property (e.g. Flat No, Floor, Building, Sector, Node).
+          4. SOCIETY DETAILS: Extract 'societyName', 'societyRegNo' (e.g., N.B.O.M./CIDCO/HSG(TC)/2232/JTR/YEAR-2012-2023), and 'societyRegDate' (Format as YYYY-MM-DD).
+          5. PREVIOUS REGISTRATION: Extract 'subRegistrarOffice' (e.g., THANE-8), 'previousRegistrationNo' (e.g., TNN8-14562-2026), and 'previousAgreementDate' (Format as YYYY-MM-DD).
+          6. SHARES: Extract 'shareCertificateNo', 'distinctiveFrom' (starting share number), and 'distinctiveTo' (ending share number).
+          7. FINANCIALS: Extract the 'totalConsideration' amount as a numeric string (e.g., "5500000").
           
-          If a specific value is not found, leave the string empty ("").`,
+          If a specific value is not found in the document, leave the string empty (""). Do not invent or hallucinate data.`,
         },
         { role: "user", content: extractionContent },
       ],

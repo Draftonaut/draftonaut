@@ -2,7 +2,6 @@ import React, { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Editor } from "@tinymce/tinymce-react";
 import html2pdf from "html2pdf.js";
-import axios from "axios";
 import { auth } from "../firebase";
 import logo from "../assets/logoblue.png";
 
@@ -93,7 +92,6 @@ const RishiVohraSaleDeedTemplate = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
   const [bundleName, setBundleName] = useState("");
-  const [hasSaved, setHasSaved] = useState(false);
 
   const downloadMenuRef = useRef(null);
   const gradientStyle = {
@@ -215,7 +213,7 @@ const RishiVohraSaleDeedTemplate = () => {
     // BUILD LETTERED BULLET LIST FOR CLAUSE 2
     let allTranchesHtml = "";
     let trancheIndex = 0;
-    const letters = ["a", "b", "c", "d", "e", "f"];
+    const letters = ["a", "b", "c", "d", "e", "f", "g", "h"];
 
     const addTrancheToList = (text) => {
       const letterLabel = letters[trancheIndex] || "z";
@@ -256,6 +254,13 @@ const RishiVohraSaleDeedTemplate = () => {
       );
     }
 
+    // CUSTOM USER TDS WORDING
+    if (financials.tdsAmount) {
+      addTrancheToList(
+        `And a balance sum of <strong>Rs. ${financials.tdsAmount}/-</strong> (Rupees <strong>${financials.tdsAmountWords ? financials.tdsAmountWords.toUpperCase() : ""}</strong> Only) from Agreement Value, towards the TDS (Tax Deduction at Source) of 1% of the Agreement Value, and shall pay to the Income Tax Authorities, within prescribed time period, as applicable under the provisions of Section-393(1), of the Income Tax Act, 2025.`,
+      );
+    }
+
     if (allTranchesHtml === "") {
       allTranchesHtml = `<p style="text-align: justify; margin-top: 10px; margin-left: 30px;"><strong>a.</strong> &nbsp; payable as mutually agreed between the parties.</p>`;
     }
@@ -279,6 +284,11 @@ const RishiVohraSaleDeedTemplate = () => {
         parseFloat(financials.loanBalanceAmount.replace(/,/g, "")) || 0;
       totalPaymentNum += amtNum;
       tableRows += `<tr><td style="border:1px solid black; padding:8px;">${financials.loanBankName || "any financial institution"}, ${financials.loanBranch || ""}</td><td style="border:1px solid black; padding:8px;">RTGS (Ref: ${financials.loanRefNo || "-"})</td><td style="border:1px solid black; padding:8px;">${financials.loanDate || "-"}</td><td style="border:1px solid black; padding:8px; text-align:right;"><strong>Rs. ${financials.loanBalanceAmount}/-</strong></td></tr>`;
+    }
+    if (financials.tdsAmount) {
+      const amtNum = parseFloat(financials.tdsAmount.replace(/,/g, "")) || 0;
+      totalPaymentNum += amtNum;
+      tableRows += `<tr><td style="border:1px solid black; padding:8px;">Income Tax Dept. (1% TDS u/s 393(1))</td><td style="border:1px solid black; padding:8px;">Form 26QB (Ref: ${financials.tdsRefNo || "-"})</td><td style="border:1px solid black; padding:8px;">${financials.tdsDateFormatted || financials.tdsDate || "-"}</td><td style="border:1px solid black; padding:8px; text-align:right;"><strong>Rs. ${financials.tdsAmount}/-</strong></td></tr>`;
     }
 
     // Signatures with proper case titles
@@ -394,7 +404,7 @@ const RishiVohraSaleDeedTemplate = () => {
 
       <p style="text-align: justify; margin-top: 25px;">IN WITNESS WHEREOF the parties hereto have hereunto set and subscribed their respective hands the day and the year first hereinabove written.</p>
 
-      <div style="margin-top: 25px; text-align: right;">
+      <div style="margin-top: 25px; text-align: right; page-break-inside: avoid;">
         <p><strong>SIGNED, SEALED AND DELIVERED BY</strong><br/>The within named the ${grammar.tLabel}</p>
         ${transferorSigsHtml}
         <div style="margin-top: 20px; text-align: left; display: inline-block; width: 100%;">
@@ -406,7 +416,7 @@ const RishiVohraSaleDeedTemplate = () => {
         </div>
       </div>
 
-      <div style="margin-top: 30px; text-align: right;">
+      <div style="margin-top: 30px; text-align: right; page-break-inside: avoid;">
         <p><strong>SIGNED, SEALED AND DELIVERED BY</strong><br/>The within named the ${grammar.bLabel}</p>
         ${transfereeSigsHtml}
         <div style="margin-top: 20px; text-align: left; display: inline-block; width: 100%;">
@@ -418,9 +428,8 @@ const RishiVohraSaleDeedTemplate = () => {
         </div>
       </div>
 
-      <hr style="border: none; border-top: 2px dashed #cbd5e1; margin: 40px 0;" />
-
-      <div>
+      <!-- RECEIPT: FORCED ON A NEW DEDICATED PAGE -->
+      <div style="page-break-before: always; break-before: page; clear: both; padding-top: 20px;">
         <h2 style="text-align: center; text-decoration: underline; letter-spacing: 1px;">RECEIPT</h2>
         <p style="text-align: justify; margin-top: 15px;">RECEIVED WITH THANKS a sum of Rs. ${totalConsideration}/- (Rupees ${totalConsiderationWords} Only) from ${transfereesFormatted}, the ${grammar.bLabel}, being the full and final payment towards the total consideration for the sale of <strong>${fullPropertyAddress}</strong> to be paid under this Agreement:</p>
         
@@ -447,24 +456,23 @@ const RishiVohraSaleDeedTemplate = () => {
 
         <p style="text-align: justify; margin-top: 15px;">I/WE SAY RECEIVED.</p>
         
-        <div style="margin-top: 30px; text-align: right;">
+        <div style="margin-top: 30px; text-align: right; page-break-inside: avoid;">
           <p><strong>Rs. ${totalConsideration}/-</strong></p>
           ${transferorReceiptHtml}
         </div>
       </div>
 
-      <hr style="border: none; border-top: 2px dashed #cbd5e1; margin: 40px 0;" />
-
-      <div>
+      <!-- POSSESSION LETTER: FORCED ON A NEW DEDICATED PAGE -->
+      <div style="page-break-before: always; break-before: page; clear: both; padding-top: 20px;">
         <h2 style="text-align: center; text-decoration: underline; letter-spacing: 2px;">P O S S E S S I O N &nbsp; L E T T E R</h2>
         <p style="text-align: justify; margin-top: 15px;">I hereby confirm the handover of the vacant and peaceful possession to the ${grammar.bLabel}, ${transfereesFormatted} of the said <strong>${fullPropertyAddress}</strong> on receiving the full &amp; final payment of Rs. ${totalConsideration}/- (Rupees ${totalConsiderationWords} Only).</p>
         
-        <div style="margin-top: 40px; text-align: right;">
+        <div style="margin-top: 40px; text-align: right; page-break-inside: avoid;">
           <p><strong>POSSESSION GIVEN BY,</strong></p>
           ${transferorReceiptHtml}
         </div>
 
-        <div style="margin-top: 40px; text-align: right;">
+        <div style="margin-top: 40px; text-align: right; page-break-inside: avoid;">
           <p><strong>POSSESSION RECEIVED BY,</strong></p>
           ${transfereeReceiptHtml}
         </div>

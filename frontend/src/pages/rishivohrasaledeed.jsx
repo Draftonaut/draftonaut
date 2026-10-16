@@ -163,7 +163,11 @@ const InputField = ({
         }}
         placeholder={type === "date" ? "Select a day" : placeholder}
         readOnly={readOnly}
-        className={`font-poppins w-full h-11 px-4 text-sm border-[0.5px] text-slate-800 outline-none rounded-none transition-all duration-200 shadow-sm ${readOnly ? "bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed font-medium" : "bg-white border-slate-200 focus:border-[#8D81F2] hover:border-slate-300"} ${type === "date" ? "cursor-pointer" : ""}`}
+        className={`font-poppins w-full h-11 px-4 text-sm border-[0.5px] text-slate-800 outline-none rounded-none transition-all duration-200 shadow-sm ${
+          readOnly
+            ? "bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed font-medium"
+            : "bg-white border-slate-200 focus:border-[#8D81F2] hover:border-slate-300"
+        } ${type === "date" ? "cursor-pointer" : ""}`}
       />
     </div>
   );
@@ -237,8 +241,8 @@ function RishiVohraSaleDeed() {
     previousAgreementDate: "",
     subRegistrarOffice: "",
     previousRegistrationNo: "",
-    registrationFee: "30000",
-    registrationFeeWords: "THIRTY THOUSAND",
+    registrationFee: "30,000",
+    registrationFeeWords: "Thirty Thousand Only",
   });
 
   const [financials, setFinancials] = useState({
@@ -259,11 +263,16 @@ function RishiVohraSaleDeed() {
     loanTimeframeDays: "",
     stampDuty: "",
     stampDutyWords: "",
+    tdsAmount: "",
+    tdsAmountWords: "",
+    tdsRefNo: "",
+    tdsDate: "",
   });
 
   const [partPayments, setPartPayments] = useState([]);
   const [showToken, setShowToken] = useState(false);
   const [showLoan, setShowLoan] = useState(false);
+  const [isTdsApplicable, setIsTdsApplicable] = useState(false);
 
   const paymentModeOptions = [
     "Cheque",
@@ -330,8 +339,10 @@ function RishiVohraSaleDeed() {
     partPayments.length,
     showToken,
     showLoan,
+    isTdsApplicable,
   ]);
 
+  // Auto-calculate 6% Stamp Duty & 1% TDS (if Consideration >= 50,00,000)
   useEffect(() => {
     const rawVal = financials.totalConsideration
       ? financials.totalConsideration.replace(/,/g, "")
@@ -339,12 +350,21 @@ function RishiVohraSaleDeed() {
     const consideration = parseFloat(rawVal);
     const newStampDuty = consideration ? (consideration * 0.06).toFixed(0) : "";
 
+    const qualifiesForTds = !isNaN(consideration) && consideration >= 5000000;
+    const newTds = qualifiesForTds ? (consideration * 0.01).toFixed(0) : "";
+
+    setIsTdsApplicable(qualifiesForTds);
+
     setFinancials((prev) => ({
       ...prev,
       stampDuty: financials.totalConsideration
         ? formatIndianComma(newStampDuty)
         : prev.stampDuty,
       stampDutyWords: convertNumberToWords(newStampDuty),
+      tdsAmount: qualifiesForTds ? formatIndianComma(newTds) : "",
+      tdsAmountWords: qualifiesForTds ? convertNumberToWords(newTds) : "",
+      tdsRefNo: qualifiesForTds ? prev.tdsRefNo : "",
+      tdsDate: qualifiesForTds ? prev.tdsDate : "",
     }));
   }, [financials.totalConsideration]);
 
@@ -427,6 +447,7 @@ function RishiVohraSaleDeed() {
       "tokenAmount",
       "loanBalanceAmount",
       "stampDuty",
+      "tdsAmount",
     ];
     let cleanValue = value;
     if (amountFields.includes(name)) {
@@ -473,6 +494,7 @@ function RishiVohraSaleDeed() {
     ]);
   const removePartPayment = (index) =>
     setPartPayments(partPayments.filter((_, i) => i !== index));
+
   const handlePartPaymentChange = (index, e) => {
     let { name, value } = e.target;
     const updated = [...partPayments];
@@ -540,7 +562,18 @@ function RishiVohraSaleDeed() {
             ? formatLegalDate(property.societyRegDate)
             : "",
         },
-        financials,
+        financials: {
+          ...financials,
+          chequeDateFormatted: financials.chequeDate
+            ? formatPaymentDate(financials.chequeDate)
+            : "",
+          loanDateFormatted: financials.loanDate
+            ? formatPaymentDate(financials.loanDate)
+            : "",
+          tdsDateFormatted: financials.tdsDate
+            ? formatPaymentDate(financials.tdsDate)
+            : "",
+        },
         partPayments: partPayments.map((p) => ({
           ...p,
           formattedDate: p.date ? formatPaymentDate(p.date) : "",
@@ -624,7 +657,11 @@ function RishiVohraSaleDeed() {
               <button
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isExtracting}
-                className={`w-full flex items-center justify-center gap-3 bg-[#f8f9fb] border border-slate-200 text-slate-600 font-poppins text-xs font-semibold tracking-widest uppercase py-5 rounded-none transition-colors shadow-sm ${isExtracting ? "opacity-70 cursor-not-allowed" : "hover:bg-slate-100"}`}
+                className={`w-full flex items-center justify-center gap-3 bg-[#f8f9fb] border border-slate-200 text-slate-600 font-poppins text-xs font-semibold tracking-widest uppercase py-5 rounded-none transition-colors shadow-sm ${
+                  isExtracting
+                    ? "opacity-70 cursor-not-allowed"
+                    : "hover:bg-slate-100"
+                }`}
               >
                 {isExtracting
                   ? "Extracting Info from Document..."
@@ -952,7 +989,7 @@ function RishiVohraSaleDeed() {
                     name="totalConsideration"
                     value={financials.totalConsideration}
                     onChange={handleFinancialsChange}
-                    placeholder="e.g. 34,75,000"
+                    placeholder="e.g. 55,00,000"
                   />
                   <InputField
                     label="Total Consideration (In Words)"
@@ -961,6 +998,48 @@ function RishiVohraSaleDeed() {
                     readOnly
                   />
                 </div>
+
+                {/* AUTOMATIC 1% TDS SECTION (Shows when Total Consideration >= 50,00,000) */}
+                {isTdsApplicable && (
+                  <div className="p-5 bg-[#f8f7ff] border-[0.5px] border-[#8D81F2] shadow-sm rounded-none animate-on-scroll">
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="font-poppins text-[#8D81F2] font-semibold text-[10px] uppercase tracking-widest border-[0.5px] border-[#8D81F2] px-2.5 py-1 bg-white">
+                        1% TDS Deduction (Applicable on Rs. 50 Lakhs & Above)
+                      </h3>
+                    </div>
+                    <div className="grid md:grid-cols-2 gap-4 mb-4">
+                      <InputField
+                        label="1% TDS Amount (Rs.)"
+                        name="tdsAmount"
+                        value={financials.tdsAmount}
+                        onChange={handleFinancialsChange}
+                      />
+                      <InputField
+                        label="TDS Amount in Words"
+                        name="tdsAmountWords"
+                        value={financials.tdsAmountWords}
+                        readOnly
+                      />
+                    </div>
+                    <div className="grid md:grid-cols-2 gap-4">
+                      <InputField
+                        label="Form 26QB / Challan / Ref No. (Optional)"
+                        name="tdsRefNo"
+                        value={financials.tdsRefNo}
+                        onChange={handleFinancialsChange}
+                        placeholder="e.g. Challan No. 12345"
+                      />
+                      <InputField
+                        label="TDS Payment / Deduction Date (Optional)"
+                        type="date"
+                        name="tdsDate"
+                        value={financials.tdsDate}
+                        onChange={handleFinancialsChange}
+                        isPaymentDate={true}
+                      />
+                    </div>
+                  </div>
+                )}
 
                 <div className="pt-2">
                   <p className="font-poppins text-[10px] font-medium text-slate-500 uppercase tracking-widest mb-4">
