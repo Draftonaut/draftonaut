@@ -6,6 +6,15 @@ const fs = require("fs");
 const connectDB = require("./db");
 const Agreement = require("./models/agreement");
 
+// --- NEW IMPORTS FOR DOCUMENT EXTRACTION ---
+const mammoth = require("mammoth");
+const {
+  DocumentAnalysisClient,
+  AzureKeyCredential,
+} = require("@azure/ai-form-recognizer");
+const OpenAI = require("openai");
+// -------------------------------------------
+
 // Import the new modular files
 const autofillRoutes = require("./routes/autofill");
 const historyRoutes = require("./routes/history");
@@ -21,6 +30,103 @@ if (!fs.existsSync("uploads")) fs.mkdirSync("uploads");
 // Tell the server to use the files we created!
 app.use(autofillRoutes);
 app.use(historyRoutes);
+
+// --- INITIALIZE EXTRACTION CLIENTS ---
+const azureClient = new DocumentAnalysisClient(
+  process.env.AZURE_DOCUMENT_ENDPOINT,
+  new AzureKeyCredential(process.env.AZURE_DOCUMENT_KEY),
+);
+
+const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+
+// Multer memory storage specifically for the extraction routes (so it doesn't save to disk)
+const uploadMemory = multer({ storage: multer.memoryStorage() });
+
+async function extractInfoWithGPT(text) {
+  const prompt = `
+    You are an expert bilingual (Marathi & English) legal document data extractor. Analyze the following sale deed / receipt text and extract the information into a strict JSON object. 
+    If a specific value is not found, leave it as an empty string (""). 
+    For dates, format them strictly as "YYYY-MM-DD" if possible.
+    
+    CRITICAL EXTRACTION RULES:
+    1. SOCIETY REGISTRATION: For "societyRegNo", extract the EXACT string with all slashes and brackets. Example: "N.B.O.M/CIDCO/HSG(T.C)/4144/JTR/2011-2012". Do not truncate it.
+    
+    2. STRICT PAYMENT SEPARATION: 
+       - Token/Earnest money goes into "tokenAmount".
+       - BANK LOANS (e.g., Home Loan) MUST go into "loanBalanceAmount", "loanBankName", "loanBranch", etc. DO NOT put bank loans into the "partPayments" array.
+       - Only self-funded installments go into the "partPayments" array.
+       
+    3. PART PAYMENTS ARRAY RULES:
+       - DO NOT include the overall "Total Consideration" amount as a separate payment row.
+       - "paymentType" MUST be EXACTLY "Part Payment" or "Full & Final Payment".
+       - For "mode", strictly use ONLY: "Cheque", "RTGS", "NEFT", "UPI", "Cash", or "Demand Draft".
+
+    4. ADDRESS: For "fullPropertyAddress", include the admeasuring area (e.g., Carpet area details) if mentioned.
+
+    5. 🚨 "पावती" (MAHARASHTRA RECEIPT) MAPPING RULE 🚨: 
+       If you detect a "पावती" (Receipt) document or section, you MUST extract the latest agreement details explicitly from it using this translation mapping:
+       - "previousRegistrationNo": Extract from "दस्तऐवजाचा अनुक्रमांक" (e.g., if it says "टनन3-21969-2023", translate the prefix to English if possible, or output exactly as found).
+       - "previousAgreementDate": Extract from "दिनांक" or the Date printed at the top (e.g., "10/11/2023")
+       - "subRegistrarOffice": Extract from "Joint Sub Registrar" or "सह दुय्यम निबंधक" (e.g., "Joint Sub Registrar Thane 3").
+
+    Expected JSON format:
+    {
+      "sellers": [{ "title": "", "fullName": "", "age": "", "panCard": "" }],
+      "purchasers": [{ "title": "", "fullName": "", "age": "", "panCard": "" }],
+      "sellerAddress": "",
+      "purchaserAddress": "",
+      "property": {
+        "fullPropertyAddress": "",
+        "societyName": "",
+        "societyRegNo": "",
+        "societyRegDate": "",
+        "shareCertificateNo": "",
+        "distinctiveFrom": "",
+        "distinctiveTo": "",
+        "previousAgreementDate": "",
+        "subRegistrarOffice": "",
+        "previousRegistrationNo": ""
+      },
+      "financials": {
+        "totalConsideration": "",
+        "tokenAmount": "",
+        "tokenMode": "Cheque", 
+        "chequeNo": "",
+        "chequeDate": "",
+        "bankName": "",
+        "loanBalanceAmount": "",
+        "loanBankName": "",
+        "loanBranch": "",
+        "loanRefNo": "",
+        "loanDate": "",
+        "loanTimeframeDays": ""
+      },
+      "partPayments": [
+        {
+          "paymentType": "Part Payment", 
+          "amount": "",
+          "mode": "Cheque",
+          "refNo": "",
+          "bank": "",
+          "date": ""
+        }
+      ]
+    }
+
+    Document Text:
+    ${text}
+  `;
+
+  const response = await openai.chat.completions.create({
+    model: "gpt-4-turbo",
+    messages: [{ role: "user", content: prompt }],
+    response_format: { type: "json_object" },
+    temperature: 0.1, // Low temperature ensures it strictly follows the formatting rules
+  });
+
+  return JSON.parse(response.choices[0].message.content);
+}
+// -------------------------------------
 
 app.get("/", (req, res) => {
   res.send("Backend Running - Clean Modular Setup!");
@@ -92,6 +198,63 @@ app.delete("/api/drafts/:id", async (req, res) => {
     res.status(500).json({ success: false, message: error.message });
   }
 });
+
+// --- NEW ROUTES FOR EXTRACTION ---
+
+// ROUTE 1: PDF via Azure
+app.post(
+  "/api/extract-pdf",
+  uploadMemory.single("document"),
+  async (req, res) => {
+    try {
+      if (!req.file) return res.status(400).json({ error: "No file uploaded" });
+
+      console.log("Analyzing PDF with Azure...");
+      const poller = await azureClient.beginAnalyzeDocument(
+        "prebuilt-read",
+        req.file.buffer,
+      );
+      const { pages } = await poller.pollUntilDone();
+
+      let documentText = "";
+      for (const page of pages) {
+        for (const line of page.lines) {
+          documentText += line.content + " ";
+        }
+      }
+
+      console.log("Extracting JSON via OpenAI...");
+      const jsonData = await extractInfoWithGPT(documentText);
+      res.json(jsonData);
+    } catch (error) {
+      console.error("PDF Extraction Error:", error);
+      res.status(500).json({ error: "Failed to process PDF file." });
+    }
+  },
+);
+
+// ROUTE 2: DOCX via Mammoth
+app.post(
+  "/api/extract-docx",
+  uploadMemory.single("document"),
+  async (req, res) => {
+    try {
+      if (!req.file) return res.status(400).json({ error: "No file uploaded" });
+
+      console.log("Parsing DOCX...");
+      const result = await mammoth.extractRawText({ buffer: req.file.buffer });
+      const documentText = result.value;
+
+      console.log("Extracting JSON via OpenAI...");
+      const jsonData = await extractInfoWithGPT(documentText);
+      res.json(jsonData);
+    } catch (error) {
+      console.error("DOCX Extraction Error:", error);
+      res.status(500).json({ error: "Failed to process DOCX file." });
+    }
+  },
+);
+// ---------------------------------
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {

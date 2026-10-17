@@ -219,6 +219,9 @@ function RishiVohraSaleDeed() {
   const scrollRef = useRef(null);
   const fileInputRef = useRef(null);
   const [isExtracting, setIsExtracting] = useState(false);
+  const [extractionStatus, setExtractionStatus] = useState(
+    "UPLOAD DOCUMENT TO AUTO-FILL",
+  );
 
   const [sellers, setSellers] = useState([
     { title: "", fullName: "", age: "", panCard: "" },
@@ -367,25 +370,51 @@ function RishiVohraSaleDeed() {
       tdsDate: qualifiesForTds ? prev.tdsDate : "",
     }));
   }, [financials.totalConsideration]);
-
   const handleFileUpload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
     setIsExtracting(true);
+
+    // Determine file type to route to the correct backend endpoint
+    const fileExtension = file.name.split(".").pop().toLowerCase();
+    const isPDF = fileExtension === "pdf";
+    const isWord = fileExtension === "doc" || fileExtension === "docx";
+
+    if (isPDF) {
+      setExtractionStatus("Extracting via Azure Document Intelligence...");
+    } else if (isWord) {
+      setExtractionStatus("Extracting via GPT...");
+    } else {
+      setExtractionStatus("Extracting Document Data...");
+    }
 
     try {
       const formData = new FormData();
       formData.append("document", file);
       const API_URL = "https://draftonaut.onrender.com";
 
-      const response = await fetch(`${API_URL}/api/extract`, {
+      const endpoint = isPDF
+        ? `${API_URL}/api/extract-pdf`
+        : `${API_URL}/api/extract-docx`;
+
+      const response = await fetch(endpoint, {
         method: "POST",
         body: formData,
       });
+
       if (!response.ok) throw new Error("Failed to extract data");
 
       const data = await response.json();
 
+      // 1. Execution Details (Nested)
+      if (data.execution) {
+        setExecution((prev) => ({
+          place: data.execution.place || prev.place,
+          date: data.execution.date || prev.date,
+        }));
+      }
+
+      // 2. Transferors & Transferees
       if (data.sellers && data.sellers.length > 0) {
         setSellers(
           data.sellers.map((s) => ({
@@ -411,28 +440,89 @@ function RishiVohraSaleDeed() {
       if (data.sellerAddress) setSellerAddress(data.sellerAddress);
       if (data.purchaserAddress) setTransfereeAddress(data.purchaserAddress);
 
-      setProperty((prev) => ({
-        ...prev,
-        fullPropertyAddress:
-          data.fullPropertyAddress ||
-          data.propertyAddress ||
-          prev.fullPropertyAddress,
-        societyName: data.societyName || prev.societyName,
-      }));
-
-      if (data.totalConsideration) {
-        const clean = data.totalConsideration.replace(/[^0-9]/g, "");
-        setFinancials((prev) => ({
+      // 3. Property Details (Nested)
+      if (data.property) {
+        setProperty((prev) => ({
           ...prev,
-          totalConsideration: formatIndianComma(clean),
-          totalConsiderationWords: convertNumberToWords(clean),
+          fullPropertyAddress:
+            data.property.fullPropertyAddress || prev.fullPropertyAddress,
+          societyName: data.property.societyName || prev.societyName,
+          societyRegNo: data.property.societyRegNo || prev.societyRegNo,
+          societyRegDate: data.property.societyRegDate || prev.societyRegDate,
+          shareCertificateNo:
+            data.property.shareCertificateNo || prev.shareCertificateNo,
+          distinctiveFrom:
+            data.property.distinctiveFrom || prev.distinctiveFrom,
+          distinctiveTo: data.property.distinctiveTo || prev.distinctiveTo,
+          subRegistrarOffice:
+            data.property.subRegistrarOffice || prev.subRegistrarOffice,
+          previousRegistrationNo:
+            data.property.previousRegistrationNo || prev.previousRegistrationNo,
+          previousAgreementDate:
+            data.property.previousAgreementDate || prev.previousAgreementDate,
         }));
+      }
+
+      // 4. Financials (Nested)
+      if (data.financials) {
+        if (data.financials.totalConsideration) {
+          const clean = data.financials.totalConsideration
+            .toString()
+            .replace(/[^0-9]/g, "");
+          setFinancials((prev) => ({
+            ...prev,
+            totalConsideration: formatIndianComma(clean),
+            totalConsiderationWords: convertNumberToWords(clean),
+          }));
+        }
+
+        if (data.financials.tokenAmount) {
+          const tokenClean = data.financials.tokenAmount
+            .toString()
+            .replace(/[^0-9]/g, "");
+          setFinancials((prev) => ({
+            ...prev,
+            tokenAmount: formatIndianComma(tokenClean),
+            tokenAmountWords: convertNumberToWords(tokenClean),
+            tokenMode: data.financials.tokenMode || prev.tokenMode,
+            chequeNo: data.financials.chequeNo || prev.chequeNo,
+            bankName: data.financials.bankName || prev.bankName,
+            chequeDate: data.financials.chequeDate || prev.chequeDate,
+          }));
+          setShowToken(true);
+        }
+      }
+
+      // 5. Part Payments Array
+      if (
+        data.partPayments &&
+        Array.isArray(data.partPayments) &&
+        data.partPayments.length > 0
+      ) {
+        setPartPayments(
+          data.partPayments.map((p) => ({
+            paymentType: p.paymentType || "Part Payment",
+            amount: p.amount
+              ? formatIndianComma(p.amount.toString().replace(/[^0-9]/g, ""))
+              : "",
+            amountWords: p.amount
+              ? convertNumberToWords(p.amount.toString().replace(/[^0-9]/g, ""))
+              : "",
+            mode: p.mode || "Cheque",
+            refNo: p.refNo || "",
+            bank: p.bank || "",
+            date: p.date || "",
+          })),
+        );
       }
     } catch (error) {
       console.error("Extraction error:", error);
-      alert("Failed to extract document data.");
+      alert(
+        "Failed to extract document data. Please ensure the file format is correct.",
+      );
     } finally {
       setIsExtracting(false);
+      setExtractionStatus("UPLOAD DOCUMENT TO AUTO-FILL");
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
@@ -663,9 +753,7 @@ function RishiVohraSaleDeed() {
                     : "hover:bg-slate-100"
                 }`}
               >
-                {isExtracting
-                  ? "Extracting Info from Document..."
-                  : "UPLOAD DOCUMENT TO AUTO-FILL"}
+                {extractionStatus}
               </button>
             </div>
 
