@@ -48,6 +48,9 @@ app.use(historyRoutes);
 // ==========================================
 // 1. INITIALIZE WHATSAPP (ULTRA-LOW MEMORY)
 // ==========================================
+// ==========================================
+// 1. INITIALIZE WHATSAPP (EXTREME LOW MEMORY)
+// ==========================================
 const whatsapp = new Client({
   authStrategy: new LocalAuth(),
   puppeteer: {
@@ -55,17 +58,22 @@ const whatsapp = new Client({
     args: [
       "--no-sandbox",
       "--disable-setuid-sandbox",
-      "--disable-dev-shm-usage",
+      "--disable-dev-shm-usage", // Forces Chrome to use disk instead of RAM
       "--disable-accelerated-2d-canvas",
       "--no-first-run",
       "--no-zygote",
-      "--single-process",
       "--disable-gpu",
-      "--disable-extensions",
-      "--disable-site-isolation-trials",
       "--disable-software-rasterizer",
+      "--mute-audio", // Disables audio loading
+      "--disable-extensions", // Blocks Chrome extensions
       "--disable-background-networking",
       "--disable-default-apps",
+      "--disable-sync",
+      "--disable-translate",
+      "--hide-scrollbars",
+      "--metrics-recording-only",
+      "--no-default-browser-check",
+      "--js-flags=--max-old-space-size=256", // Forces strict JavaScript memory limits
     ],
   },
 });
