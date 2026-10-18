@@ -71,6 +71,13 @@ function Navbar({ onMyWorkClick }) {
             >
               My Work
             </button>
+            {/* NEW: Client Payments Button */}
+            <button
+              onClick={() => navigate("/client-payments")}
+              className="text-[#0169FE] hover:text-[#0153CB] transition-colors tracking-widest uppercase"
+            >
+              Client Payments
+            </button>
             <button
               onClick={() => navigate("/pricing")}
               className="text-[#0169FE] hover:text-[#0153CB] transition-colors tracking-widest uppercase"
@@ -167,6 +174,16 @@ function Navbar({ onMyWorkClick }) {
             className="p-4 sm:p-5 border-b border-[#0169FE]/10 text-left font-medium text-sm sm:text-base tracking-wider text-[#0169FE] hover:bg-[#0169FE]/5 transition-colors"
           >
             My Work
+          </button>
+          {/* NEW: Client Payments Button (Mobile) */}
+          <button
+            onClick={() => {
+              navigate("/client-payments");
+              setMobileMenuOpen(false);
+            }}
+            className="p-4 sm:p-5 border-b border-[#0169FE]/10 text-left font-normal text-sm sm:text-base tracking-wider text-[#0169FE] hover:bg-[#0169FE]/5 transition-colors"
+          >
+            Client Payments
           </button>
           <button
             onClick={() => {

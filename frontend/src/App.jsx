@@ -23,6 +23,9 @@ import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Pricing from "./pages/Pricing";
 
+// --- NEW CLIENT PAYMENTS IMPORT ---
+import ClientPayments from "./pages/ClientPayments";
+
 import Mou from "./pages/MouInputForm";
 import MouTemplate from "./templates/MouTemplate";
 
@@ -97,6 +100,7 @@ function App() {
         <Route path="/terms-and-conditions" element={<TermsConditions />} />
         <Route path="/refund-policy" element={<RefundPolicy />} />
 
+        {/* -----> PROTECTED ROUTES <----- */}
         <Route
           path="/all-documents"
           element={
@@ -113,6 +117,17 @@ function App() {
             </ProtectedRoute>
           }
         />
+
+        {/* NEW: Client Payments Route */}
+        <Route
+          path="/client-payments"
+          element={
+            <ProtectedRoute>
+              <ClientPayments />
+            </ProtectedRoute>
+          }
+        />
+
         <Route
           path="/new-agreement"
           element={

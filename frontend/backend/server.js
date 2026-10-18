@@ -13,6 +13,10 @@ const {
   AzureKeyCredential,
 } = require("@azure/ai-form-recognizer");
 const OpenAI = require("openai");
+
+// --- NEW IMPORTS FOR WHATSAPP BACKGROUND SERVICE ---
+const { Client, LocalAuth } = require("whatsapp-web.js");
+const qrcode = require("qrcode-terminal");
 // -------------------------------------------
 
 // Import the new modular files
@@ -31,7 +35,37 @@ if (!fs.existsSync("uploads")) fs.mkdirSync("uploads");
 app.use(autofillRoutes);
 app.use(historyRoutes);
 
-// --- INITIALIZE EXTRACTION CLIENTS ---
+// ==========================================
+// 1. INITIALIZE WHATSAPP BACKGROUND SERVICE
+// ==========================================
+const whatsapp = new Client({
+  authStrategy: new LocalAuth(), // Saves session so you only scan QR code once
+  puppeteer: {
+    headless: true, // Runs invisibly
+    args: ["--no-sandbox", "--disable-setuid-sandbox"],
+  },
+});
+
+whatsapp.on("qr", (qr) => {
+  // Generates QR code in terminal for first-time login
+  qrcode.generate(qr, { small: true });
+  console.log(
+    "⚠️ SCAN THIS QR CODE WITH YOUR WHATSAPP TO LINK DRAFTONAUT MESSAGING",
+  );
+});
+
+whatsapp.on("ready", () => {
+  console.log(
+    "✅ WHATSAPP SERVICE IS READY! Listening for payment receipts...",
+  );
+});
+
+// Start the WhatsApp client
+whatsapp.initialize();
+
+// ==========================================
+// 2. INITIALIZE AZURE & OPENAI CLIENTS
+// ==========================================
 const azureClient = new DocumentAnalysisClient(
   process.env.AZURE_DOCUMENT_ENDPOINT,
   new AzureKeyCredential(process.env.AZURE_DOCUMENT_KEY),
@@ -39,7 +73,7 @@ const azureClient = new DocumentAnalysisClient(
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
-// Multer memory storage specifically for the extraction routes (so it doesn't save to disk)
+// Multer memory storage specifically for the extraction routes
 const uploadMemory = multer({ storage: multer.memoryStorage() });
 
 async function extractInfoWithGPT(text) {
@@ -121,7 +155,7 @@ async function extractInfoWithGPT(text) {
     model: "gpt-4-turbo",
     messages: [{ role: "user", content: prompt }],
     response_format: { type: "json_object" },
-    temperature: 0.1, // Low temperature ensures it strictly follows the formatting rules
+    temperature: 0.1,
   });
 
   return JSON.parse(response.choices[0].message.content);
@@ -129,10 +163,36 @@ async function extractInfoWithGPT(text) {
 // -------------------------------------
 
 app.get("/", (req, res) => {
-  res.send("Backend Running - Clean Modular Setup!");
+  res.send("Backend Running - Clean Modular Setup with WhatsApp!");
 });
 
-// DRAFT MANAGEMENT
+// ==========================================
+// 3. WHATSAPP API ROUTE
+// ==========================================
+app.post("/api/send-receipt", async (req, res) => {
+  const { clientPhone, clientName, amountPaid, balance } = req.body;
+
+  try {
+    // Format the phone number (Removes spaces/symbols, assumes India 91 prefix)
+    const cleanNumber = clientPhone.replace(/\D/g, "");
+    const formattedNumber = `91${cleanNumber}@c.us`;
+
+    const textMessage = `*Draftonaut Update:*\n\nHello ${clientName},\nWe have successfully received your payment of *₹${amountPaid}*.\n\n*Remaining Balance:* ₹${balance}\n\nThank you!`;
+
+    // Send WhatsApp silently
+    await whatsapp.sendMessage(formattedNumber, textMessage);
+
+    console.log(`✅ WhatsApp Receipt sent to ${clientName} (${clientPhone})`);
+    res.status(200).json({ success: true, message: "WhatsApp message sent!" });
+  } catch (error) {
+    console.error("❌ Failed to send WhatsApp message:", error);
+    res.status(500).json({ success: false, error: "Failed to send message" });
+  }
+});
+
+// ==========================================
+// 4. DRAFT MANAGEMENT ROUTES
+// ==========================================
 app.post("/api/drafts", async (req, res) => {
   try {
     const newDraftData = {
@@ -199,7 +259,9 @@ app.delete("/api/drafts/:id", async (req, res) => {
   }
 });
 
-// --- NEW ROUTES FOR EXTRACTION ---
+// ==========================================
+// 5. EXTRACTION ROUTES
+// ==========================================
 
 // ROUTE 1: PDF via Azure
 app.post(
