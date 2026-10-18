@@ -6,7 +6,7 @@ const fs = require("fs");
 const connectDB = require("./db");
 const Agreement = require("./models/agreement");
 
-// --- NEW IMPORTS FOR DOCUMENT EXTRACTION ---
+// Document Extraction
 const mammoth = require("mammoth");
 const {
   DocumentAnalysisClient,
@@ -14,32 +14,38 @@ const {
 } = require("@azure/ai-form-recognizer");
 const OpenAI = require("openai");
 
-// --- NEW IMPORTS FOR WHATSAPP BACKGROUND SERVICE ---
+// WhatsApp Background Service
 const { Client, LocalAuth } = require("whatsapp-web.js");
 const qrcode = require("qrcode-terminal");
-// -------------------------------------------
 
-// Import the new modular files
+// Import modular files
 const autofillRoutes = require("./routes/autofill");
 const historyRoutes = require("./routes/history");
 
 const app = express();
-app.use(cors());
+
+// ==========================================
+// 🟢 FIX: UNRESTRICTED CORS POLICY
+// ==========================================
+app.use(
+  cors({
+    origin: "*", // Allows requests from localhost AND your live domain
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  }),
+);
+
 app.use(express.json({ limit: "50mb" }));
 
 connectDB();
 
 if (!fs.existsSync("uploads")) fs.mkdirSync("uploads");
 
-// Tell the server to use the files we created!
 app.use(autofillRoutes);
 app.use(historyRoutes);
 
 // ==========================================
-// 1. INITIALIZE WHATSAPP BACKGROUND SERVICE
-// ==========================================
-// ==========================================
-// 1. INITIALIZE WHATSAPP BACKGROUND SERVICE
+// 1. INITIALIZE WHATSAPP (WITH LOW MEMORY FLAGS)
 // ==========================================
 const whatsapp = new Client({
   authStrategy: new LocalAuth(),
@@ -48,8 +54,8 @@ const whatsapp = new Client({
     args: [
       "--no-sandbox",
       "--disable-setuid-sandbox",
-      "--disable-dev-shm-usage", // CRITICAL: Prevents memory crashes on Render
-      "--disable-accelerated-2d-canvas", // Saves memory by turning off hardware acceleration
+      "--disable-dev-shm-usage", // Prevents memory crashes on Render
+      "--disable-accelerated-2d-canvas",
       "--no-first-run",
       "--no-zygote",
       "--disable-gpu",
@@ -58,7 +64,6 @@ const whatsapp = new Client({
 });
 
 whatsapp.on("qr", (qr) => {
-  // Generates QR code in terminal for first-time login
   qrcode.generate(qr, { small: true });
   console.log(
     "⚠️ SCAN THIS QR CODE WITH YOUR WHATSAPP TO LINK DRAFTONAUT MESSAGING",
@@ -71,11 +76,32 @@ whatsapp.on("ready", () => {
   );
 });
 
-// Start the WhatsApp client
 whatsapp.initialize();
 
 // ==========================================
-// 2. INITIALIZE AZURE & OPENAI CLIENTS
+// 2. WHATSAPP API ROUTE
+// ==========================================
+app.post("/api/send-receipt", async (req, res) => {
+  const { clientPhone, clientName, amountPaid, balance } = req.body;
+
+  try {
+    const cleanNumber = clientPhone.replace(/\D/g, "");
+    const formattedNumber = `91${cleanNumber}@c.us`;
+
+    const textMessage = `*Draftonaut Update:*\n\nHello ${clientName},\nWe have successfully received your payment of *₹${amountPaid}*.\n\n*Remaining Balance:* ₹${balance}\n\nThank you!`;
+
+    await whatsapp.sendMessage(formattedNumber, textMessage);
+
+    console.log(`✅ WhatsApp Receipt sent to ${clientName} (${clientPhone})`);
+    res.status(200).json({ success: true, message: "WhatsApp message sent!" });
+  } catch (error) {
+    console.error("❌ Failed to send WhatsApp message:", error);
+    res.status(500).json({ success: false, error: "Failed to send message" });
+  }
+});
+
+// ==========================================
+// 3. INITIALIZE AZURE & OPENAI CLIENTS
 // ==========================================
 const azureClient = new DocumentAnalysisClient(
   process.env.AZURE_DOCUMENT_ENDPOINT,
@@ -83,8 +109,6 @@ const azureClient = new DocumentAnalysisClient(
 );
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-
-// Multer memory storage specifically for the extraction routes
 const uploadMemory = multer({ storage: multer.memoryStorage() });
 
 async function extractInfoWithGPT(text) {
@@ -171,34 +195,9 @@ async function extractInfoWithGPT(text) {
 
   return JSON.parse(response.choices[0].message.content);
 }
-// -------------------------------------
 
 app.get("/", (req, res) => {
   res.send("Backend Running - Clean Modular Setup with WhatsApp!");
-});
-
-// ==========================================
-// 3. WHATSAPP API ROUTE
-// ==========================================
-app.post("/api/send-receipt", async (req, res) => {
-  const { clientPhone, clientName, amountPaid, balance } = req.body;
-
-  try {
-    // Format the phone number (Removes spaces/symbols, assumes India 91 prefix)
-    const cleanNumber = clientPhone.replace(/\D/g, "");
-    const formattedNumber = `91${cleanNumber}@c.us`;
-
-    const textMessage = `*Draftonaut Update:*\n\nHello ${clientName},\nWe have successfully received your payment of *₹${amountPaid}*.\n\n*Remaining Balance:* ₹${balance}\n\nThank you!`;
-
-    // Send WhatsApp silently
-    await whatsapp.sendMessage(formattedNumber, textMessage);
-
-    console.log(`✅ WhatsApp Receipt sent to ${clientName} (${clientPhone})`);
-    res.status(200).json({ success: true, message: "WhatsApp message sent!" });
-  } catch (error) {
-    console.error("❌ Failed to send WhatsApp message:", error);
-    res.status(500).json({ success: false, error: "Failed to send message" });
-  }
 });
 
 // ==========================================
@@ -273,8 +272,6 @@ app.delete("/api/drafts/:id", async (req, res) => {
 // ==========================================
 // 5. EXTRACTION ROUTES
 // ==========================================
-
-// ROUTE 1: PDF via Azure
 app.post(
   "/api/extract-pdf",
   uploadMemory.single("document"),
@@ -306,7 +303,6 @@ app.post(
   },
 );
 
-// ROUTE 2: DOCX via Mammoth
 app.post(
   "/api/extract-docx",
   uploadMemory.single("document"),
@@ -327,7 +323,6 @@ app.post(
     }
   },
 );
-// ---------------------------------
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {

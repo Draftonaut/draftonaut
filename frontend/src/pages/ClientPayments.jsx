@@ -25,8 +25,6 @@ function ClientPayments() {
   const [showAddForm, setShowAddForm] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [isSending, setIsSending] = useState(false);
-
-  // NEW: Mobile Sidebar State
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   // Input States
@@ -161,7 +159,7 @@ function ClientPayments() {
       }
     } catch (error) {
       console.error("Backend Connection Error:", error);
-      setPaymentStatus("❌ Error: Is your Node.js backend running?");
+      setPaymentStatus("❌ Error: Could not reach backend");
     }
 
     setIsSending(false);
@@ -210,7 +208,7 @@ function ClientPayments() {
           />
         )}
 
-        {/* ================= LEFT SIDEBAR (Slide Bar on Mobile) ================= */}
+        {/* ================= LEFT SIDEBAR ================= */}
         <div
           className={`fixed lg:relative z-50 lg:z-20 w-[85%] sm:w-87.5 lg:w-87.5 xl:w-100 h-full bg-white border-r border-slate-200 flex flex-col shadow-2xl transition-transform duration-300 ease-in-out ${
             isMobileSidebarOpen
@@ -219,7 +217,6 @@ function ClientPayments() {
           }`}
         >
           <div className="p-6 border-b border-slate-100 relative">
-            {/* Close Button for Mobile */}
             <button
               className="lg:hidden absolute top-6 right-6 text-slate-400 hover:text-slate-600"
               onClick={() => setIsMobileSidebarOpen(false)}
@@ -242,7 +239,7 @@ function ClientPayments() {
             <img
               src={logo}
               alt="Logo"
-              className="h-15 object-contain mb-6 cursor-pointer"
+              className="h-10 object-contain mb-6 cursor-pointer"
               onClick={() => navigate("/")}
             />
 
@@ -319,7 +316,7 @@ function ClientPayments() {
                     setSelectedClientId(client.id);
                     setShowAddForm(false);
                     setPaymentStatus("");
-                    setIsMobileSidebarOpen(false); // Close sidebar on mobile
+                    setIsMobileSidebarOpen(false);
                   }}
                   className={`cursor-pointer group flex flex-col p-4 transition-all duration-200 border-[0.5px] rounded-sm ${
                     selectedClientId === client.id && !showAddForm
@@ -351,7 +348,6 @@ function ClientPayments() {
 
         {/* ================= RIGHT SIDE (Main Content) ================= */}
         <div className="relative z-10 flex-1 h-full flex flex-col bg-white overflow-hidden">
-          {/* MOBILE HEADER FOR SIDEBAR TOGGLE */}
           <div className="lg:hidden flex items-center justify-between p-4 bg-white/80 backdrop-blur-md border-b border-slate-100 z-20">
             <div className="flex items-center gap-3">
               <button
@@ -372,7 +368,7 @@ function ClientPayments() {
                   ></path>
                 </svg>
               </button>
-              <img src={logo} alt="Logo" className="h-10 object-contain" />
+              <img src={logo} alt="Logo" className="h-6 object-contain" />
             </div>
           </div>
 
