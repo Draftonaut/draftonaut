@@ -24,12 +24,10 @@ const historyRoutes = require("./routes/history");
 
 const app = express();
 
-// ==========================================
-// 🟢 FIX: UNRESTRICTED CORS POLICY
-// ==========================================
+// THIS MUST BE ABOVE ALL YOUR ROUTES
 app.use(
   cors({
-    origin: "*", // Allows requests from localhost AND your live domain
+    origin: "*",
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
   }),
