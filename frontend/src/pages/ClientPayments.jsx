@@ -24,7 +24,6 @@ function ClientPayments() {
   const [selectedClientId, setSelectedClientId] = useState(null);
   const [showAddForm, setShowAddForm] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
-  const [isSending, setIsSending] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   // Input States
@@ -58,7 +57,7 @@ function ClientPayments() {
   const selectedClient = clients.find((c) => c.id === selectedClientId);
 
   // ==========================================
-  // 1. SAVE CLIENT
+  // 1. SAVE CLIENT (Local Only)
   // ==========================================
   const handleSaveClient = (e) => {
     if (e) {
@@ -90,13 +89,13 @@ function ClientPayments() {
     setNewClient({ name: "", workName: "", phone: "", dealAmount: "" });
     setSelectedClientId(clientData.id);
     setShowAddForm(false);
-    setIsMobileSidebarOpen(false); // Close sidebar on mobile after saving
+    setIsMobileSidebarOpen(false);
   };
 
   // ==========================================
-  // 2. SAVE PAYMENT & SEND WHATSAPP
+  // 2. SAVE PAYMENT LOCALLY (No WhatsApp)
   // ==========================================
-  const handleAddPayment = async (e) => {
+  const handleAddPayment = (e) => {
     if (e) {
       e.preventDefault();
       e.stopPropagation();
@@ -104,13 +103,9 @@ function ClientPayments() {
 
     if (!paymentAmount || Number(paymentAmount) <= 0 || !selectedClient) return;
 
-    setIsSending(true);
-    setPaymentStatus("Processing payment & contacting server...");
-
     const amt = Number(paymentAmount);
     const newBalance = selectedClient.balance - amt;
 
-    // A. INSTANT UI & STORAGE UPDATE
     const updatedClients = clients.map((client) => {
       if (client.id === selectedClientId) {
         return {
@@ -133,37 +128,9 @@ function ClientPayments() {
     setClients(updatedClients);
     localStorage.setItem("draftonaut_clients", JSON.stringify(updatedClients));
     setPaymentAmount("");
+    setPaymentStatus("✅ Payment Saved Successfully!");
 
-    // B. SEND TO PRODUCTION BACKEND
-    try {
-      const response = await fetch(
-        "https://draftonaut.onrender.com/api/send-receipt",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            clientPhone: selectedClient.phone,
-            clientName: selectedClient.name,
-            amountPaid: amt,
-            balance: newBalance,
-          }),
-        },
-      );
-
-      const data = await response.json();
-
-      if (data.success) {
-        setPaymentStatus("✅ Payment Saved & WhatsApp Sent!");
-      } else {
-        setPaymentStatus("❌ Server error: Message not sent");
-      }
-    } catch (error) {
-      console.error("Backend Connection Error:", error);
-      setPaymentStatus("❌ Error: Could not reach backend");
-    }
-
-    setIsSending(false);
-    setTimeout(() => setPaymentStatus(""), 4000);
+    setTimeout(() => setPaymentStatus(""), 3000);
   };
 
   const formatDateTime = (isoString) => {
@@ -200,7 +167,6 @@ function ClientPayments() {
       </style>
 
       <div className="fixed inset-0 w-full h-full overflow-hidden font-futura flex bg-white">
-        {/* ================= MOBILE OVERLAY ================= */}
         {isMobileSidebarOpen && (
           <div
             className="fixed inset-0 bg-black/40 z-40 lg:hidden backdrop-blur-sm transition-opacity"
@@ -208,7 +174,7 @@ function ClientPayments() {
           />
         )}
 
-        {/* ================= LEFT SIDEBAR ================= */}
+        {/* LEFT SIDEBAR */}
         <div
           className={`fixed lg:relative z-50 lg:z-20 w-[85%] sm:w-87.5 lg:w-87.5 xl:w-100 h-full bg-white border-r border-slate-200 flex flex-col shadow-2xl transition-transform duration-300 ease-in-out ${
             isMobileSidebarOpen
@@ -239,7 +205,7 @@ function ClientPayments() {
             <img
               src={logo}
               alt="Logo"
-              className="h-10 object-contain mb-6 cursor-pointer"
+              className="h-15 object-contain mb-6 cursor-pointer"
               onClick={() => navigate("/")}
             />
 
@@ -346,7 +312,7 @@ function ClientPayments() {
           </div>
         </div>
 
-        {/* ================= RIGHT SIDE (Main Content) ================= */}
+        {/* RIGHT SIDE (Main Content) */}
         <div className="relative z-10 flex-1 h-full flex flex-col bg-white overflow-hidden">
           <div className="lg:hidden flex items-center justify-between p-4 bg-white/80 backdrop-blur-md border-b border-slate-100 z-20">
             <div className="flex items-center gap-3">
@@ -368,7 +334,7 @@ function ClientPayments() {
                   ></path>
                 </svg>
               </button>
-              <img src={logo} alt="Logo" className="h-6 object-contain" />
+              <img src={logo} alt="Logo" className="h-10 object-contain" />
             </div>
           </div>
 
@@ -530,25 +496,17 @@ function ClientPayments() {
                               max={selectedClient.balance}
                               value={paymentAmount}
                               onChange={(e) => setPaymentAmount(e.target.value)}
-                              className="w-full p-3 text-xs text-slate-900 border-[0.5px] border-slate-200 bg-slate-50 focus:bg-white focus:ring-[#9B90F4] focus:border-[#9B90F4] outline-none transition-all placeholder-slate-300 rounded-sm"
+                              className="w-full p-3 text-xs text-slate-900 border-[0.5px] border-slate-200 bg-slate-50 focus:bg-white focus:ring-[#9B90F4] focus:border-[#9B90F4] outline-none transition-all rounded-sm placeholder-slate-300"
                               placeholder="Enter amount"
                             />
                           </div>
                           <button
                             type="button"
                             onClick={handleAddPayment}
-                            disabled={isSending}
                             style={buttonStyle}
-                            className="font-pp-agrandir w-full text-white py-2 rounded-sm text-[10px] font-medium transition-all hover:opacity-95 active:scale-[0.98] disabled:opacity-80 flex items-center justify-center gap-2 uppercase tracking-widest"
+                            className="font-pp-agrandir w-full text-white py-2 rounded-sm text-[10px] font-medium transition-all hover:opacity-95 active:scale-[0.98] flex items-center justify-center gap-2 uppercase tracking-widest"
                           >
-                            <svg
-                              className="w-3.5 h-3.5"
-                              fill="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <path d="M12.031 21.059h-.005a8.91 8.91 0 01-4.55-1.246l-.326-.193-3.385.888.905-3.298-.212-.338a8.887 8.887 0 01-1.354-4.733C3.104 7.197 7.108 3.2 12.036 3.2a8.917 8.917 0 016.326 2.617 8.906 8.906 0 012.618 6.325c-.001 4.935-4.004 8.917-8.949 8.917zm0-16.146C7.994 4.913 4.717 8.191 4.717 12.14c0 1.294.339 2.558.981 3.667l.03.053-1.042 3.801 3.888-1.02.053.031a7.35 7.35 0 003.411.834h.004c3.953 0 7.18-3.235 7.182-7.195a7.324 7.324 0 00-2.106-5.187 7.323 7.323 0 00-5.188-2.111zm3.896 9.534c-.214-.107-1.266-.625-1.463-.697-.197-.071-.341-.107-.484.107-.143.214-.555.697-.68.841-.125.143-.25.161-.464.053-.214-.107-.905-.333-1.724-1.062-.638-.568-1.067-1.272-1.192-1.486-.125-.214-.013-.331.094-.438.096-.096.214-.251.321-.376.107-.125.143-.214.214-.358.071-.143.035-.268-.018-.376-.053-.107-.484-1.168-.663-1.6-.174-.42-.351-.362-.484-.368h-.412c-.143 0-.376.053-.573.268-.197.214-.752.735-.752 1.792s.77 2.078.877 2.221c.107.143 1.516 2.316 3.673 3.245.513.22 913.332 1.208.484 1.341.697.107 2.146-.877 2.449-1.724.303-.847.303-1.571.214-1.724-.089-.153-.321-.242-.535-.349z" />
-                            </svg>
-                            {paymentStatus || "SAVE & SEND WHATSAPP"}
+                            {paymentStatus || "SAVE PAYMENT"}
                           </button>
                         </div>
                       </div>

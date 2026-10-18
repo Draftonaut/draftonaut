@@ -6,7 +6,7 @@ const fs = require("fs");
 const connectDB = require("./db");
 const Agreement = require("./models/agreement");
 
-// Document Extraction
+// --- DOCUMENT EXTRACTION IMPORTS ---
 const mammoth = require("mammoth");
 const {
   DocumentAnalysisClient,
@@ -14,17 +14,15 @@ const {
 } = require("@azure/ai-form-recognizer");
 const OpenAI = require("openai");
 
-// WhatsApp Background Service
-const { Client, LocalAuth } = require("whatsapp-web.js");
-const qrcode = require("qrcode-terminal");
-
 // Import modular files
 const autofillRoutes = require("./routes/autofill");
 const historyRoutes = require("./routes/history");
 
 const app = express();
 
-// THIS MUST BE ABOVE ALL YOUR ROUTES
+// ==========================================
+// 1. UNIVERSAL CORS POLICY
+// ==========================================
 app.use(
   cors({
     origin: "*",
@@ -43,80 +41,7 @@ app.use(autofillRoutes);
 app.use(historyRoutes);
 
 // ==========================================
-// 1. INITIALIZE WHATSAPP (WITH LOW MEMORY FLAGS)
-// ==========================================
-// ==========================================
-// 1. INITIALIZE WHATSAPP (ULTRA-LOW MEMORY)
-// ==========================================
-// ==========================================
-// 1. INITIALIZE WHATSAPP (EXTREME LOW MEMORY)
-// ==========================================
-const whatsapp = new Client({
-  authStrategy: new LocalAuth(),
-  puppeteer: {
-    headless: true,
-    args: [
-      "--no-sandbox",
-      "--disable-setuid-sandbox",
-      "--disable-dev-shm-usage", // Forces Chrome to use disk instead of RAM
-      "--disable-accelerated-2d-canvas",
-      "--no-first-run",
-      "--no-zygote",
-      "--disable-gpu",
-      "--disable-software-rasterizer",
-      "--mute-audio", // Disables audio loading
-      "--disable-extensions", // Blocks Chrome extensions
-      "--disable-background-networking",
-      "--disable-default-apps",
-      "--disable-sync",
-      "--disable-translate",
-      "--hide-scrollbars",
-      "--metrics-recording-only",
-      "--no-default-browser-check",
-      "--js-flags=--max-old-space-size=256", // Forces strict JavaScript memory limits
-    ],
-  },
-});
-
-whatsapp.on("qr", (qr) => {
-  qrcode.generate(qr, { small: true });
-  console.log(
-    "⚠️ SCAN THIS QR CODE WITH YOUR WHATSAPP TO LINK DRAFTONAUT MESSAGING",
-  );
-});
-
-whatsapp.on("ready", () => {
-  console.log(
-    "✅ WHATSAPP SERVICE IS READY! Listening for payment receipts...",
-  );
-});
-
-whatsapp.initialize();
-
-// ==========================================
-// 2. WHATSAPP API ROUTE
-// ==========================================
-app.post("/api/send-receipt", async (req, res) => {
-  const { clientPhone, clientName, amountPaid, balance } = req.body;
-
-  try {
-    const cleanNumber = clientPhone.replace(/\D/g, "");
-    const formattedNumber = `91${cleanNumber}@c.us`;
-
-    const textMessage = `*Draftonaut Update:*\n\nHello ${clientName},\nWe have successfully received your payment of *₹${amountPaid}*.\n\n*Remaining Balance:* ₹${balance}\n\nThank you!`;
-
-    await whatsapp.sendMessage(formattedNumber, textMessage);
-
-    console.log(`✅ WhatsApp Receipt sent to ${clientName} (${clientPhone})`);
-    res.status(200).json({ success: true, message: "WhatsApp message sent!" });
-  } catch (error) {
-    console.error("❌ Failed to send WhatsApp message:", error);
-    res.status(500).json({ success: false, error: "Failed to send message" });
-  }
-});
-
-// ==========================================
-// 3. INITIALIZE AZURE & OPENAI CLIENTS
+// 2. AZURE & OPENAI EXTRACTION CLIENTS
 // ==========================================
 const azureClient = new DocumentAnalysisClient(
   process.env.AZURE_DOCUMENT_ENDPOINT,
@@ -211,13 +136,13 @@ async function extractInfoWithGPT(text) {
   return JSON.parse(response.choices[0].message.content);
 }
 
+// ==========================================
+// 3. SERVER STATUS & DRAFT ROUTES
+// ==========================================
 app.get("/", (req, res) => {
-  res.send("Backend Running - Clean Modular Setup with WhatsApp!");
+  res.send("Backend Running - Clean Modular Setup!");
 });
 
-// ==========================================
-// 4. DRAFT MANAGEMENT ROUTES
-// ==========================================
 app.post("/api/drafts", async (req, res) => {
   try {
     const newDraftData = {
@@ -285,7 +210,7 @@ app.delete("/api/drafts/:id", async (req, res) => {
 });
 
 // ==========================================
-// 5. EXTRACTION ROUTES
+// 4. EXTRACTION ROUTES
 // ==========================================
 app.post(
   "/api/extract-pdf",
@@ -293,7 +218,6 @@ app.post(
   async (req, res) => {
     try {
       if (!req.file) return res.status(400).json({ error: "No file uploaded" });
-
       console.log("Analyzing PDF with Azure...");
       const poller = await azureClient.beginAnalyzeDocument(
         "prebuilt-read",
@@ -324,7 +248,6 @@ app.post(
   async (req, res) => {
     try {
       if (!req.file) return res.status(400).json({ error: "No file uploaded" });
-
       console.log("Parsing DOCX...");
       const result = await mammoth.extractRawText({ buffer: req.file.buffer });
       const documentText = result.value;
