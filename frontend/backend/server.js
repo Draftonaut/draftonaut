@@ -47,6 +47,9 @@ app.use(historyRoutes);
 // ==========================================
 // 1. INITIALIZE WHATSAPP (WITH LOW MEMORY FLAGS)
 // ==========================================
+// ==========================================
+// 1. INITIALIZE WHATSAPP (ULTRA-LOW MEMORY)
+// ==========================================
 const whatsapp = new Client({
   authStrategy: new LocalAuth(),
   puppeteer: {
@@ -54,11 +57,17 @@ const whatsapp = new Client({
     args: [
       "--no-sandbox",
       "--disable-setuid-sandbox",
-      "--disable-dev-shm-usage", // Prevents memory crashes on Render
+      "--disable-dev-shm-usage",
       "--disable-accelerated-2d-canvas",
       "--no-first-run",
       "--no-zygote",
+      "--single-process",
       "--disable-gpu",
+      "--disable-extensions",
+      "--disable-site-isolation-trials",
+      "--disable-software-rasterizer",
+      "--disable-background-networking",
+      "--disable-default-apps",
     ],
   },
 });
