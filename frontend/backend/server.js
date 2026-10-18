@@ -38,6 +38,9 @@ app.use(historyRoutes);
 // ==========================================
 // 1. INITIALIZE WHATSAPP BACKGROUND SERVICE
 // ==========================================
+// ==========================================
+// 1. INITIALIZE WHATSAPP BACKGROUND SERVICE
+// ==========================================
 const whatsapp = new Client({
   authStrategy: new LocalAuth(),
   puppeteer: {
@@ -45,11 +48,10 @@ const whatsapp = new Client({
     args: [
       "--no-sandbox",
       "--disable-setuid-sandbox",
-      "--disable-dev-shm-usage",
-      "--disable-accelerated-2d-canvas",
+      "--disable-dev-shm-usage", // CRITICAL: Prevents memory crashes on Render
+      "--disable-accelerated-2d-canvas", // Saves memory by turning off hardware acceleration
       "--no-first-run",
       "--no-zygote",
-      "--single-process",
       "--disable-gpu",
     ],
   },
