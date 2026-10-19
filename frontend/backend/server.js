@@ -3,13 +3,17 @@ const express = require("express");
 const cors = require("cors");
 const multer = require("multer");
 const fs = require("fs");
-const os = require("os"); // Core Node.js module to check the Operating System
 const connectDB = require("./db");
 const Agreement = require("./models/agreement");
 
-// --- WHATSAPP IMPORTS ---
-const { Client, LocalAuth } = require("whatsapp-web.js");
+// --- LIGHTWEIGHT WHATSAPP IMPORTS (BAILEYS) ---
+const {
+  makeWASocket,
+  useMultiFileAuthState,
+  DisconnectReason,
+} = require("@whiskeysockets/baileys");
 const qrcode = require("qrcode-terminal");
+const pino = require("pino"); // Used to silence the noisy terminal logs
 
 // --- DOCUMENT EXTRACTION IMPORTS ---
 const mammoth = require("mammoth");
@@ -48,50 +52,48 @@ app.use(autofillRoutes);
 app.use(historyRoutes);
 
 // ==========================================
-// 2. WHATSAPP CLIENT INITIALIZATION (CROSS-PLATFORM)
+// 2. LIGHTWEIGHT WHATSAPP CLIENT INITIALIZATION
 // ==========================================
-const puppeteerConfig = {
-  headless: true,
-  args: [
-    "--no-sandbox",
-    "--disable-setuid-sandbox",
-    "--disable-dev-shm-usage",
-    "--disable-gpu",
-    "--no-first-run",
-    "--no-zygote",
-    "--disable-accelerated-2d-canvas",
-    "--disable-software-rasterizer",
-    "--mute-audio",
-  ],
-  timeout: 60000,
-};
+let sock;
 
-// OS DETECTION:
-// If on your Local Windows PC -> Force it to use Microsoft Edge
-if (os.platform() === "win32") {
-  puppeteerConfig.executablePath =
-    "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
+async function connectToWhatsApp() {
+  const { state, saveCreds } = await useMultiFileAuthState("baileys_auth_info");
+
+  sock = makeWASocket({
+    auth: state,
+    printQRInTerminal: false, // We use qrcode-terminal to print it cleanly
+    logger: pino({ level: "silent" }), // Mutes the heavy sync logs in the terminal
+  });
+
+  // Save connection credentials so you don't have to scan QR on every restart
+  sock.ev.on("creds.update", saveCreds);
+
+  sock.ev.on("connection.update", (update) => {
+    const { connection, lastDisconnect, qr } = update;
+
+    if (qr) {
+      console.log("\n==================================================");
+      console.log("Scan this QR code in WhatsApp to log in:");
+      qrcode.generate(qr, { small: true });
+      console.log("==================================================\n");
+    }
+
+    if (connection === "close") {
+      const shouldReconnect =
+        lastDisconnect.error?.output?.statusCode !== DisconnectReason.loggedOut;
+      console.log("Connection closed, reconnecting:", shouldReconnect);
+      // Reconnect if not logged out explicitly
+      if (shouldReconnect) {
+        connectToWhatsApp();
+      }
+    } else if (connection === "open") {
+      console.log("✅ WhatsApp Client is ready and connected!");
+    }
+  });
 }
-// If on Render (Linux), we do NOT set an executablePath.
-// Puppeteer will automatically find the Chrome it downloaded during the build step.
 
-const whatsappClient = new Client({
-  authStrategy: new LocalAuth(),
-  webVersionCache: { type: "none" }, // Completely disables cache to stop frame detachment
-  puppeteer: puppeteerConfig,
-});
-
-whatsappClient.on("qr", (qr) => {
-  console.log("Scan this QR code in WhatsApp to log in:");
-  qrcode.generate(qr, { small: true });
-});
-
-whatsappClient.on("ready", () => {
-  console.log("WhatsApp Client is ready and connected!");
-});
-
-// Initialize the WhatsApp engine
-whatsappClient.initialize();
+// Start the WhatsApp connection
+connectToWhatsApp();
 
 // ==========================================
 // 3. AZURE & OPENAI EXTRACTION CLIENTS
@@ -111,25 +113,21 @@ async function extractInfoWithGPT(text) {
     For dates, format them strictly as "YYYY-MM-DD" if possible.
     
     CRITICAL EXTRACTION RULES:
-    1. SOCIETY REGISTRATION: For "societyRegNo", extract the EXACT string with all slashes and brackets. Example: "N.B.O.M/CIDCO/HSG(T.C)/4144/JTR/2011-2012". Do not truncate it.
-    
+    1. SOCIETY REGISTRATION: For "societyRegNo", extract the EXACT string with all slashes and brackets.
     2. STRICT PAYMENT SEPARATION: 
        - Token/Earnest money goes into "tokenAmount".
        - BANK LOANS (e.g., Home Loan) MUST go into "loanBalanceAmount", "loanBankName", "loanBranch", etc. DO NOT put bank loans into the "partPayments" array.
        - Only self-funded installments go into the "partPayments" array.
-       
     3. PART PAYMENTS ARRAY RULES:
        - DO NOT include the overall "Total Consideration" amount as a separate payment row.
        - "paymentType" MUST be EXACTLY "Part Payment" or "Full & Final Payment".
        - For "mode", strictly use ONLY: "Cheque", "RTGS", "NEFT", "UPI", "Cash", or "Demand Draft".
-
     4. ADDRESS: For "fullPropertyAddress", include the admeasuring area (e.g., Carpet area details) if mentioned.
-
     5. 🚨 "पावती" (MAHARASHTRA RECEIPT) MAPPING RULE 🚨: 
        If you detect a "पावती" (Receipt) document or section, you MUST extract the latest agreement details explicitly from it using this translation mapping:
-       - "previousRegistrationNo": Extract from "दस्तऐवजाचा अनुक्रमांक" (e.g., if it says "टनन3-21969-2023", translate the prefix to English if possible, or output exactly as found).
-       - "previousAgreementDate": Extract from "दिनांक" or the Date printed at the top (e.g., "10/11/2023")
-       - "subRegistrarOffice": Extract from "Joint Sub Registrar" or "सह दुय्यम निबंधक" (e.g., "Joint Sub Registrar Thane 3").
+       - "previousRegistrationNo": Extract from "दस्तऐवजाचा अनुक्रमांक".
+       - "previousAgreementDate": Extract from "दिनांक" or the Date printed at the top.
+       - "subRegistrarOffice": Extract from "Joint Sub Registrar" or "सह दुय्यम निबंधक".
 
     Expected JSON format:
     {
@@ -274,7 +272,7 @@ app.delete("/api/drafts/:id", async (req, res) => {
 });
 
 // ==========================================
-// 5. PAYMENT & WHATSAPP ROUTE
+// 5. PAYMENT & WHATSAPP ROUTE (UPDATED FOR BAILEYS)
 // ==========================================
 app.post("/api/update-payment", async (req, res) => {
   const { clientName, phone, finalAmount, balanceAmountPaid } = req.body;
@@ -283,8 +281,16 @@ app.post("/api/update-payment", async (req, res) => {
   const message = `Hello *${clientName}*,\n\nWe have received your payment of Rs. ${balanceAmountPaid}.\nYour remaining balance is Rs. ${remainingBalance}.\n\nThank you!`;
 
   try {
-    const chatId = `91${phone}@c.us`;
-    await whatsappClient.sendMessage(chatId, message);
+    if (!sock) {
+      return res
+        .status(500)
+        .json({ success: false, error: "WhatsApp client not connected" });
+    }
+
+    // Baileys requires the @s.whatsapp.net suffix for standard numbers
+    const chatId = `91${phone}@s.whatsapp.net`;
+
+    await sock.sendMessage(chatId, { text: message });
 
     return res.status(200).json({
       success: true,
