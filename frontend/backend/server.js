@@ -3,6 +3,7 @@ const express = require("express");
 const cors = require("cors");
 const multer = require("multer");
 const fs = require("fs");
+const os = require("os"); // Core Node.js module to check the Operating System
 const connectDB = require("./db");
 const Agreement = require("./models/agreement");
 
@@ -46,25 +47,37 @@ if (!fs.existsSync("uploads")) fs.mkdirSync("uploads");
 app.use(autofillRoutes);
 app.use(historyRoutes);
 
+// ==========================================
+// 2. WHATSAPP CLIENT INITIALIZATION (CROSS-PLATFORM)
+// ==========================================
+const puppeteerConfig = {
+  headless: true,
+  args: [
+    "--no-sandbox",
+    "--disable-setuid-sandbox",
+    "--disable-dev-shm-usage",
+    "--single-process",
+    "--no-zygote",
+    "--disable-gpu",
+  ],
+  timeout: 60000,
+};
+
+// OS DETECTION:
+// 'win32' = Your Local Windows PC -> Uses Microsoft Edge
+// Otherwise = Render (Linux) -> Uses the installed Puppeteer Chrome
+if (os.platform() === "win32") {
+  puppeteerConfig.executablePath =
+    "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
+} else {
+  const puppeteer = require("puppeteer");
+  puppeteerConfig.executablePath = puppeteer.executablePath();
+}
+
 const whatsappClient = new Client({
   authStrategy: new LocalAuth(),
-  webVersionCache: {
-    type: "remote",
-    remotePath:
-      "https://raw.githubusercontent.com/wppconnect-team/wa-version/main/html/2.2412.54.html",
-  },
-  puppeteer: {
-    headless: true,
-    executablePath:
-      "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
-    args: [
-      "--no-sandbox",
-      "--disable-setuid-sandbox",
-      "--disable-dev-shm-usage",
-      "--disable-gpu",
-    ],
-    timeout: 60000,
-  },
+  webVersionCache: { type: "none" }, // Completely disables cache to stop frame detachment
+  puppeteer: puppeteerConfig,
 });
 
 whatsappClient.on("qr", (qr) => {
@@ -182,7 +195,6 @@ app.get("/", (req, res) => {
   res.send("Backend Running - Clean Modular Setup!");
 });
 
-// CREATE DRAFT 1
 app.post("/api/drafts", async (req, res) => {
   try {
     const newDraftData = {
@@ -196,7 +208,6 @@ app.post("/api/drafts", async (req, res) => {
   }
 });
 
-// CREATE DRAFT 2
 app.post("/api/save-draft", async (req, res) => {
   try {
     const draftPayload = {
@@ -210,10 +221,8 @@ app.post("/api/save-draft", async (req, res) => {
   }
 });
 
-// GET ALL DRAFTS BY UID
 app.get("/api/drafts/:uid", async (req, res) => {
   try {
-    // Force browser to fetch fresh data every time
     res.setHeader(
       "Cache-Control",
       "no-store, no-cache, must-revalidate, proxy-revalidate",
@@ -230,7 +239,6 @@ app.get("/api/drafts/:uid", async (req, res) => {
   }
 });
 
-// GET SINGLE DRAFT
 app.get("/api/draft/:id", async (req, res) => {
   try {
     const draft = await Agreement.findById(req.params.id);
@@ -240,7 +248,6 @@ app.get("/api/draft/:id", async (req, res) => {
   }
 });
 
-// UPDATE DRAFT
 app.put("/api/draft/:id", async (req, res) => {
   try {
     const draft = await Agreement.findByIdAndUpdate(req.params.id, req.body, {
@@ -252,7 +259,6 @@ app.put("/api/draft/:id", async (req, res) => {
   }
 });
 
-// DELETE DRAFT
 app.delete("/api/drafts/:id", async (req, res) => {
   try {
     const deletedDraft = await Agreement.findByIdAndDelete(req.params.id);
@@ -276,9 +282,7 @@ app.post("/api/update-payment", async (req, res) => {
   const message = `Hello *${clientName}*,\n\nWe have received your payment of Rs. ${balanceAmountPaid}.\nYour remaining balance is Rs. ${remainingBalance}.\n\nThank you!`;
 
   try {
-    // Format the Indian phone number for WhatsApp
     const chatId = `91${phone}@c.us`;
-
     await whatsappClient.sendMessage(chatId, message);
 
     return res.status(200).json({
