@@ -37,8 +37,11 @@ function ClientPayments() {
   const [paymentStatus, setPaymentStatus] = useState("");
   const [isSending, setIsSending] = useState(false);
 
+  // Clean button style with white text and a clean border
   const buttonStyle = {
     backgroundColor: "#9B90F4",
+    color: "#FFFFFF",
+    border: "1px solid rgba(255, 255, 255, 0.4)",
     boxShadow: "0 4px 10px 0 rgba(155, 144, 244, 0.3)",
   };
 
@@ -109,12 +112,10 @@ function ClientPayments() {
     setPaymentStatus("Sending WhatsApp...");
 
     try {
-      // 1. Determine the correct backend URL based on environment
       const BACKEND_URL = import.meta.env.DEV
         ? "http://localhost:5000"
-        : "https://draftonaut.onrender.com"; // Real Render Backend URL
+        : "https://draftonaut.onrender.com";
 
-      // 2. Send the request to your Node backend
       const response = await fetch(`${BACKEND_URL}/api/update-payment`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -129,7 +130,6 @@ function ClientPayments() {
       const data = await response.json();
 
       if (data.success) {
-        // 3. If WhatsApp succeeded, update local React state
         const newBalance = selectedClient.balance - amt;
 
         const updatedClients = clients.map((client) => {
@@ -255,7 +255,7 @@ function ClientPayments() {
                 setIsMobileSidebarOpen(false);
               }}
               style={buttonStyle}
-              className="w-full text-white py-2 rounded-sm text-[10px] font-medium tracking-widest uppercase transition-all hover:opacity-95 active:scale-[0.98] mb-5 flex justify-center items-center gap-2"
+              className="w-full text-white py-2.5 rounded-sm text-[10px] font-medium tracking-widest uppercase transition-all hover:opacity-95 active:scale-[0.98] mb-5 flex justify-center items-center gap-2"
             >
               <svg
                 className="w-3.5 h-3.5"
@@ -340,7 +340,8 @@ function ClientPayments() {
                         client.balance > 0 ? "text-red-400" : "text-emerald-500"
                       }
                     >
-                      {client.balance > 0 ? `DUE: ₹{client.balance}` : "PAID"}
+                      {/* Fixed backtick syntax template string */}
+                      {client.balance > 0 ? `DUE: ₹${client.balance}` : "PAID"}
                     </span>
                   </div>
                 </div>
@@ -466,7 +467,7 @@ function ClientPayments() {
                         type="button"
                         onClick={handleSaveClient}
                         style={buttonStyle}
-                        className="font-pp-agrandir w-full text-white py-2 rounded-sm text-[10px] font-medium transition-all hover:opacity-95 active:scale-[0.98] flex justify-center items-center gap-2 uppercase tracking-widest"
+                        className="font-pp-agrandir w-full py-3 rounded-sm text-[10px] font-medium transition-all hover:opacity-95 active:scale-[0.98] flex justify-center items-center gap-2 uppercase tracking-widest"
                       >
                         Save Client & Deal
                       </button>
@@ -477,9 +478,11 @@ function ClientPayments() {
                 <div className="animate-toast flex flex-col xl:flex-row gap-8 xl:gap-12">
                   <div className="flex-1 space-y-6">
                     <div className="bg-white p-6 rounded-sm shadow-xl border border-slate-100">
-                      <h1 className="font-['Barlow_Condensed',sans-serif] text-4xl font-medium text-[#0169fe] tracking-wide mb-2 uppercase">
-                        {selectedClient.name}
-                      </h1>
+                      <div className="flex justify-between items-start mb-2">
+                        <h1 className="font-['Barlow_Condensed',sans-serif] text-4xl font-medium text-[#0169fe] tracking-wide uppercase">
+                          {selectedClient.name}
+                        </h1>
+                      </div>
                       <p className="font-poppins text-xs text-slate-500 flex items-center gap-2 mb-6">
                         <span className="bg-slate-100 px-2 py-1 text-slate-700 rounded-sm">
                           {selectedClient.workName}
@@ -543,7 +546,7 @@ function ClientPayments() {
                             onClick={handleAddPayment}
                             disabled={isSending}
                             style={buttonStyle}
-                            className="font-pp-agrandir w-full text-white py-2 rounded-sm text-[10px] font-medium transition-all hover:opacity-95 active:scale-[0.98] disabled:opacity-70 disabled:scale-100 flex items-center justify-center gap-2 uppercase tracking-widest"
+                            className="font-pp-agrandir w-full py-3 rounded-sm text-[10px] font-medium transition-all hover:opacity-95 active:scale-[0.98] disabled:opacity-70 disabled:scale-100 flex items-center justify-center gap-2 uppercase tracking-widest"
                           >
                             {paymentStatus || "SAVE PAYMENT"}
                           </button>
