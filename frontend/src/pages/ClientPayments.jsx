@@ -112,7 +112,7 @@ function ClientPayments() {
       // 1. Determine the correct backend URL based on environment
       const BACKEND_URL = import.meta.env.DEV
         ? "http://localhost:5000"
-        : "https://draftonaut.onrender.com"; // TODO: Replace this with your actual Render URL!
+        : "https://draftonaut.onrender.com"; // Real Render Backend URL
 
       // 2. Send the request to your Node backend
       const response = await fetch(`${BACKEND_URL}/api/update-payment`, {
@@ -340,7 +340,7 @@ function ClientPayments() {
                         client.balance > 0 ? "text-red-400" : "text-emerald-500"
                       }
                     >
-                      {client.balance > 0 ? `DUE: ₹${client.balance}` : "PAID"}
+                      {client.balance > 0 ? `DUE: ₹{client.balance}` : "PAID"}
                     </span>
                   </div>
                 </div>
