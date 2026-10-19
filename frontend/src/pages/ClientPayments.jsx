@@ -35,6 +35,7 @@ function ClientPayments() {
   });
   const [paymentAmount, setPaymentAmount] = useState("");
   const [paymentStatus, setPaymentStatus] = useState("");
+  const [isSending, setIsSending] = useState(false);
 
   const buttonStyle = {
     backgroundColor: "#9B90F4",
@@ -93,9 +94,9 @@ function ClientPayments() {
   };
 
   // ==========================================
-  // 2. SAVE PAYMENT LOCALLY (No WhatsApp)
+  // 2. SAVE PAYMENT & SEND WHATSAPP
   // ==========================================
-  const handleAddPayment = (e) => {
+  const handleAddPayment = async (e) => {
     if (e) {
       e.preventDefault();
       e.stopPropagation();
@@ -104,33 +105,69 @@ function ClientPayments() {
     if (!paymentAmount || Number(paymentAmount) <= 0 || !selectedClient) return;
 
     const amt = Number(paymentAmount);
-    const newBalance = selectedClient.balance - amt;
+    setIsSending(true);
+    setPaymentStatus("Sending WhatsApp...");
 
-    const updatedClients = clients.map((client) => {
-      if (client.id === selectedClientId) {
-        return {
-          ...client,
-          paid: client.paid + amt,
-          balance: newBalance,
-          history: [
-            {
-              id: Date.now().toString(),
-              amount: amt,
-              date: new Date().toISOString(),
-            },
-            ...client.history,
-          ],
-        };
+    try {
+      // 1. Determine the correct backend URL based on environment
+      const BACKEND_URL = import.meta.env.DEV
+        ? "http://localhost:5000"
+        : "https://your-backend-app.onrender.com"; // TODO: Replace this with your actual Render URL!
+
+      // 2. Send the request to your Node backend
+      const response = await fetch(`${BACKEND_URL}/api/update-payment`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          clientName: selectedClient.name,
+          phone: selectedClient.phone,
+          finalAmount: selectedClient.total,
+          balanceAmountPaid: amt,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        // 3. If WhatsApp succeeded, update local React state
+        const newBalance = selectedClient.balance - amt;
+
+        const updatedClients = clients.map((client) => {
+          if (client.id === selectedClientId) {
+            return {
+              ...client,
+              paid: client.paid + amt,
+              balance: newBalance,
+              history: [
+                {
+                  id: Date.now().toString(),
+                  amount: amt,
+                  date: new Date().toISOString(),
+                },
+                ...client.history,
+              ],
+            };
+          }
+          return client;
+        });
+
+        setClients(updatedClients);
+        localStorage.setItem(
+          "draftonaut_clients",
+          JSON.stringify(updatedClients),
+        );
+        setPaymentAmount("");
+        setPaymentStatus("✅ Payment Saved & WhatsApp Sent!");
+      } else {
+        setPaymentStatus("❌ Failed to send WhatsApp");
       }
-      return client;
-    });
+    } catch (error) {
+      console.error("Payment API Error:", error);
+      setPaymentStatus("❌ Network Error - Backend might be offline");
+    }
 
-    setClients(updatedClients);
-    localStorage.setItem("draftonaut_clients", JSON.stringify(updatedClients));
-    setPaymentAmount("");
-    setPaymentStatus("✅ Payment Saved Successfully!");
-
-    setTimeout(() => setPaymentStatus(""), 3000);
+    setIsSending(false);
+    setTimeout(() => setPaymentStatus(""), 4000);
   };
 
   const formatDateTime = (isoString) => {
@@ -496,15 +533,17 @@ function ClientPayments() {
                               max={selectedClient.balance}
                               value={paymentAmount}
                               onChange={(e) => setPaymentAmount(e.target.value)}
-                              className="w-full p-3 text-xs text-slate-900 border-[0.5px] border-slate-200 bg-slate-50 focus:bg-white focus:ring-[#9B90F4] focus:border-[#9B90F4] outline-none transition-all rounded-sm placeholder-slate-300"
+                              disabled={isSending}
+                              className="w-full p-3 text-xs text-slate-900 border-[0.5px] border-slate-200 bg-slate-50 focus:bg-white focus:ring-[#9B90F4] focus:border-[#9B90F4] outline-none transition-all rounded-sm placeholder-slate-300 disabled:opacity-50"
                               placeholder="Enter amount"
                             />
                           </div>
                           <button
                             type="button"
                             onClick={handleAddPayment}
+                            disabled={isSending}
                             style={buttonStyle}
-                            className="font-pp-agrandir w-full text-white py-2 rounded-sm text-[10px] font-medium transition-all hover:opacity-95 active:scale-[0.98] flex items-center justify-center gap-2 uppercase tracking-widest"
+                            className="font-pp-agrandir w-full text-white py-2 rounded-sm text-[10px] font-medium transition-all hover:opacity-95 active:scale-[0.98] disabled:opacity-70 disabled:scale-100 flex items-center justify-center gap-2 uppercase tracking-widest"
                           >
                             {paymentStatus || "SAVE PAYMENT"}
                           </button>

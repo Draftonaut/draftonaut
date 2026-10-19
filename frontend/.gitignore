@@ -75,3 +75,8 @@ vite.svg
 # Local Configuration
 # ===========================
 *.local
+
+node_modules
+.env
+.wwebjs_auth
+.wwebjs_cache

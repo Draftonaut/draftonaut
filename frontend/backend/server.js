@@ -6,6 +6,10 @@ const fs = require("fs");
 const connectDB = require("./db");
 const Agreement = require("./models/agreement");
 
+// --- WHATSAPP IMPORTS ---
+const { Client, LocalAuth } = require("whatsapp-web.js");
+const qrcode = require("qrcode-terminal");
+
 // --- DOCUMENT EXTRACTION IMPORTS ---
 const mammoth = require("mammoth");
 const {
@@ -33,15 +37,50 @@ app.use(
 
 app.use(express.json({ limit: "50mb" }));
 
+// Connect to MongoDB
 connectDB();
 
+// Ensure uploads directory exists
 if (!fs.existsSync("uploads")) fs.mkdirSync("uploads");
 
 app.use(autofillRoutes);
 app.use(historyRoutes);
 
+const whatsappClient = new Client({
+  authStrategy: new LocalAuth(),
+  webVersionCache: {
+    type: "remote",
+    remotePath:
+      "https://raw.githubusercontent.com/wppconnect-team/wa-version/main/html/2.2412.54.html",
+  },
+  puppeteer: {
+    headless: true,
+    executablePath:
+      "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+    args: [
+      "--no-sandbox",
+      "--disable-setuid-sandbox",
+      "--disable-dev-shm-usage",
+      "--disable-gpu",
+    ],
+    timeout: 60000,
+  },
+});
+
+whatsappClient.on("qr", (qr) => {
+  console.log("Scan this QR code in WhatsApp to log in:");
+  qrcode.generate(qr, { small: true });
+});
+
+whatsappClient.on("ready", () => {
+  console.log("WhatsApp Client is ready and connected!");
+});
+
+// Initialize the WhatsApp engine
+whatsappClient.initialize();
+
 // ==========================================
-// 2. AZURE & OPENAI EXTRACTION CLIENTS
+// 3. AZURE & OPENAI EXTRACTION CLIENTS
 // ==========================================
 const azureClient = new DocumentAnalysisClient(
   process.env.AZURE_DOCUMENT_ENDPOINT,
@@ -137,12 +176,13 @@ async function extractInfoWithGPT(text) {
 }
 
 // ==========================================
-// 3. SERVER STATUS & DRAFT ROUTES
+// 4. SERVER STATUS & DRAFT ROUTES
 // ==========================================
 app.get("/", (req, res) => {
   res.send("Backend Running - Clean Modular Setup!");
 });
 
+// CREATE DRAFT 1
 app.post("/api/drafts", async (req, res) => {
   try {
     const newDraftData = {
@@ -156,17 +196,31 @@ app.post("/api/drafts", async (req, res) => {
   }
 });
 
+// CREATE DRAFT 2
 app.post("/api/save-draft", async (req, res) => {
   try {
-    const agreement = await Agreement.create(req.body);
+    const draftPayload = {
+      ...req.body,
+      userId: req.body.userId || req.body.uid,
+    };
+    const agreement = await Agreement.create(draftPayload);
     res.json({ success: true, agreement });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
 });
 
+// GET ALL DRAFTS BY UID
 app.get("/api/drafts/:uid", async (req, res) => {
   try {
+    // Force browser to fetch fresh data every time
+    res.setHeader(
+      "Cache-Control",
+      "no-store, no-cache, must-revalidate, proxy-revalidate",
+    );
+    res.setHeader("Pragma", "no-cache");
+    res.setHeader("Expires", "0");
+
     const drafts = await Agreement.find({ userId: req.params.uid }).sort({
       updatedAt: -1,
     });
@@ -176,6 +230,7 @@ app.get("/api/drafts/:uid", async (req, res) => {
   }
 });
 
+// GET SINGLE DRAFT
 app.get("/api/draft/:id", async (req, res) => {
   try {
     const draft = await Agreement.findById(req.params.id);
@@ -185,6 +240,7 @@ app.get("/api/draft/:id", async (req, res) => {
   }
 });
 
+// UPDATE DRAFT
 app.put("/api/draft/:id", async (req, res) => {
   try {
     const draft = await Agreement.findByIdAndUpdate(req.params.id, req.body, {
@@ -196,6 +252,7 @@ app.put("/api/draft/:id", async (req, res) => {
   }
 });
 
+// DELETE DRAFT
 app.delete("/api/drafts/:id", async (req, res) => {
   try {
     const deletedDraft = await Agreement.findByIdAndDelete(req.params.id);
@@ -210,7 +267,35 @@ app.delete("/api/drafts/:id", async (req, res) => {
 });
 
 // ==========================================
-// 4. EXTRACTION ROUTES
+// 5. PAYMENT & WHATSAPP ROUTE
+// ==========================================
+app.post("/api/update-payment", async (req, res) => {
+  const { clientName, phone, finalAmount, balanceAmountPaid } = req.body;
+
+  const remainingBalance = finalAmount - balanceAmountPaid;
+  const message = `Hello *${clientName}*,\n\nWe have received your payment of Rs. ${balanceAmountPaid}.\nYour remaining balance is Rs. ${remainingBalance}.\n\nThank you!`;
+
+  try {
+    // Format the Indian phone number for WhatsApp
+    const chatId = `91${phone}@c.us`;
+
+    await whatsappClient.sendMessage(chatId, message);
+
+    return res.status(200).json({
+      success: true,
+      message: "Payment updated and WhatsApp message sent!",
+      remainingBalance,
+    });
+  } catch (error) {
+    console.error("WhatsApp Error:", error);
+    return res
+      .status(500)
+      .json({ success: false, error: "Failed to send WhatsApp message." });
+  }
+});
+
+// ==========================================
+// 6. EXTRACTION ROUTES
 // ==========================================
 app.post(
   "/api/extract-pdf",
