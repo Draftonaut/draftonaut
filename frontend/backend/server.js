@@ -64,15 +64,13 @@ const puppeteerConfig = {
 };
 
 // OS DETECTION:
-// 'win32' = Your Local Windows PC -> Uses Microsoft Edge
-// Otherwise = Render (Linux) -> Uses the installed Puppeteer Chrome
+// If on your Local Windows PC -> Force it to use Microsoft Edge
 if (os.platform() === "win32") {
   puppeteerConfig.executablePath =
     "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
-} else {
-  const puppeteer = require("puppeteer");
-  puppeteerConfig.executablePath = puppeteer.executablePath();
 }
+// If on Render (Linux), we do NOT set an executablePath.
+// Puppeteer will automatically find the Chrome it downloaded during the build step.
 
 const whatsappClient = new Client({
   authStrategy: new LocalAuth(),
