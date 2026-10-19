@@ -112,7 +112,7 @@ function ClientPayments() {
       // 1. Determine the correct backend URL based on environment
       const BACKEND_URL = import.meta.env.DEV
         ? "http://localhost:5000"
-        : "https://your-backend-app.onrender.com"; // TODO: Replace this with your actual Render URL!
+        : "https://draftonaut.onrender.com"; // TODO: Replace this with your actual Render URL!
 
       // 2. Send the request to your Node backend
       const response = await fetch(`${BACKEND_URL}/api/update-payment`, {
