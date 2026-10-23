@@ -4,7 +4,10 @@ const cors = require("cors");
 const multer = require("multer");
 const fs = require("fs");
 const connectDB = require("./db");
+
+// Models
 const Agreement = require("./models/agreement");
+const Client = require("./models/client"); // Make sure you have this model created!
 
 // --- LIGHTWEIGHT WHATSAPP IMPORTS (BAILEYS) ---
 const {
@@ -13,7 +16,7 @@ const {
   DisconnectReason,
 } = require("@whiskeysockets/baileys");
 const qrcode = require("qrcode-terminal");
-const pino = require("pino"); // Used to silence the noisy terminal logs
+const pino = require("pino");
 
 // --- DOCUMENT EXTRACTION IMPORTS ---
 const mammoth = require("mammoth");
@@ -61,11 +64,10 @@ async function connectToWhatsApp() {
 
   sock = makeWASocket({
     auth: state,
-    printQRInTerminal: false, // We use qrcode-terminal to print it cleanly
-    logger: pino({ level: "silent" }), // Mutes the heavy sync logs in the terminal
+    printQRInTerminal: false,
+    logger: pino({ level: "silent" }),
   });
 
-  // Save connection credentials so you don't have to scan QR on every restart
   sock.ev.on("creds.update", saveCreds);
 
   sock.ev.on("connection.update", (update) => {
@@ -82,7 +84,6 @@ async function connectToWhatsApp() {
       const shouldReconnect =
         lastDisconnect.error?.output?.statusCode !== DisconnectReason.loggedOut;
       console.log("Connection closed, reconnecting:", shouldReconnect);
-      // Reconnect if not logged out explicitly
       if (shouldReconnect) {
         connectToWhatsApp();
       }
@@ -92,7 +93,6 @@ async function connectToWhatsApp() {
   });
 }
 
-// Start the WhatsApp connection
 connectToWhatsApp();
 
 // ==========================================
@@ -272,24 +272,80 @@ app.delete("/api/drafts/:id", async (req, res) => {
 });
 
 // ==========================================
-// 5. PAYMENT & WHATSAPP ROUTE (UPDATED FOR BAILEYS)
+// 5. CLIENT MANAGEMENT ROUTES (NEW)
+// ==========================================
+app.get("/api/clients", async (req, res) => {
+  try {
+    const clients = await Client.find().sort({ createdAt: -1 });
+    res.json({ success: true, clients });
+  } catch (error) {
+    console.error("Error fetching clients:", error);
+    res.status(500).json({ success: false, error: "Failed to fetch clients" });
+  }
+});
+
+app.post("/api/clients", async (req, res) => {
+  try {
+    const clientData = req.body;
+    const newClient = await Client.create(clientData);
+    res.status(201).json({ success: true, client: newClient });
+  } catch (error) {
+    console.error("Error creating client:", error);
+    res.status(500).json({ success: false, error: "Failed to create client" });
+  }
+});
+
+app.delete("/api/clients/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const deletedClient = await Client.findByIdAndDelete(id);
+
+    if (!deletedClient) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Client not found" });
+    }
+
+    res.json({ success: true, message: "Client deleted successfully" });
+  } catch (error) {
+    console.error("Error deleting client:", error);
+    res.status(500).json({ success: false, error: "Failed to delete client" });
+  }
+});
+
+// ==========================================
+// 6. PAYMENT & WHATSAPP ROUTE
 // ==========================================
 app.post("/api/update-payment", async (req, res) => {
-  const { clientName, phone, finalAmount, balanceAmountPaid } = req.body;
+  const { clientId, clientName, phone, finalAmount, balanceAmountPaid } =
+    req.body;
 
   const remainingBalance = finalAmount - balanceAmountPaid;
   const message = `Hello *${clientName}*,\n\nWe have received your payment of Rs. ${balanceAmountPaid}.\nYour remaining balance is Rs. ${remainingBalance}.\n\nThank you!`;
 
   try {
-    if (!sock) {
-      return res
-        .status(500)
-        .json({ success: false, error: "WhatsApp client not connected" });
+    // 1. Update Database (Find the client and add payment to history)
+    const client = await Client.findById(clientId);
+    if (client) {
+      client.paid += balanceAmountPaid;
+      client.balance = remainingBalance;
+      client.history.unshift({
+        id: Date.now().toString(),
+        amount: balanceAmountPaid,
+        date: new Date().toISOString(),
+      });
+      await client.save();
     }
 
-    // Baileys requires the @s.whatsapp.net suffix for standard numbers
-    const chatId = `91${phone}@s.whatsapp.net`;
+    // 2. Send WhatsApp Message
+    if (!sock) {
+      return res.status(500).json({
+        success: false,
+        error: "WhatsApp client not connected, but payment saved to DB.",
+      });
+    }
 
+    const chatId = `91${phone}@s.whatsapp.net`;
     await sock.sendMessage(chatId, { text: message });
 
     return res.status(200).json({
@@ -298,15 +354,15 @@ app.post("/api/update-payment", async (req, res) => {
       remainingBalance,
     });
   } catch (error) {
-    console.error("WhatsApp Error:", error);
+    console.error("Payment Update Error:", error);
     return res
       .status(500)
-      .json({ success: false, error: "Failed to send WhatsApp message." });
+      .json({ success: false, error: "Failed to process payment." });
   }
 });
 
 // ==========================================
-// 6. EXTRACTION ROUTES
+// 7. EXTRACTION ROUTES
 // ==========================================
 app.post(
   "/api/extract-pdf",
