@@ -124,7 +124,7 @@ async function extractInfoWithGPT(text) {
        - For "mode", strictly use ONLY: "Cheque", "RTGS", "NEFT", "UPI", "Cash", or "Demand Draft".
     4. ADDRESS: For "fullPropertyAddress", include the admeasuring area (e.g., Carpet area details) if mentioned.
     5. 🚨 "पावती" (MAHARASHTRA RECEIPT) MAPPING RULE 🚨: 
-       If you detect a "पावती" (Receipt) document or section, you MUST extract the latest agreement details explicitly from it using this translation mapping:
+       If you detect a "पावती" (Receipt) document or section, you MUST extract the latest newest agreement details explicitly from it using this translation mapping:
        - "previousRegistrationNo": Extract from "दस्तऐवजाचा अनुक्रमांक".
        - "previousAgreementDate": Extract from "दिनांक" or the Date printed at the top.
        - "subRegistrarOffice": Extract from "Joint Sub Registrar" or "सह दुय्यम निबंधक".
@@ -178,10 +178,9 @@ async function extractInfoWithGPT(text) {
   `;
 
   const response = await openai.chat.completions.create({
-    model: "gpt-4-turbo",
+    model: "gpt-6-luna",
     messages: [{ role: "user", content: prompt }],
     response_format: { type: "json_object" },
-    temperature: 0.1,
   });
 
   return JSON.parse(response.choices[0].message.content);
