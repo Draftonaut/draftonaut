@@ -39,26 +39,38 @@ function ClientPayments() {
   const [paymentStatus, setPaymentStatus] = useState("");
   const [isSending, setIsSending] = useState(false);
 
-  // 1. Get the Firebase User ID
+  // 1. Get the User ID safely (Handles both LocalStorage and Firebase)
   useEffect(() => {
-    const auth = getAuth();
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      if (user) {
-        setUserId(user.uid);
-      } else {
-        setUserId(null);
-        setIsLoading(false);
-        // Optional: navigate("/login");
-      }
-    });
+    const storedUserId =
+      localStorage.getItem("userId") || localStorage.getItem("uid");
 
-    return () => unsubscribe();
+    if (
+      storedUserId &&
+      storedUserId !== "undefined" &&
+      storedUserId !== "null"
+    ) {
+      setUserId(storedUserId);
+    } else {
+      // Fallback to Firebase Auth
+      const auth = getAuth();
+      const unsubscribe = onAuthStateChanged(auth, (user) => {
+        if (user && user.uid) {
+          setUserId(user.uid);
+        } else {
+          setUserId(null);
+          setIsLoading(false);
+          console.error("User is not logged in. Cannot fetch clients.");
+        }
+      });
+      return () => unsubscribe();
+    }
   }, []);
 
-  // 2. Fetch clients ONLY when the userId is ready
+  // 2. Fetch clients ONLY when the userId is ready and valid
   useEffect(() => {
     const fetchClients = async () => {
-      if (!userId) return; // Wait until Firebase Auth gives us the ID
+      // STRICT CHECK: Prevent 400 errors by aborting if userId is missing or invalid
+      if (!userId || userId === "undefined" || userId === "null") return;
 
       try {
         const response = await fetch(
@@ -104,14 +116,14 @@ function ClientPayments() {
     (c) => (c.id || c._id) === selectedClientId,
   );
 
-  // Save Client - Uses Firebase userId
+  // Save Client
   const handleSaveClient = async (e) => {
     if (e) {
       e.preventDefault();
       e.stopPropagation();
     }
 
-    if (!userId) {
+    if (!userId || userId === "undefined" || userId === "null") {
       alert("You must be logged in to save a client.");
       return;
     }
@@ -123,7 +135,7 @@ function ClientPayments() {
 
     const dealAmt = Number(newClient.dealAmount);
     const clientData = {
-      userId: userId, // Links this client to the logged-in Firebase account
+      userId: userId,
       name: newClient.name,
       workName: newClient.workName,
       phone: newClient.phone,

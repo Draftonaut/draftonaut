@@ -271,19 +271,19 @@ app.delete("/api/drafts/:id", async (req, res) => {
 });
 
 // ==========================================
-// 5. CLIENT MANAGEMENT ROUTES (ENFORCES USER ID)
+// 5. CLIENT MANAGEMENT ROUTES (UPDATED)
 // ==========================================
 app.get("/api/clients", async (req, res) => {
   try {
-    const { userId } = req.query;
+    // Safely check both userId and uid query parameters
+    const userId = req.query.userId || req.query.uid;
 
-    if (!userId) {
+    if (!userId || userId === "undefined" || userId === "null") {
       return res
         .status(400)
         .json({ success: false, error: "User ID is required" });
     }
 
-    // Find ONLY clients matching this userId
     const clients = await Client.find({ userId: userId }).sort({
       createdAt: -1,
     });
@@ -297,12 +297,17 @@ app.get("/api/clients", async (req, res) => {
 app.post("/api/clients", async (req, res) => {
   try {
     const clientData = req.body;
+    // Extract ID safely
+    const userId = clientData.userId || clientData.uid;
 
-    if (!clientData.userId) {
+    if (!userId || userId === "undefined" || userId === "null") {
       return res
         .status(400)
         .json({ success: false, error: "User ID is required" });
     }
+
+    // Force set the standard userId key
+    clientData.userId = userId;
 
     const newClient = await Client.create(clientData);
     res.status(201).json({ success: true, client: newClient });
