@@ -7,7 +7,7 @@ const connectDB = require("./db");
 
 // Models
 const Agreement = require("./models/agreement");
-const Client = require("./models/client"); // Make sure you have this model created!
+const Client = require("./models/client");
 
 // --- LIGHTWEIGHT WHATSAPP IMPORTS (BAILEYS) ---
 const {
@@ -178,7 +178,7 @@ async function extractInfoWithGPT(text) {
   `;
 
   const response = await openai.chat.completions.create({
-    model: "gpt-6-luna",
+    model: "gpt-4-turbo",
     messages: [{ role: "user", content: prompt }],
     response_format: { type: "json_object" },
   });
@@ -271,11 +271,22 @@ app.delete("/api/drafts/:id", async (req, res) => {
 });
 
 // ==========================================
-// 5. CLIENT MANAGEMENT ROUTES (NEW)
+// 5. CLIENT MANAGEMENT ROUTES (ENFORCES USER ID)
 // ==========================================
 app.get("/api/clients", async (req, res) => {
   try {
-    const clients = await Client.find().sort({ createdAt: -1 });
+    const { userId } = req.query;
+
+    if (!userId) {
+      return res
+        .status(400)
+        .json({ success: false, error: "User ID is required" });
+    }
+
+    // Find ONLY clients matching this userId
+    const clients = await Client.find({ userId: userId }).sort({
+      createdAt: -1,
+    });
     res.json({ success: true, clients });
   } catch (error) {
     console.error("Error fetching clients:", error);
@@ -286,6 +297,13 @@ app.get("/api/clients", async (req, res) => {
 app.post("/api/clients", async (req, res) => {
   try {
     const clientData = req.body;
+
+    if (!clientData.userId) {
+      return res
+        .status(400)
+        .json({ success: false, error: "User ID is required" });
+    }
+
     const newClient = await Client.create(clientData);
     res.status(201).json({ success: true, client: newClient });
   } catch (error) {
@@ -323,7 +341,6 @@ app.post("/api/update-payment", async (req, res) => {
   const message = `Hello *${clientName}*,\n\nWe have received your payment of Rs. ${balanceAmountPaid}.\nYour remaining balance is Rs. ${remainingBalance}.\n\nThank you!`;
 
   try {
-    // 1. Update Database (Find the client and add payment to history)
     const client = await Client.findById(clientId);
     if (client) {
       client.paid += balanceAmountPaid;
@@ -336,7 +353,6 @@ app.post("/api/update-payment", async (req, res) => {
       await client.save();
     }
 
-    // 2. Send WhatsApp Message
     if (!sock) {
       return res.status(500).json({
         success: false,

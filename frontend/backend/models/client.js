@@ -2,6 +2,9 @@ const mongoose = require("mongoose");
 
 const clientSchema = new mongoose.Schema(
   {
+    // ADDED: This field links the client to the specific user account
+    userId: { type: String, required: true },
+
     name: { type: String, required: true },
     workName: { type: String },
     phone: { type: String, required: true },

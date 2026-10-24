@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { getAuth, onAuthStateChanged } from "firebase/auth";
 import bgImage from "../assets/pcbg.png";
 import logo from "../assets/logoblue.png";
 
@@ -10,6 +11,9 @@ function ClientPayments() {
   const BACKEND_URL = import.meta.env.DEV
     ? "http://localhost:5000"
     : "https://draftonaut.onrender.com";
+
+  // FIREBASE AUTH STATE
+  const [userId, setUserId] = useState(null);
 
   const [clients, setClients] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -35,11 +39,31 @@ function ClientPayments() {
   const [paymentStatus, setPaymentStatus] = useState("");
   const [isSending, setIsSending] = useState(false);
 
-  // Fetch clients on load
+  // 1. Get the Firebase User ID
+  useEffect(() => {
+    const auth = getAuth();
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (user) {
+        setUserId(user.uid);
+      } else {
+        setUserId(null);
+        setIsLoading(false);
+        // Optional: navigate("/login");
+      }
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  // 2. Fetch clients ONLY when the userId is ready
   useEffect(() => {
     const fetchClients = async () => {
+      if (!userId) return; // Wait until Firebase Auth gives us the ID
+
       try {
-        const response = await fetch(`${BACKEND_URL}/api/clients`);
+        const response = await fetch(
+          `${BACKEND_URL}/api/clients?userId=${userId}`,
+        );
         const data = await response.json();
 
         if (data.success) {
@@ -53,7 +77,7 @@ function ClientPayments() {
     };
 
     fetchClients();
-  }, [BACKEND_URL]);
+  }, [BACKEND_URL, userId]);
 
   // EXACT BUTTON STYLING: Blue Border, Blue Font, White Background
   const buttonStyle = {
@@ -80,11 +104,16 @@ function ClientPayments() {
     (c) => (c.id || c._id) === selectedClientId,
   );
 
-  // Save Client
+  // Save Client - Uses Firebase userId
   const handleSaveClient = async (e) => {
     if (e) {
       e.preventDefault();
       e.stopPropagation();
+    }
+
+    if (!userId) {
+      alert("You must be logged in to save a client.");
+      return;
     }
 
     if (!newClient.name || !newClient.dealAmount || !newClient.phone) {
@@ -94,6 +123,7 @@ function ClientPayments() {
 
     const dealAmt = Number(newClient.dealAmount);
     const clientData = {
+      userId: userId, // Links this client to the logged-in Firebase account
       name: newClient.name,
       workName: newClient.workName,
       phone: newClient.phone,
@@ -246,7 +276,6 @@ function ClientPayments() {
     };
   };
 
-  // Instant non-blocking skeleton loader using Draftonaut Branding
   if (isLoading) {
     return (
       <div className="h-screen w-full flex flex-col items-center justify-center bg-white font-futura">
