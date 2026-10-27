@@ -370,6 +370,7 @@ function RishiVohraSaleDeed() {
       tdsDate: qualifiesForTds ? prev.tdsDate : "",
     }));
   }, [financials.totalConsideration]);
+
   const handleFileUpload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -420,7 +421,7 @@ function RishiVohraSaleDeed() {
           data.sellers.map((s) => ({
             title: s.title || "",
             fullName: s.name || s.fullName || "",
-            age: s.age || "",
+            age: s.age ? s.age.toString().replace(/\D/g, "") : "",
             panCard: s.pan || s.panCard || "",
           })),
         );
@@ -431,7 +432,7 @@ function RishiVohraSaleDeed() {
           data.purchasers.map((p) => ({
             title: p.title || "",
             fullName: p.name || p.fullName || "",
-            age: p.age || "",
+            age: p.age ? p.age.toString().replace(/\D/g, "") : "",
             panCard: p.pan || p.panCard || "",
           })),
         );

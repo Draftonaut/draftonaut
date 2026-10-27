@@ -178,7 +178,7 @@ async function extractInfoWithGPT(text) {
   `;
 
   const response = await openai.chat.completions.create({
-    model: "gpt-4-turbo",
+    model: "gpt-4o-mini",
     messages: [{ role: "user", content: prompt }],
     response_format: { type: "json_object" },
   });
@@ -271,11 +271,10 @@ app.delete("/api/drafts/:id", async (req, res) => {
 });
 
 // ==========================================
-// 5. CLIENT MANAGEMENT ROUTES (UPDATED)
+// 5. CLIENT MANAGEMENT ROUTES
 // ==========================================
 app.get("/api/clients", async (req, res) => {
   try {
-    // Safely check both userId and uid query parameters
     const userId = req.query.userId || req.query.uid;
 
     if (!userId || userId === "undefined" || userId === "null") {
@@ -297,7 +296,6 @@ app.get("/api/clients", async (req, res) => {
 app.post("/api/clients", async (req, res) => {
   try {
     const clientData = req.body;
-    // Extract ID safely
     const userId = clientData.userId || clientData.uid;
 
     if (!userId || userId === "undefined" || userId === "null") {
@@ -306,9 +304,7 @@ app.post("/api/clients", async (req, res) => {
         .json({ success: false, error: "User ID is required" });
     }
 
-    // Force set the standard userId key
     clientData.userId = userId;
-
     const newClient = await Client.create(clientData);
     res.status(201).json({ success: true, client: newClient });
   } catch (error) {
@@ -382,7 +378,7 @@ app.post("/api/update-payment", async (req, res) => {
 });
 
 // ==========================================
-// 7. EXTRACTION ROUTES
+// 7. EXTRACTION ROUTES (UPDATED)
 // ==========================================
 app.post(
   "/api/extract-pdf",
@@ -390,26 +386,74 @@ app.post(
   async (req, res) => {
     try {
       if (!req.file) return res.status(400).json({ error: "No file uploaded" });
-      console.log("Analyzing PDF with Azure...");
-      const poller = await azureClient.beginAnalyzeDocument(
-        "prebuilt-read",
-        req.file.buffer,
-      );
-      const { pages } = await poller.pollUntilDone();
 
+      // 1. Fail fast if ENV vars are missing
+      if (
+        !process.env.AZURE_DOCUMENT_ENDPOINT ||
+        !process.env.AZURE_DOCUMENT_KEY ||
+        !process.env.OPENAI_API_KEY
+      ) {
+        console.error(
+          "❌ SERVER ERROR: Missing Azure or OpenAI API Keys in Environment Variables.",
+        );
+        return res
+          .status(500)
+          .json({ error: "Server Configuration Error: Missing API Keys" });
+      }
+
+      console.log("Analyzing PDF with Azure...");
       let documentText = "";
-      for (const page of pages) {
-        for (const line of page.lines) {
-          documentText += line.content + " ";
+
+      // 2. ISOLATE AZURE ERRORS
+      try {
+        // Convert Multer buffer to Uint8Array for maximum Azure SDK compatibility
+        const uint8ArrayBuffer = new Uint8Array(req.file.buffer);
+
+        const poller = await azureClient.beginAnalyzeDocument(
+          "prebuilt-read",
+          uint8ArrayBuffer,
+        );
+        const { pages } = await poller.pollUntilDone();
+
+        for (const page of pages) {
+          for (const line of page.lines) {
+            documentText += line.content + " ";
+          }
         }
+      } catch (azureError) {
+        console.error("🔥 AZURE EXTRACTION FAILED:", azureError);
+        return res.status(500).json({
+          error: "Azure PDF Parsing Failed",
+          details: azureError.message,
+        });
+      }
+
+      if (!documentText.trim()) {
+        return res
+          .status(400)
+          .json({ error: "Azure extracted no text from this PDF." });
       }
 
       console.log("Extracting JSON via OpenAI...");
-      const jsonData = await extractInfoWithGPT(documentText);
+
+      // 3. ISOLATE OPENAI ERRORS
+      let jsonData;
+      try {
+        jsonData = await extractInfoWithGPT(documentText);
+      } catch (gptError) {
+        console.error("🔥 OPENAI EXTRACTION FAILED:", gptError);
+        return res.status(500).json({
+          error: "OpenAI Data Extraction Failed",
+          details: gptError.message,
+        });
+      }
+
       res.json(jsonData);
     } catch (error) {
-      console.error("PDF Extraction Error:", error);
-      res.status(500).json({ error: "Failed to process PDF file." });
+      console.error("🔥 UNHANDLED ROUTE ERROR:", error);
+      res
+        .status(500)
+        .json({ error: "Failed to process PDF file.", details: error.message });
     }
   },
 );
@@ -428,8 +472,11 @@ app.post(
       const jsonData = await extractInfoWithGPT(documentText);
       res.json(jsonData);
     } catch (error) {
-      console.error("DOCX Extraction Error:", error);
-      res.status(500).json({ error: "Failed to process DOCX file." });
+      console.error("🔥 DOCX/OPENAI Error:", error);
+      res.status(500).json({
+        error: "Failed to process DOCX file.",
+        details: error.message,
+      });
     }
   },
 );
