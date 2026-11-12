@@ -123,9 +123,9 @@ const RishiVohraSaleDeedTemplate = () => {
     const property = parsedData.property || {};
     const financials = parsedData.financials || {};
     const partPayments = parsedData.partPayments || [];
-    const generatedClauses = parsedData.generatedClauses || {};
 
     const tCount = transferors.length;
+    const bCount = transferees.length;
     const grammar = {
       tLabel: tCount > 1 ? "TRANSFERORS" : "TRANSFEROR",
       tIsAre: tCount > 1 ? "are" : "is",
@@ -135,10 +135,12 @@ const RishiVohraSaleDeedTemplate = () => {
       tUndertakes: tCount > 1 ? "undertake" : "undertakes",
       tDeclares: tCount > 1 ? "declare" : "declares",
       tCovenants: tCount > 1 ? "covenant" : "covenants",
-      bLabel: tCount > 1 ? "TRANSFEREES" : "TRANSFEREE",
-      bIsAre: "are",
-      bHasHave: "have",
-      bHisTheir: "their",
+      bLabel: bCount > 1 ? "TRANSFEREES" : "TRANSFEREE",
+      bIsAre: bCount > 1 ? "are" : "is",
+      bHasHave: bCount > 1 ? "have" : "has",
+      bHisTheir: bCount > 1 ? "their" : "his/her",
+      bAgrees: bCount > 1 ? "agree" : "agrees",
+      bUndertakes: bCount > 1 ? "undertake" : "undertakes",
     };
 
     const fullPropertyAddress = property.fullPropertyAddress || "___________";
@@ -257,17 +259,16 @@ const RishiVohraSaleDeedTemplate = () => {
       );
     }
 
-    // Paragraph-Based Bullets (Freely Editable, Deep Indent)
-    let allTranchesHtml = "";
-    const letters = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"];
-
+    // Freely Editable Nested Sub-List (a, b, c)
+    let allTranchesHtml = `<ol class="legal-sub-list" type="a">`;
     if (tranches.length === 0) {
-      allTranchesHtml = `<p style="text-align: justify; margin-top: 15px; margin-bottom: 15px; margin-left: 40px; line-height: 150%;"><strong>a.</strong> &nbsp;&nbsp; payable as mutually agreed between the parties.</p>`;
+      allTranchesHtml += `<li>payable as mutually agreed between the parties.</li>`;
     } else {
-      tranches.forEach((text, i) => {
-        allTranchesHtml += `<p style="text-align: justify; margin-top: 15px; margin-bottom: 15px; margin-left: 40px; line-height: 150%;"><strong>${letters[i]}.</strong> &nbsp;&nbsp; ${text}</p>`;
+      tranches.forEach((text) => {
+        allTranchesHtml += `<li>${text}</li>`;
       });
     }
+    allTranchesHtml += `</ol>`;
 
     // BUILD RECEIPT TABLE ROWS
     let totalPaymentNum = 0;
@@ -308,7 +309,7 @@ const RishiVohraSaleDeedTemplate = () => {
       )
       .join("");
 
-    // PERFECT SIGNATURE BLOCK WITH 1-SIDED BRACKETS
+    // SIGNATURE BLOCK WITH 1-SIDED BRACKETS
     const buildSignatureBlock = (label, parties) => {
       const partiesHTML = parties
         .map(
@@ -353,71 +354,77 @@ const RishiVohraSaleDeedTemplate = () => {
         <p style="text-align: justify; margin: 0; line-height: 150%;">AGREEMENT FOR SALE dated. <strong>${prevDocDate}</strong>, previously registered with SUB-REGISTRAR OF ASSURANCES, ${subRegistrar}, vide Document No. <strong>${prevDocReg}</strong>, and STAMP DUTY paid <strong>Rs. ${stampDutyFormatted}</strong> (Rupees <strong>${stampDutyWords}</strong> Only) &amp; REGISTRATION FEES paid <strong>Rs. ${regFeeFormatted}</strong> (Rupees <strong>${regFeeWords}</strong> Only).</p>
       </div>
       
-      <p style="text-align: justify; margin-top: 15px; line-height: 150%;">THIS DEED is made and entered into at <strong>${execPlace}</strong> on this <strong>${execDateStr}</strong>,</p>
+      <p style="text-align: justify; margin-top: 14pt; margin-bottom: 14pt; line-height: 150%;">THIS DEED is made and entered into at <strong>${execPlace}</strong> on this <strong>${execDateStr}</strong>,</p>
       
-      <p style="text-align: center; margin-top: 15px; line-height: 150%;"><strong>BETWEEN</strong></p>
+      <p style="text-align: center; margin-top: 14pt; margin-bottom: 14pt; line-height: 150%;"><strong>BETWEEN</strong></p>
       
-      <p style="text-align: justify; margin-top: 15px; line-height: 150%;"><strong>${transferorsFormatted}</strong>, residing at ${transferorCommonAddress}, hereinafter called "the <strong>${grammar.tLabel}</strong>" (which expression shall unless it be repugnant to the context or meaning thereof be deemed to mean and include ${grammar.tHisTheir} heirs, executors, administrators and assigns) of the <span style="text-decoration: underline;"><strong>FIRST PART</strong></span>.</p>
+      <p style="text-align: justify; margin-top: 14pt; margin-bottom: 14pt; line-height: 150%;"><strong>${transferorsFormatted}</strong>, residing at ${transferorCommonAddress}, hereinafter called "the <strong>${grammar.tLabel}</strong>" (which expression shall unless it be repugnant to the context or meaning thereof be deemed to mean and include ${grammar.tHisTheir} heirs, executors, administrators and assigns) of the <span style="text-decoration: underline;"><strong>FIRST PART</strong></span>.</p>
       
-      <p style="text-align: center; margin-top: 15px; line-height: 150%;"><strong>AND</strong></p>
+      <p style="text-align: center; margin-top: 14pt; margin-bottom: 14pt; line-height: 150%;"><strong>AND</strong></p>
       
-      <p style="text-align: justify; margin-top: 15px; line-height: 150%;"><strong>${transfereesFormatted}</strong>, residing at ${transfereeCommonAddress}, hereinafter called "the <strong>${grammar.bLabel}</strong>" (which expression shall unless it be repugnant to the context or meaning thereof shall be deemed to mean and include ${grammar.bHisTheir} heirs, executors, administrators and assigns) of the <span style="text-decoration: underline;"><strong>SECOND PART</strong></span>.</p>
+      <p style="text-align: justify; margin-top: 14pt; margin-bottom: 14pt; line-height: 150%;"><strong>${transfereesFormatted}</strong>, residing at ${transfereeCommonAddress}, hereinafter called "the <strong>${grammar.bLabel}</strong>" (which expression shall unless it be repugnant to the context or meaning thereof shall be deemed to mean and include ${grammar.bHisTheir} heirs, executors, administrators and assigns) of the <span style="text-decoration: underline;"><strong>SECOND PART</strong></span>.</p>
       
-      <p style="text-align: justify; margin-top: 15px; line-height: 150%;"><strong>AND WHEREAS</strong>-Now, the Party of the FIRST PART, the ${grammar.tLabel}, ${grammar.tIsAre} the lawful owner and the member of <strong>${fullPropertyAddress}</strong> (more particularly described as the said "FLAT" in SCHEDULE-I hereunder written).</p>
+      <p style="text-align: justify; margin-top: 14pt; margin-bottom: 14pt; line-height: 150%;"><strong>AND WHEREAS</strong>-Now, the Party of the FIRST PART, the ${grammar.tLabel}, ${grammar.tIsAre} the lawful owner and the member of <strong>${fullPropertyAddress}</strong> (more particularly described as the said "FLAT" in SCHEDULE-I hereunder written).</p>
       
-      <p style="text-align: justify; margin-top: 15px; line-height: 150%;"><strong>AND WHEREAS</strong>-The ${grammar.tLabel} ${grammar.tIsAre} the registered member/s of "<strong>${socName}</strong>", bearing Reg.No. <strong>${socRegNo}</strong> dated. <strong>${socRegDate}</strong> (hereinafter for brevity's sake referred to as the said "SOCIETY").</p>
+      <p style="text-align: justify; margin-top: 14pt; margin-bottom: 14pt; line-height: 150%;"><strong>AND WHEREAS</strong>-The ${grammar.tLabel} ${grammar.tIsAre} the registered member/s of "<strong>${socName}</strong>", bearing Reg.No. <strong>${socRegNo}</strong> dated. <strong>${socRegDate}</strong> (hereinafter for brevity's sake referred to as the said "SOCIETY").</p>
       
-      <p style="text-align: justify; margin-top: 15px; line-height: 150%;"><strong>AND WHEREAS</strong>-The Party of the FIRST PART, the ${grammar.tLabel} ${grammar.tIsAre} ready and willing to transfer the rights, title and interest in respect of the SAID FLAT and the Party of the SECOND PART, the ${grammar.bLabel} ${grammar.bHasHave} agreed to accept the rights, title and interest in the said FLAT, upon the terms and conditions hereinafter written.</p>
+      <p style="text-align: justify; margin-top: 14pt; margin-bottom: 14pt; line-height: 150%;"><strong>AND WHEREAS</strong>-The Party of the FIRST PART, the ${grammar.tLabel} ${grammar.tIsAre} ready and willing to transfer the rights, title and interest in respect of the SAID FLAT and the Party of the SECOND PART, the ${grammar.bLabel} ${grammar.bHasHave} agreed to accept the rights, title and interest in the said FLAT, upon the terms and conditions hereinafter written.</p>
       
-      <p style="text-align: justify; margin-top: 15px; line-height: 150%;"><strong>NOW THIS INDENTURE WITNESSETH that it is hereby agreed by and between both the parties hereto as follows:-</strong></p>
+      <p style="text-align: justify; margin-top: 14pt; margin-bottom: 14pt; line-height: 150%;"><strong>NOW THIS INDENTURE WITNESSETH that it is hereby agreed by and between both the parties hereto as follows:-</strong></p>
       
-      <p style="text-align: justify; margin-top: 15px; line-height: 150%;">1. The ${grammar.tLabel} hereby agreed to transfer to the ${grammar.bLabel} on what is popularly known as Ownership Basis i.e. <strong>${fullPropertyAddress}</strong> and the ${grammar.bLabel} hereby accepts the said transfer on the payment of the total sale consideration of <strong>Rs. ${totalConsideration}/- (Rupees ${totalConsiderationWords} Only)</strong>, payable as hereinafter mentioned.</p>
-      
-      <p style="text-align: justify; margin-top: 15px; line-height: 150%;">2. The ${grammar.bLabel} ${grammar.bHasHave} agreed to accept all the right, title and interest of the ${grammar.tLabel} in the Share Certificate <strong>No. ${shareCertNo}</strong>, bearing distinctive numbers from <strong>${distFrom} to ${distTo}</strong>, as also in respect of the said FLAT with all its assets and liabilities and the ${grammar.tLabel} ${grammar.tHasHave} agreed to transfer and assign to the ${grammar.bLabel}, all ${grammar.tHisTheir} rights, titles, interest, claims, demands and benefits in respect of the said FLAT for a price of <strong>Rs. ${totalConsideration}/- (Rupees ${totalConsiderationWords} Only)</strong>, inclusive of all costs, share capital and the amount to the credit of the ${grammar.tLabel} in the books of the SOCIETY which is paid as follows:</p>
-      
-      ${allTranchesHtml}
+      <ol class="legal-numbered-list">
+        <li>The ${grammar.tLabel} hereby agreed to transfer to the ${grammar.bLabel} on what is popularly known as Ownership Basis i.e. <strong>${fullPropertyAddress}</strong> and the ${grammar.bLabel} hereby accepts the said transfer on the payment of the total sale consideration of <strong>Rs. ${totalConsideration}/- (Rupees ${totalConsiderationWords} Only)</strong>, payable as hereinafter mentioned.</li>
+        
+        <li>
+          The ${grammar.bLabel} ${grammar.bHasHave} agreed to accept all the right, title and interest of the ${grammar.tLabel} in the Share Certificate <strong>No. ${shareCertNo}</strong>, bearing distinctive numbers from <strong>${distFrom} to ${distTo}</strong>, as also in respect of the said FLAT with all its assets and liabilities and the ${grammar.tLabel} ${grammar.tHasHave} agreed to transfer and assign to the ${grammar.bLabel}, all ${grammar.tHisTheir} rights, titles, interest, claims, demands and benefits in respect of the said FLAT for a price of <strong>Rs. ${totalConsideration}/- (Rupees ${totalConsiderationWords} Only)</strong>, inclusive of all costs, share capital and the amount to the credit of the ${grammar.tLabel} in the books of the SOCIETY which is paid as follows:
+          ${allTranchesHtml}
+        </li>
 
-      <p style="text-align: justify; margin-top: 15px; line-height: 150%;">3. The ${grammar.tLabel} hereby acknowledge/s the receipt of Rs. ${totalConsideration}/- (Rupees ${totalConsiderationWords} Only) from the ${grammar.bLabel}, being the full and final payment towards the total sale price to be paid in respect of the said FLAT.</p>
-      
-      <p style="text-align: justify; margin-top: 15px; line-height: 150%;">4. The ${grammar.bLabel} shall hereinafter be fully entitled to quiet and peaceful possession and possess, occupy and hold the said FLAT together with all the deposits and amounts lying to the credit of the ${grammar.tLabel} in the said SOCIETY's account for unto and to the use and benefit of the ${grammar.bLabel} without any hindrances, lien, charge, interest, denial, demand, interruption, eviction or claim of whatsoever nature from the ${grammar.tLabel} or any person/s claiming through, under or in trust for the ${grammar.tLabel}.</p>
+        <li>The ${grammar.tLabel} hereby acknowledge/s the receipt of Rs. ${totalConsideration}/- (Rupees ${totalConsiderationWords} Only) from the ${grammar.bLabel}, being the full and final payment towards the total sale price to be paid in respect of the said FLAT.</li>
+        
+        <li>The ${grammar.bLabel} shall hereinafter be fully entitled to quiet and peaceful possession and possess, occupy and hold the said FLAT together with all the deposits and amounts lying to the credit of the ${grammar.tLabel} in the said SOCIETY's account for unto and to the use and benefit of the ${grammar.bLabel} without any hindrances, lien, charge, interest, denial, demand, interruption, eviction or claim of whatsoever nature from the ${grammar.tLabel} or any person/s claiming through, under or in trust for the ${grammar.tLabel}.</li>
 
-      <p style="text-align: justify; margin-top: 15px; line-height: 150%;">5. The ${grammar.tLabel} confirms to have obtained the No-Objection Certificate from the SOCIETY/DEVELOPER/S in favor of the ${grammar.bLabel} and the charges for obtaining the no-objection from the SOCIETY/DEVELOPER/S have been paid by jointly and equally by both, the ${grammar.tLabel} and the ${grammar.bLabel}.</p>
-      
-      <p style="text-align: justify; margin-top: 15px; line-height: 150%;">6. The ${grammar.tLabel} doth hereby further ${grammar.tAgrees} and ${grammar.tUndertakes} that from time to time and at all times hereafter, at the request and cost of the ${grammar.bLabel} herein, the ${grammar.tLabel} shall do and execute all documents, deeds and writings whatsoever as may be necessary for better and perfecting the transfer of rights, title, interest and benefits of the ${grammar.bLabel} in respect of the said FLAT and every part thereof to the exclusive use and benefit of the ${grammar.bLabel} as aforesaid.</p>
+        <li>The ${grammar.tLabel} confirms to have obtained the No-Objection Certificate from the SOCIETY/DEVELOPER/S in favor of the ${grammar.bLabel} and the charges for obtaining the no-objection from the SOCIETY/DEVELOPER/S have been paid by jointly and equally by both, the ${grammar.tLabel} and the ${grammar.bLabel}.</li>
+        
+        <li>The ${grammar.tLabel} doth hereby further ${grammar.tAgrees} and ${grammar.tUndertakes} that from time to time and at all times hereafter, at the request and cost of the ${grammar.bLabel} herein, the ${grammar.tLabel} shall do and execute all documents, deeds and writings whatsoever as may be necessary for better and perfecting the transfer of rights, title, interest and benefits of the ${grammar.bLabel} in respect of the said FLAT and every part thereof to the exclusive use and benefit of the ${grammar.bLabel} as aforesaid.</li>
 
-      <p style="text-align: justify; margin-top: 15px; line-height: 150%;">7. The ${grammar.bLabel} doth hereby ${grammar.bAgrees} to become the member of the said SOCIETY and also abide by the rules, regulations and bye-laws of the said SOCIETY and also ${grammar.bUndertakes} to pay and discharge all contributions, costs, demands and dues.</p>
+        <li>The ${grammar.bLabel} doth hereby ${grammar.bAgrees} to become the member of the said SOCIETY and also abide by the rules, regulations and bye-laws of the said SOCIETY and also ${grammar.bUndertakes} to pay and discharge all contributions, costs, demands and dues.</li>
 
-      <p style="text-align: justify; margin-top: 15px; line-height: 150%;">8. BOTH THE parties understand that the consideration amount therein above mentioned is for transfer of all the shares of the said FLAT and also inclusive of all deposits and sinking funds, etc. lying and being at the credit of the transfer in the books of the DEVELOPER/SOCIETY as on this day of execution of these present.</p>
+        <li>BOTH THE parties understand that the consideration amount therein above mentioned is for transfer of all the shares of the said FLAT and also inclusive of all deposits and sinking funds, etc. lying and being at the credit of the transfer in the books of the DEVELOPER/SOCIETY as on this day of execution of these present.</li>
 
-      <p style="text-align: justify; margin-top: 15px; line-height: 150%;">9. THE PARTIES hereto further declare and agree that till the date of execution of this SALE DEED, the ${grammar.tLabel} shall be responsible towards the payment to/of the SOCIETY of all outgoings including Municipal Taxes, Water Charges, Electricity Charges and Land Revenues, Maintenance Charges, CIDCO Transfer Charges (if any), etc. in respect of the said FLAT and thereafter, the ${grammar.bLabel} shall be liable to pay the concerned authorities all such outgoings.</p>
+        <li>THE PARTIES hereto further declare and agree that till the date of execution of this SALE DEED, the ${grammar.tLabel} shall be responsible towards the payment to/of the SOCIETY of all outgoings including Municipal Taxes, Water Charges, Electricity Charges and Land Revenues, Maintenance Charges, CIDCO Transfer Charges (if any), etc. in respect of the said FLAT and thereafter, the ${grammar.bLabel} shall be liable to pay the concerned authorities all such outgoings.</li>
 
-      <p style="text-align: justify; margin-top: 15px; line-height: 150%;">10. The ${grammar.tLabel} doth hereby ${grammar.tCovenants} with the ${grammar.bLabel} that notwithstanding any act, deed, matter or thing whatsoever by the ${grammar.tLabel} or by any person lawfully or equitably claiming transfer and assigning the benefits of the said FLAT to the ${grammar.bLabel} in manner aforesaid.</p>
+        <li>The ${grammar.tLabel} doth hereby ${grammar.tCovenants} with the ${grammar.bLabel} that notwithstanding any act, deed, matter or thing whatsoever by the ${grammar.tLabel} or by any person lawfully or equitably claiming transfer and assigning the benefits of the said FLAT to the ${grammar.bLabel} in manner aforesaid.</li>
 
-      <p style="text-align: justify; margin-top: 15px; line-height: 150%;">11. The ${grammar.tLabel} ${grammar.tDeclares} and ${grammar.tHasHave} represented, covenanted and assured to the ${grammar.bLabel}: -</p>
-      
-      <p style="text-align: justify; margin-top: 15px; margin-bottom: 15px; margin-left: 40px; line-height: 150%;"><strong>a.</strong> &nbsp;&nbsp; That the ${grammar.tLabel} ${grammar.tHasHave} duly paid and discharged in full all the dues and liabilities in respect of the said FLAT including the Municipal Taxes, Water Charges, Electricity Charges and Land Revenues, Maintenance Charges, etc. payable to the said SOCIETY upto the date thereof;</p>
-      
-      <p style="text-align: justify; margin-top: 15px; margin-bottom: 15px; margin-left: 40px; line-height: 150%;"><strong>b.</strong> &nbsp;&nbsp; That the ${grammar.tLabel} ${grammar.tIsAre} the sole and absolute owner and beneficiary of the said FLAT duly standing in the name of the ${grammar.tLabel} in the books and all other records of the said SOCIETY and ${grammar.tIsAre} absolutely entitled to the same and to all the incidental rights thereto and to the exclusive right to the use, enjoyment, and occupation of the said FLAT and except the ${grammar.tLabel}, no other person/s has/have any right, title, interest, claim or demand of any nature whatsoever upon the said FLAT;</p>
-      
-      <p style="text-align: justify; margin-top: 15px; margin-bottom: 15px; margin-left: 40px; line-height: 150%;"><strong>c.</strong> &nbsp;&nbsp; That notwithstanding any act, deed, matter or thing whatsoever done, omitted by the ${grammar.tLabel} or any person/s lawfully or equitably claiming by from, through or in trust for the ${grammar.tLabel}, the ${grammar.tLabel} ${grammar.tHasHave} full power and absolute authority in ${grammar.tHisTheir} own right to transfer the said FLAT and to relinquish and transfer all ${grammar.tHisTheir} rights, title and interest therein in favor of the ${grammar.bLabel};</p>
-      
-      <p style="text-align: justify; margin-top: 15px; margin-bottom: 15px; margin-left: 40px; line-height: 150%;"><strong>d.</strong> &nbsp;&nbsp; That neither the ${grammar.tLabel} nor any one on ${grammar.tHisTheir} behalf ${grammar.tHasHave} committed or omitted any act, deed, matter or thing whereby ${grammar.tHisTheir} holding of the said shares and incidental rights thereto including the right to peaceful use, occupation, ownership and enjoyment of the said FLAT and other rights and benefits in respect thereof may become or may be prejudicially affected or encumbered in any manner or whereby the said shares and ${grammar.tHisTheir} other rights, title and interest therein may become liable to attachment and/or sale whether by a decree or order of the Competent Court or otherwise;</p>
+        <li>
+          The ${grammar.tLabel} ${grammar.tDeclares} and ${grammar.tHasHave} represented, covenanted and assured to the ${grammar.bLabel}: -
+          <ol class="legal-sub-list" type="a">
+            <li>That the ${grammar.tLabel} ${grammar.tHasHave} duly paid and discharged in full all the dues and liabilities in respect of the said FLAT including the Municipal Taxes, Water Charges, Electricity Charges and Land Revenues, Maintenance Charges, etc. payable to the said SOCIETY upto the date thereof;</li>
+            
+            <li>That the ${grammar.tLabel} ${grammar.tIsAre} the sole and absolute owner and beneficiary of the said FLAT duly standing in the name of the ${grammar.tLabel} in the books and all other records of the said SOCIETY and ${grammar.tIsAre} absolutely entitled to the same and to all the incidental rights thereto and to the exclusive right to the use, enjoyment, and occupation of the said FLAT and except the ${grammar.tLabel}, no other person/s has/have any right, title, interest, claim or demand of any nature whatsoever upon the said FLAT;</li>
+            
+            <li>That notwithstanding any act, deed, matter or thing whatsoever done, omitted by the ${grammar.tLabel} or any person/s lawfully or equitably claiming by from, through or in trust for the ${grammar.tLabel}, the ${grammar.tLabel} ${grammar.tHasHave} full power and absolute authority in ${grammar.tHisTheir} own right to transfer the said FLAT and to relinquish and transfer all ${grammar.tHisTheir} rights, title and interest therein in favor of the ${grammar.bLabel};</li>
+            
+            <li>That neither the ${grammar.tLabel} nor any one on ${grammar.tHisTheir} behalf ${grammar.tHasHave} committed or omitted any act, deed, matter or thing whereby ${grammar.tHisTheir} holding of the said shares and incidental rights thereto including the right to peaceful use, occupation, ownership and enjoyment of the said FLAT and other rights and benefits in respect thereof may become or may be prejudicially affected or encumbered in any manner or whereby the said shares and ${grammar.tHisTheir} other rights, title and interest therein may become liable to attachment and/or sale whether by a decree or order of the Competent Court or otherwise;</li>
 
-      <p style="text-align: justify; margin-top: 15px; margin-bottom: 15px; margin-left: 40px; line-height: 150%;"><strong>e.</strong> &nbsp;&nbsp; That the ${grammar.tLabel} ${grammar.tHasHave} not created or purported to create any tenancy, license, charge, lease, mortgage, lien or any kind of third party rights over the said FLAT and no other person/s or party have any right, title, interest, claim or demand in or upon the same either by way of mortgage, gift, trust, inheritance, lease or otherwise and that the same are free from all encumbrances and there is no pending litigation of any kind whatsoever;</p>
+            <li>That the ${grammar.tLabel} ${grammar.tHasHave} not created or purported to create any tenancy, license, charge, lease, mortgage, lien or any kind of third party rights over the said FLAT and no other person/s or party have any right, title, interest, claim or demand in or upon the same either by way of mortgage, gift, trust, inheritance, lease or otherwise and that the same are free from all encumbrances and there is no pending litigation of any kind whatsoever;</li>
 
-      <p style="text-align: justify; margin-top: 15px; margin-bottom: 15px; margin-left: 40px; line-height: 150%;"><strong>f.</strong> &nbsp;&nbsp; That the ${grammar.bLabel} shall on completion of the transfer be entitled to the peacefully and quiet possession and to hold and own the said FLAT and the said shares and all incidental thereto including the right to enter upon and remain in sole occupation and enjoyment of the said FLAT and/or any part thereof in the ${grammar.bLabel}'s own right without any interference, disturbance, interruption, claim or demand whatsoever and/or any person/s lawfully and equitably claiming by, from, through, under or in trust for the ${grammar.tLabel};</p>
+            <li>That the ${grammar.bLabel} shall on completion of the transfer be entitled to the peacefully and quiet possession and to hold and own the said FLAT and the said shares and all incidental thereto including the right to enter upon and remain in sole occupation and enjoyment of the said FLAT and/or any part thereof in the ${grammar.bLabel}'s own right without any interference, disturbance, interruption, claim or demand whatsoever and/or any person/s lawfully and equitably claiming by, from, through, under or in trust for the ${grammar.tLabel};</li>
 
-      <p style="text-align: justify; margin-top: 15px; margin-bottom: 15px; margin-left: 40px; line-height: 150%;"><strong>g.</strong> &nbsp;&nbsp; That the ${grammar.tLabel} ${grammar.tHasHave} fully complied with observed/ performed all the rules, regulations and bye-laws of the said SOCIETY and that the ${grammar.tLabel} ${grammar.tHasHave} neither received any notice from the said SOCIETY for or in relation to any breach of any of the rules, regulations and bye-laws of the said SOCIETY nor are there any actions or proceedings pending against the ${grammar.tLabel} instituted by the SOCIETY or any member of the SOCIETY in respect of the said FLAT including any notice/s or action/s for expulsion or termination of the ${grammar.tLabel} as the member of the said SOCIETY;</p>
+            <li>That the ${grammar.tLabel} ${grammar.tHasHave} fully complied with observed/ performed all the rules, regulations and bye-laws of the said SOCIETY and that the ${grammar.tLabel} ${grammar.tHasHave} neither received any notice from the said SOCIETY for or in relation to any breach of any of the rules, regulations and bye-laws of the said SOCIETY nor are there any actions or proceedings pending against the ${grammar.tLabel} instituted by the SOCIETY or any member of the SOCIETY in respect of the said FLAT including any notice/s or action/s for expulsion or termination of the ${grammar.tLabel} as the member of the said SOCIETY;</li>
 
-      <p style="text-align: justify; margin-top: 15px; margin-bottom: 15px; margin-left: 40px; line-height: 150%;"><strong>h.</strong> &nbsp;&nbsp; That the ${grammar.tLabel} ${grammar.tHasHave} not received any notice for acquisition or requisition of the said FLAT and/or the said shares;</p>
+            <li>That the ${grammar.tLabel} ${grammar.tHasHave} not received any notice for acquisition or requisition of the said FLAT and/or the said shares;</li>
+          </ol>
+        </li>
 
-      <p style="text-align: justify; margin-top: 15px; line-height: 150%;">12. Relying upon the aforesaid representations, statements, covenants and assurances of the ${grammar.tLabel}, the ${grammar.bLabel} ${grammar.bHasHave} purchased the said FLAT.</p>
-      
-      <p style="text-align: justify; margin-top: 15px; line-height: 150%;">13. The ${grammar.tLabel} ${grammar.tHasHave} represented and assured to the ${grammar.bLabel} that ${grammar.tHisTheir} title of the said FLAT is free from all encumbrances and claim/s and reasonable doubts of whatsoever nature.</p>
-      
-      <p style="text-align: justify; margin-top: 15px; line-height: 150%;">14. In the event, it is found that the ${grammar.tLabel}'s title to the said FLAT is defective or any claim/s is made on the said FLAT or the ${grammar.bLabel} ${grammar.bHasHave} suffered any loss or damage/s by the statements, declarations, representations and assurances made by the ${grammar.tLabel} or any claim whether directly or indirectly is made on the said FLAT, then, in that case the ${grammar.tLabel} shall make good of any or all of the losses, damages, costs and expenses suffered by the ${grammar.bLabel} and/or ${grammar.bHisTheir} nominees/successors in title, on account of above and the ${grammar.tLabel} shall reimburse the ${grammar.bLabel} and/or ${grammar.bHisTheir} nominees and/or successors in title for the same.</p>
+        <li>Relying upon the aforesaid representations, statements, covenants and assurances of the ${grammar.tLabel}, the ${grammar.bLabel} ${grammar.bHasHave} purchased the said FLAT.</li>
+        
+        <li>The ${grammar.tLabel} ${grammar.tHasHave} represented and assured to the ${grammar.bLabel} that ${grammar.tHisTheir} title of the said FLAT is free from all encumbrances and claim/s and reasonable doubts of whatsoever nature.</li>
+        
+        <li>In the event, it is found that the ${grammar.tLabel}'s title to the said FLAT is defective or any claim/s is made on the said FLAT or the ${grammar.bLabel} ${grammar.bHasHave} suffered any loss or damage/s by the statements, declarations, representations and assurances made by the ${grammar.tLabel} or any claim whether directly or indirectly is made on the said FLAT, then, in that case the ${grammar.tLabel} shall make good of any or all of the losses, damages, costs and expenses suffered by the ${grammar.bLabel} and/or ${grammar.bHisTheir} nominees/successors in title, on account of above and the ${grammar.tLabel} shall reimburse the ${grammar.bLabel} and/or ${grammar.bHisTheir} nominees and/or successors in title for the same.</li>
 
-      <p style="text-align: justify; margin-top: 15px; line-height: 150%;">15. The foresaid recitals and the agreement dated <strong>${prevDocDate}</strong>, earlier executed between the parties hereto shall form an integral part of this instrument.</p>
+        <li>The foresaid recitals and the agreement dated <strong>${prevDocDate}</strong>, earlier executed between the parties hereto shall form an integral part of this instrument.</li>
+      </ol>
 
       <div style="text-align: center; margin-top: 40px; margin-bottom: 30px;">
         <span style="text-decoration: underline; font-size: 32pt; font-weight: bold; line-height: 150%;">SCHEDULE-I ABOVE REFERRED TO SCHEDULE OF FLAT</span>
@@ -468,12 +475,12 @@ const RishiVohraSaleDeedTemplate = () => {
       <h2 style="text-align: center; text-decoration: underline; letter-spacing: 2px; line-height: 150%;">P O S S E S S I O N &nbsp; L E T T E R</h2>
       <p style="text-align: justify; margin-top: 15px; line-height: 150%;">I hereby confirm the handover of the vacant and peaceful possession to the ${grammar.bLabel}, ${transfereesFormatted} of the said <strong>${fullPropertyAddress}</strong> on receiving the full &amp; final payment of Rs. ${totalConsideration}/- (Rupees ${totalConsiderationWords} Only).</p>
       
-      <div style="margin-top: 40px; text-align: right; line-height: 150%;">
+      <div style="margin-top: 40px; text-align: left; line-height: 150%;">
         <p><strong>POSSESSION GIVEN BY,</strong></p>
         ${transferorReceiptHtml}
       </div>
 
-      <div style="margin-top: 40px; text-align: right; line-height: 150%;">
+      <div style="margin-top: 40px; text-align: left; line-height: 150%;">
         <p><strong>POSSESSION RECEIVED BY,</strong></p>
         ${transfereeReceiptHtml}
       </div>
@@ -487,12 +494,130 @@ const RishiVohraSaleDeedTemplate = () => {
     setEditorContent(content);
   };
 
+  // Shared CSS for TinyMCE Editor, PDF Export, and Word Export:
+  // Keeps native <ol> and <li> so pressing Enter always spawns the next number/letter freely.
+  const sharedLegalListStyles = `
+    p {
+      margin-top: 14pt;
+      margin-bottom: 14pt;
+      line-height: 150%;
+    }
+    ol {
+      list-style-type: decimal;
+      list-style-position: outside;
+      margin-left: 0 !important;
+      padding-left: 24pt !important;
+      margin-top: 14pt !important;
+      margin-bottom: 14pt !important;
+    }
+    ol > li {
+      text-align: justify;
+      margin-top: 14pt !important;
+      margin-bottom: 14pt !important;
+      mso-margin-top-alt: 14pt !important;
+      mso-margin-bottom-alt: 14pt !important;
+      padding-left: 12pt !important;
+      line-height: 150%;
+    }
+    ol > li::marker {
+      font-weight: bold;
+    }
+    ol.legal-sub-list, ol[type="a"], ol ol {
+      list-style-type: lower-alpha !important;
+      list-style-position: outside !important;
+      margin-top: 14pt !important;
+      margin-bottom: 14pt !important;
+      margin-left: 0 !important;
+      padding-left: 24pt !important;
+    }
+    ol.legal-sub-list > li, ol[type="a"] > li, ol ol > li {
+      text-align: justify;
+      margin-top: 14pt !important;
+      margin-bottom: 14pt !important;
+      mso-margin-top-alt: 14pt !important;
+      mso-margin-bottom-alt: 14pt !important;
+      padding-left: 12pt !important;
+      line-height: 150%;
+    }
+    ol.legal-sub-list > li::marker, ol[type="a"] > li::marker, ol ol > li::marker {
+      font-weight: bold;
+    }
+  `;
+
+  // Preserves 100% native <ol> and <li> bullets (so pressing Enter in Word or TinyMCE always adds the next bullet)
+  // AND injects explicit line breaks for MS Word so there is ALWAYS a blank line space between every bullet.
+  const formatContentForExport = (rawHtml, isWord = false) => {
+    const tempDiv = document.createElement("div");
+    tempDiv.innerHTML = rawHtml;
+
+    tempDiv.querySelectorAll("ol").forEach((ol) => {
+      const isSub =
+        ol.getAttribute("type") === "a" ||
+        ol.classList.contains("legal-sub-list") ||
+        ol.parentElement?.tagName === "LI" ||
+        ol.parentElement?.tagName === "OL";
+
+      if (isSub) {
+        ol.setAttribute("type", "a");
+        ol.style.listStyleType = "lower-alpha";
+      } else {
+        ol.setAttribute("type", "1");
+        ol.style.listStyleType = "decimal";
+      }
+      ol.style.listStylePosition = "outside";
+      ol.style.marginLeft = isWord ? "24pt" : "0";
+      ol.style.paddingLeft = "24pt";
+      ol.style.marginTop = "14pt";
+      ol.style.marginBottom = "14pt";
+    });
+
+    tempDiv.querySelectorAll("li").forEach((li) => {
+      li.style.textAlign = "justify";
+      li.style.marginTop = "14pt";
+      li.style.marginBottom = "14pt";
+      li.style.setProperty("mso-margin-top-alt", "14pt");
+      li.style.setProperty("mso-margin-bottom-alt", "14pt");
+      li.style.paddingLeft = "12pt";
+      li.style.lineHeight = "150%";
+
+      // MS Word ignores CSS margin-bottom between adjacent <li> items.
+      // Adding a <br/> before any nested <ol> and at the end of the <li> forces a clean 1-line gap in Word
+      // while keeping the <li> a real, live, editable bullet!
+      if (isWord) {
+        const nestedOl = li.querySelector(":scope > ol");
+        if (nestedOl) {
+          const brBeforeSub = document.createElement("br");
+          li.insertBefore(brBeforeSub, nestedOl);
+        } else {
+          const brEnd = document.createElement("br");
+          li.appendChild(brEnd);
+        }
+      }
+    });
+
+    tempDiv.querySelectorAll("p").forEach((p) => {
+      if (!p.closest("table") && !p.closest("div[style*='border']")) {
+        p.style.marginTop = "14pt";
+        p.style.marginBottom = "14pt";
+        p.style.setProperty("mso-margin-top-alt", "14pt");
+        p.style.setProperty("mso-margin-bottom-alt", "14pt");
+        p.style.lineHeight = "150%";
+      }
+    });
+
+    return tempDiv.innerHTML;
+  };
+
   const handleDownloadPDF = () => {
     setIsDownloadMenuOpen(false);
     const element = document.createElement("div");
-    element.innerHTML = editorRef.current
+    const rawContent = editorRef.current
       ? editorRef.current.getContent()
       : editorContent;
+
+    const formattedContent = formatContentForExport(rawContent, false);
+
+    element.innerHTML = `<style>${sharedLegalListStyles}</style>${formattedContent}`;
     element.style.fontFamily = "'Cambria Math', Cambria, serif";
     element.style.fontSize = "12pt";
     element.style.lineHeight = "1.5";
@@ -528,10 +653,13 @@ const RishiVohraSaleDeedTemplate = () => {
   const handleDownloadDOCX = () => {
     setIsDownloadMenuOpen(false);
     const sizeStr = pageSize === "a4" ? "8.27in 11.69in" : "8.5in 14.0in";
-    const header = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>Sale Deed</title><style>@page WordSection1 { size: ${sizeStr}; margin: 1.0in; } div.WordSection1 { page: WordSection1; } body, p, td { font-family: 'Cambria Math', Cambria, serif; font-size: 12pt; text-align: justify; line-height: 150%; } .receipt-table td, .receipt-table th { border: 1px solid black; padding: 6px; }</style></head><body><div class="WordSection1">`;
-    const finalContent = editorRef.current
+    const rawContent = editorRef.current
       ? editorRef.current.getContent()
       : editorContent;
+
+    const finalContent = formatContentForExport(rawContent, true);
+
+    const header = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>Sale Deed</title><style>@page WordSection1 { size: ${sizeStr}; margin: 1.0in; } div.WordSection1 { page: WordSection1; } body, p, td, li { font-family: 'Cambria Math', Cambria, serif; font-size: 12pt; text-align: justify; line-height: 150%; } .receipt-table td, .receipt-table th { border: 1px solid black; padding: 6px; } ${sharedLegalListStyles}</style></head><body><div class="WordSection1">`;
     const blob = new Blob(
       ["\ufeff", header + finalContent + "</div></body></html>"],
       { type: "application/msword" },
@@ -826,6 +954,7 @@ const RishiVohraSaleDeedTemplate = () => {
                   height: pageSize === "legal" ? 1200 : 1056,
                   menubar: false,
                   statusbar: false,
+                  lists_indent_on_tab: true,
                   plugins: [
                     "advlist",
                     "autolink",
@@ -845,13 +974,14 @@ const RishiVohraSaleDeedTemplate = () => {
                     "wordcount",
                   ],
                   toolbar:
-                    "fontfamily fontsize | bold italic underline | alignleft aligncenter alignright alignjustify | bullist numlist | table | removeformat",
+                    "fontfamily fontsize | bold italic underline | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | table | removeformat",
                   font_family_formats:
                     "Cambria Math='Cambria Math', Cambria, serif; Arial=arial,helvetica,sans-serif; Courier New=courier new,courier; Georgia=georgia,palatino; Tahoma=tahoma,arial,helvetica,sans-serif; Times New Roman=times new roman,times; Verdana=verdana,geneva;",
                   content_style: `
                     body { font-family: 'Cambria Math', Cambria, serif; font-size: 12pt; line-height: 1.5; text-align: justify; padding: 48px 64px; color: #1e293b; background: #fff; }
                     .receipt-table { border-collapse: collapse; }
                     .receipt-table td, .receipt-table th { border: 1px solid black; padding: 6px; }
+                    ${sharedLegalListStyles}
                     @media (max-width: 600px) { body { padding: 24px 16px; } }
                   `,
                 }}
