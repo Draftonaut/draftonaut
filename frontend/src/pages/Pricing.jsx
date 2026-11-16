@@ -2,8 +2,77 @@ import React, { useState } from "react";
 import bgImage from "../assets/pcbg.png";
 import logo from "../assets/logo.png";
 
+const PLANS = [
+  {
+    id: "1m",
+    shortLabel: "1M",
+    name: "Monthly Plan",
+    duration: "/Month",
+    price: "1,511",
+    originalPrice: null,
+    totalSaving: null,
+    perMonthSaving: null,
+    effectiveMonthly: "1,511",
+    featured: false,
+    badge: null,
+  },
+  {
+    id: "3m",
+    shortLabel: "3M",
+    name: "3 Months Plan",
+    duration: "/3 Months",
+    price: "3,999",
+    originalPrice: "4,533",
+    totalSaving: "534",
+    perMonthSaving: "178",
+    effectiveMonthly: "1,333",
+    featured: false,
+    badge: "Save ₹534",
+  },
+  {
+    id: "6m",
+    shortLabel: "6M",
+    name: "6 Months Plan",
+    duration: "/6 Months",
+    price: "7,999",
+    originalPrice: "9,066",
+    totalSaving: "1,067",
+    perMonthSaving: "178",
+    effectiveMonthly: "1,333",
+    featured: true,
+    badge: "Save ₹1,067",
+  },
+  {
+    id: "12m",
+    shortLabel: "12M",
+    name: "12 Months Plan",
+    duration: "/12 Months",
+    price: "14,999",
+    originalPrice: "18,132",
+    totalSaving: "3,133",
+    perMonthSaving: "261",
+    effectiveMonthly: "1,250",
+    featured: false,
+    badge: "Save ₹3,133",
+  },
+];
+
+const FEATURES = [
+  "Unlimited Documents",
+  "Auto-Fill Data",
+  "Task Automation",
+  "Enhanced Productivity Tools",
+  "Secure Data Storage",
+];
+
 function Pricing() {
   const [showPopup, setShowPopup] = useState(false);
+  const [selectedPlan, setSelectedPlan] = useState(PLANS[2]); // Default to 6M on mobile & popup
+
+  const handleSelectPlan = (plan) => {
+    setSelectedPlan(plan);
+    setShowPopup(true);
+  };
 
   return (
     <>
@@ -21,35 +90,24 @@ function Pricing() {
             font-family: 'Barlow Condensed', sans-serif;
           }
 
-          /* Hide scrollbar completely to enforce zero-scroll */
-          .no-scroll::-webkit-scrollbar {
-            display: none;
-          }
-          .no-scroll {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-          }
-
           /* CLIP-TYPE ANIMATIONS */
           @keyframes clipReveal {
             0% { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); }
             100% { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
           }
           .clip-type {
-            display: block;
+            display: inline-block;
             clip-path: polygon(0 0, 0 0, 0 100%, 0 100%);
-            white-space: normal;
           }
           
-          /* Slowed down slightly for a more premium reveal effect */
-          .type-1 { animation: clipReveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.2s forwards; white-space: nowrap; }
-          .type-2 { animation: clipReveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.6s forwards; white-space: nowrap; }
-          .type-3 { animation: clipReveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) 1.0s forwards; white-space: nowrap; }
-          .type-4 { animation: clipReveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) 1.4s forwards; }
+          .type-1 { animation: clipReveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.15s forwards; }
+          .type-2 { animation: clipReveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.35s forwards; }
+          .type-3 { animation: clipReveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.55s forwards; }
+          .type-4 { animation: clipReveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.75s forwards; }
           
-          /* Fade in for the pricing card */
+          /* Fade in for the pricing cards */
           .animate-fade-in {
-            animation: fadeIn 1s ease-out 1.2s forwards;
+            animation: fadeIn 0.8s ease-out 0.5s forwards;
             opacity: 0;
           }
           @keyframes fadeIn {
@@ -58,11 +116,11 @@ function Pricing() {
         `}
       </style>
 
-      {/* Main Container */}
-      <div className="fixed inset-0 w-full overflow-hidden flex bg-slate-50">
-        {/* BACKGROUND IMAGE */}
+      {/* Main Container: Strictly Fixed 100dvh with Zero Scroll */}
+      <div className="fixed inset-0 w-full h-dvh overflow-hidden flex flex-col justify-between select-none">
+        {/* ORIGINAL BACKGROUND IMAGE - 100% Visible */}
         <div
-          className="absolute inset-0 z-0"
+          className="absolute inset-0 z-0 pointer-events-none"
           style={{
             backgroundImage: `url(${bgImage})`,
             backgroundSize: "cover",
@@ -71,101 +129,73 @@ function Pricing() {
           }}
         />
 
-        {/* ================= LEFT SIDE: LOGO & TYPEWRITER TEXT ================= */}
-        <div className="hidden lg:flex absolute left-0 top-0 h-full w-1/2 z-10 flex-col justify-center px-16 xl:px-24">
-          <img
-            src={logo}
-            alt="Logo"
-            className="absolute top-12 left-16 xl:left-24 h-16 object-contain"
-          />
-
-          {/* MAIN HEADLINE WITH CLIP ANIMATION */}
-          <div className="flex flex-col items-start text-[#0169fe] text-[5rem] xl:text-[7.5rem] leading-[0.85] tracking-normal font-barlow-condensed font-light uppercase">
-            <span className="clip-type type-1">UPGRADE</span>
-            <span className="clip-type type-2">FOR MORE</span>
-            <span className="clip-type type-3">ACCESS</span>
-          </div>
-
-          {/* SUB-HEADLINE */}
-          <p className="font-agrandir text-[1rem] xl:text-[1.1rem] leading-snug font-light mt-6 clip-type type-4 opacity-90 tracking-wide max-w-md xl:max-w-lg whitespace-normal drop-shadow-sm">
-            Cancel at any time. By subscribing, you agree to our terms of
-            service and privacy policy.
-          </p>
-        </div>
-
-        {/* ================= RIGHT SIDE: PRICING CARD ================= */}
-        <div className="absolute right-0 top-0 h-full w-full lg:w-1/2 z-20 flex flex-col bg-transparent no-scroll overflow-y-auto">
-          {/* MOBILE LOGO HEADER (Hidden on Desktop) */}
-          <div className="w-full flex justify-center lg:hidden py-6 shrink-0 bg-transparent absolute top-0 left-0 z-30">
+        {/* CONTENT WRAPPER */}
+        <div className="relative z-10 w-full h-full max-w-335 mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-5 lg:py-6 flex flex-col justify-between">
+          {/* ================= TOP SECTION: LOGO + CENTER HEADLINE ================= */}
+          <div className="relative w-full flex flex-col items-center shrink-0">
+            {/* Logo: Top-Left on Desktop, Top-Center on Mobile */}
             <img
               src={logo}
               alt="Logo"
-              className="h-12 object-contain drop-shadow-sm"
+              className="h-8 sm:h-10 lg:h-16 object-contain lg:absolute lg:left-0 lg:top-1 mb-1.5 lg:mb-0"
             />
+
+            {/* UPGRADE FOR MORE ACCESS - Center Top in Barlow Condensed */}
+            <h1 className="text-[#0169fe] text-[2.2rem] sm:text-5xl lg:text-[3.75rem] mt-15 leading-[0.9] tracking-wide font-barlow-condensed font-light uppercase flex flex-wrap justify-center gap-x-2 sm:gap-x-3 text-center">
+              <span className="clip-type type-1">UPGRADE</span>
+              <span className="clip-type type-2">FOR MORE</span>
+              <span className="clip-type type-3">ACCESS</span>
+            </h1>
+
+            {/* Subtitle */}
+            <p className="font-agrandir text-[10px] sm:text-xs text-gray-700 mt-1 sm:mt-1.5 max-w-md text-center clip-type type-4">
+              Cancel at any time. By subscribing, you agree to our terms of
+              service and privacy policy.
+            </p>
           </div>
 
-          {/* Center the card perfectly in the right panel */}
-          <div className="grow flex items-center justify-center p-6 md:p-12 mt-16 lg:mt-0 animate-fade-in">
-            {/* NEW PRICING CARD UI MATCHING THE IMAGE */}
-            <div className="w-full max-w-85 md:max-w-95 bg-white rounded-2xl border-2 border-[#5c4b9e] p-8 pb-12 shadow-[0_15px_40px_-10px_rgba(92,75,158,0.3)] flex flex-col relative font-sans">
-              <h2 className="text-[1.4rem] font-bold text-[#0169FE] mb-6">
-                Professional
-              </h2>
+          {/* ================= MOBILE ONLY: ZERO-SCROLL PLAN SWITCHER ================= */}
+          <div className="flex lg:hidden justify-center w-full my-1.5 shrink-0 z-20">
+            <div className="grid grid-cols-4 gap-1 bg-[#F3F4F6]/95 backdrop-blur-md p-1 rounded-full border border-gray-200/80 shadow-sm w-full max-w-85">
+              {PLANS.map((plan) => {
+                const active = selectedPlan.id === plan.id;
+                return (
+                  <button
+                    key={plan.id}
+                    type="button"
+                    onClick={() => setSelectedPlan(plan)}
+                    className={`py-1.5 rounded-full font-barlow-condensed text-sm tracking-wider font-semibold transition-all ${
+                      active
+                        ? "bg-[#0B0C14] text-white shadow"
+                        : "text-gray-700 hover:text-black"
+                    }`}
+                  >
+                    {plan.shortLabel}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-              <div className="flex items-baseline gap-2 mb-4">
-                <span className="text-4xl font-bold text-[#140e38]">
-                  ₹1,511
-                </span>
-                <span className="text-[1.35rem] font-medium text-[#140e38]">
-                  /month
-                </span>
-              </div>
+          {/* ================= PRICING CARDS (1 Card on Mobile, 4 Cards on Desktop) ================= */}
+          <div className="w-full grow flex items-center justify-center animate-fade-in overflow-hidden">
+            {/* MOBILE SINGLE CARD VIEW (Fits 100% on phone screen without scrolling) */}
+            <div className="w-full max-w-87.5 lg:hidden">
+              <PricingCard
+                plan={selectedPlan}
+                onSelect={() => handleSelectPlan(selectedPlan)}
+              />
+            </div>
 
-              <p className="text-[0.85rem] text-gray-600 mb-6 leading-relaxed pr-2">
-                Perfect for growing businesses and freelancers, the Professional
-                Plan takes your projects to the next level.
-              </p>
-
-              <button
-                onClick={() => setShowPopup(true)}
-                className="w-full bg-[#0169FE] text-white py-3.5 text-sm font-medium mb-8 hover:bg-[#1f1654] transition-colors shadow-md"
-              >
-                Get Started
-              </button>
-
-              {/* Features List */}
-              <ul className="space-y-4">
-                <li className="flex items-center gap-3">
-                  <CheckCircleIcon />
-                  <span className="text-[13px] text-gray-600 font-medium">
-                    Unlimited Documents
-                  </span>
-                </li>
-                <li className="flex items-center gap-3">
-                  <CheckCircleIcon />
-                  <span className="text-[13px] text-gray-600 font-medium">
-                    Auto-Fill Data
-                  </span>
-                </li>
-                <li className="flex items-center gap-3">
-                  <CheckCircleIcon />
-                  <span className="text-[13px] text-gray-600 font-medium">
-                    Task Automation
-                  </span>
-                </li>
-                <li className="flex items-center gap-3">
-                  <CheckCircleIcon />
-                  <span className="text-[13px] text-gray-600 font-medium">
-                    Enhanced Productivity Tools
-                  </span>
-                </li>
-                <li className="flex items-center gap-3">
-                  <CheckCircleIcon />
-                  <span className="text-[13px] text-gray-600 font-medium">
-                    Secure Data Storage
-                  </span>
-                </li>
-              </ul>
+            {/* DESKTOP 4-COLUMN GRID VIEW */}
+            <div className="hidden lg:grid lg:grid-cols-4 gap-4 xl:gap-5 w-full items-stretch">
+              {PLANS.map((plan) => (
+                <PricingCard
+                  key={plan.id}
+                  plan={plan}
+                  onSelect={() => handleSelectPlan(plan)}
+                />
+              ))}
             </div>
           </div>
         </div>
@@ -182,8 +212,11 @@ function Pricing() {
             <div className="w-12 h-0.5 bg-[#a685ed] mb-6"></div>
 
             <p className="font-agrandir text-gray-600 mb-8 text-xs md:text-sm px-2">
-              To upgrade to the Business Plan, please reach out to our team
-              directly.
+              To upgrade to the {selectedPlan.name} (₹{selectedPlan.price}
+              {selectedPlan.totalSaving
+                ? ` — Save ₹${selectedPlan.totalSaving}`
+                : ""}
+              ), please reach out to our team directly.
             </p>
 
             <div className="w-full flex flex-col gap-6 mb-10">
@@ -192,7 +225,7 @@ function Pricing() {
                   Call Us
                 </p>
                 <p className="font-barlow-condensed text-xl md:text-2xl text-gray-900 tracking-wider">
-                  +91 7350212350
+                  +91 8976501705
                 </p>
               </div>
 
@@ -219,12 +252,90 @@ function Pricing() {
   );
 }
 
+/* ================= REUSABLE REFERENCE-STYLE PRICING CARD ================= */
+function PricingCard({ plan, onSelect }) {
+  return (
+    <div className="bg-[#F3F4F6]/95 backdrop-blur-md rounded-3xl p-2 flex flex-col justify-between border border-white/80 shadow-[0_8px_30px_rgba(0,0,0,0.06)] hover:shadow-[0_14px_36px_rgba(0,0,0,0.1)] transition-all duration-300">
+      {/* INNER WHITE TOP CARD (Matches reference image) */}
+      <div className="bg-white rounded-[18px] p-4 xl:p-5 shadow-[0_4px_20px_rgba(0,0,0,0.04)] flex flex-col justify-between">
+        <div>
+          {/* Plan Title & Total Savings Badge */}
+          <div className="flex items-center justify-between gap-1.5 mb-1.5">
+            <h2 className="font-barlow-condensed text-2xl xl:text-[1.6rem] font-semibold text-gray-900 tracking-wide leading-none">
+              {plan.name}
+            </h2>
+            {plan.badge && (
+              <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-barlow-condensed font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0">
+                {plan.badge}
+              </span>
+            )}
+          </div>
+
+          {/* Subtitle */}
+          <p className="font-agrandir text-[11px] text-gray-500 leading-snug mb-3">
+            Perfect for growing businesses and freelancers, taking your projects
+            to the next level.
+          </p>
+
+          {/* Price & Strikethrough Original Price */}
+          <div className="flex items-baseline gap-1.5 mb-1">
+            <span className="font-barlow-condensed text-3xl xl:text-[2.35rem] font-bold text-gray-900 leading-none">
+              ₹{plan.price}
+            </span>
+            <span className="font-agrandir text-xs font-medium text-gray-700">
+              {plan.duration}
+            </span>
+            {plan.originalPrice && (
+              <span className="font-barlow-condensed text-sm text-gray-400 line-through ml-auto">
+                ₹{plan.originalPrice}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Rounded Pill CTA Button matching reference image */}
+        <button
+          onClick={onSelect}
+          className={`w-full py-2.5 px-4 mt-5 rounded-full font-agrandir text-sm font-normal transition-all duration-200 flex items-center justify-center gap-1.5 ${
+            plan.featured
+              ? "bg-[#0169fe] text-white shadow-[0_6px_16px_rgba(11,12,20,0.22)] hover:text-[#0169fe] hover:bg-white"
+              : "bg-[#F3F4F6] text-gray-900 hover:bg-[#0169fe] hover:text-[#ffffff]"
+          }`}
+        >
+          <span>Get Started</span>
+          <span className="text-sm leading-none">→</span>
+        </button>
+      </div>
+
+      {/* BOTTOM GRAY SECTION: FEATURES LIST */}
+      <div className="px-3.5 pt-3.5 pb-2.5 flex-1 flex flex-col justify-between">
+        <div>
+          <p className="font-barlow-condensed text-[11px] font-semibold uppercase tracking-[0.14em] text-gray-400 mb-2.5">
+            EVERYTHING INCLUDED
+          </p>
+
+          <ul className="space-y-2">
+            {FEATURES.map((feature, index) => (
+              <li key={index} className="flex items-center gap-2">
+                <CheckCircleIcon />
+                <span className="font-agrandir text-[11.5px] text-gray-700 leading-tight">
+                  {feature}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default Pricing;
 
-/* Updated Solid Check Icon matching the design */
+/* Solid Dark Circle Check Icon matching the reference image */
 const CheckCircleIcon = () => (
   <svg
-    className="w-5 h-5 text-[#140e38] shrink-0"
+    className="w-4 h-4 text-[#0B0C14] shrink-0"
     viewBox="0 0 24 24"
     fill="currentColor"
   >
