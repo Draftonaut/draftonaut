@@ -129,26 +129,34 @@ function AllDocuments() {
         "Standardized clearance certificate from authorized entities.",
       type: "groupable",
     },
-    // NEW HIDDEN DOCUMENT ADDED HERE
+    // HIDDEN DOCUMENTS
     {
       id: "New Sale Deed Format",
       title: "Sale Deed (Rishi Vohra)",
       description: "Customized new sale deed format template.",
       type: "standalone",
-      secretKeyword: "rishi vohra", // This key makes it hidden unless searched
+      secretKeyword: "rishi vohra",
+    },
+    {
+      id: "Ramesh Damale Format",
+      title: "Common Form (Ramesh Damale)",
+      description: "Customized document format template for Ramesh Damale.",
+      type: "standalone",
+      secretKeyword: "ramesh damale",
     },
   ];
 
-  // Search Filtering Logic
   const filteredDocuments = availableDocuments.filter((doc) => {
     const query = searchQuery.toLowerCase().trim();
 
-    // Logic to strictly show the hidden document ONLY when "rishi vohra" is searched
-    if (doc.secretKeyword === "rishi vohra") {
-      return query === "rishi vohra";
+    if (!query) {
+      return !doc.secretKeyword;
     }
 
-    // Normal logic for all other documents
+    if (doc.secretKeyword) {
+      return doc.secretKeyword.includes(query) && query.length >= 4;
+    }
+
     return (
       doc.title.toLowerCase().includes(query) ||
       doc.id.toLowerCase().includes(query)
@@ -159,14 +167,12 @@ function AllDocuments() {
     .filter((doc) => doc.type === "groupable")
     .map((doc) => doc.id);
 
-  // USER CUSTOM GRADIENT STYLE
   const gradientStyle = {
     backgroundColor: "#8D81F2",
     backgroundImage:
       "linear-gradient(311deg, rgba(141, 129, 242, 1) 0%, rgba(255, 255, 255, 1) 100%)",
   };
 
-  // SCROLL ANIMATION OBSERVER
   useEffect(() => {
     const observerOptions = {
       root: null,
@@ -239,9 +245,11 @@ function AllDocuments() {
 
     localStorage.setItem("selectedDocuments", JSON.stringify(selectedDocs));
 
-    // NEW SALE DEED FORMAT ROUTE ADDED HERE
+    // EXACT ROUTING LOGIC
     if (selectedDocs.includes("New Sale Deed Format")) {
       navigate("/new-sale-deed-format");
+    } else if (selectedDocs.includes("Ramesh Damale Format")) {
+      navigate("/document-generator");
     } else if (selectedDocs.includes("Sale Deed")) {
       navigate("/sale-deed");
     } else if (selectedDocs.includes("Agreement for Sale")) {
@@ -265,9 +273,7 @@ function AllDocuments() {
     }
   };
 
-  // Helper function to render the sleek document cards
   const renderDocumentCard = (doc, isSelected) => {
-    // Determine dynamic background style specifically for selected state
     const cardStyle = isSelected
       ? {
           backgroundImage:
@@ -285,7 +291,6 @@ function AllDocuments() {
             : "bg-white border-slate-200 hover:border-slate-300 hover:shadow-lg hover:-translate-y-0.5"
         }`}
       >
-        {/* Sleek Line Art Icon */}
         <div
           className={`mb-3 sm:mb-4 ${isSelected ? "text-white" : "text-slate-400 group-hover:text-[#a685ed]"}`}
         >
@@ -303,8 +308,6 @@ function AllDocuments() {
             />
           </svg>
         </div>
-
-        {/* Card Title (Barlow Condensed) - Big, Bold, white when selected */}
         <h3
           className={`font-['Barlow_Condensed',sans-serif] font-medium text-2xl sm:text-[1.7rem] leading-tight tracking-wide mb-1.5 sm:mb-2 transition-colors duration-300 ${
             isSelected ? "text-white" : "text-slate-900"
@@ -312,8 +315,6 @@ function AllDocuments() {
         >
           {doc.title}
         </h3>
-
-        {/* Card Description (Poppins) - Smaller font size */}
         <p
           className={`font-poppins text-[10px] sm:text-[0.8rem] leading-relaxed transition-colors duration-300 ${
             isSelected ? "text-slate-800 font-light" : "text-slate-500"
@@ -321,8 +322,6 @@ function AllDocuments() {
         >
           {doc.description}
         </p>
-
-        {/* Custom Tick Box Indicator */}
         {isSelected && (
           <div className="absolute top-3 right-3 sm:top-4 sm:right-4">
             <div className="bg-white text-[#a685ed] rounded-none p-1 shadow-md">
@@ -352,66 +351,19 @@ function AllDocuments() {
         {`
           @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap');
 
-          /* Font Setup */
-          .font-futura {
-            font-family: "Futura PT", system-ui, -apple-system, sans-serif;
-          }
-          
-          .font-poppins {
-            font-family: 'Poppins', sans-serif;
-          }
-
-          .font-pp-agrandir {
-            font-family: 'PP Agrandir', "Futura PT", system-ui, sans-serif;
-          }
-          
-          .custom-slim-scroll::-webkit-scrollbar {
-            width: 6px;
-          }
-          .custom-slim-scroll::-webkit-scrollbar-track {
-            background: transparent;
-          }
-          .custom-slim-scroll::-webkit-scrollbar-thumb {
-            background-color: rgba(203, 213, 225, 0.8);
-            border-radius: 0px;
-          }
-          .custom-slim-scroll::-webkit-scrollbar-thumb:hover {
-            background-color: rgba(148, 163, 184, 0.9);
-          }
-
-          @keyframes slide-in-top {
-            0% { transform: translateY(20px); opacity: 0; }
-            100% { transform: translateY(0); opacity: 1; }
-          }
-          .animate-toast {
-            animation: slide-in-top 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-          }
-
-          .animate-on-scroll {
-            opacity: 0;
-            transform: translateY(40px);
-            transition: opacity 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), 
-                        transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
-          }
-          
-          .animate-on-scroll.is-visible {
-            opacity: 1;
-            transform: translateY(0);
-          }
-
-          /* =========================================================
-             CLIP-TYPE ANIMATIONS 
-             ========================================================= */
-          @keyframes clipReveal {
-            0% { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); }
-            100% { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
-          }
-          
-          .clip-type {
-            display: block;
-            clip-path: polygon(0 0, 0 0, 0 100%, 0 100%);
-            white-space: normal;
-          }
+          .font-futura { font-family: "Futura PT", system-ui, -apple-system, sans-serif; }
+          .font-poppins { font-family: 'Poppins', sans-serif; }
+          .font-pp-agrandir { font-family: 'PP Agrandir', "Futura PT", system-ui, sans-serif; }
+          .custom-slim-scroll::-webkit-scrollbar { width: 6px; }
+          .custom-slim-scroll::-webkit-scrollbar-track { background: transparent; }
+          .custom-slim-scroll::-webkit-scrollbar-thumb { background-color: rgba(203, 213, 225, 0.8); border-radius: 0px; }
+          .custom-slim-scroll::-webkit-scrollbar-thumb:hover { background-color: rgba(148, 163, 184, 0.9); }
+          @keyframes slide-in-top { 0% { transform: translateY(20px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+          .animate-toast { animation: slide-in-top 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+          .animate-on-scroll { opacity: 0; transform: translateY(40px); transition: opacity 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
+          .animate-on-scroll.is-visible { opacity: 1; transform: translateY(0); }
+          @keyframes clipReveal { 0% { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); } 100% { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); } }
+          .clip-type { display: block; clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); white-space: normal; }
           .type-1 { animation: clipReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.2s forwards; white-space: nowrap; }
           .type-2 { animation: clipReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.5s forwards; white-space: nowrap; }
           .type-3 { animation: clipReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.8s forwards; white-space: nowrap; }
@@ -419,7 +371,6 @@ function AllDocuments() {
         `}
       </style>
 
-      {/* ERROR TOAST */}
       {showError && (
         <div className="fixed top-8 left-1/2 -translate-x-1/2 z-100 animate-toast font-futura">
           <div className="bg-red-500 text-white px-6 py-3.5 shadow-xl shadow-red-500/20 flex items-center gap-3 border border-red-400 rounded-none">
@@ -444,7 +395,6 @@ function AllDocuments() {
       )}
 
       <div className="fixed inset-0 w-full overflow-hidden font-futura flex">
-        {/* BACKGROUND IMAGE */}
         <div
           className="absolute inset-0 z-0"
           style={{
@@ -455,30 +405,24 @@ function AllDocuments() {
           }}
         />
 
-        {/* ================= LEFT SIDE: LOGO, TYPEWRITER TEXT & SUBTEXT ================= */}
         <div className="hidden lg:flex absolute left-0 top-0 h-full w-1/2 z-10 flex-col justify-center px-16 xl:px-24">
           <img
             src={logo}
             alt="Logo"
             className="absolute top-12 left-16 xl:left-22 h-12 lg:h-14 object-contain"
           />
-
-          {/* MAIN HEADLINE WITH CLIP ANIMATION */}
           <div className="flex flex-col items-start text-[#0169fe] text-[3rem] sm:text-[3.5rem] md:text-[6rem] lg:text-[7.5rem] xl:text-[7.5rem] leading-[0.85] tracking-normal font-barlow-condensed font-light uppercase">
             <span className="clip-type type-1">DRAFT</span>
             <span className="clip-type type-2">IN</span>
             <span className="clip-type type-3">SECONDS</span>
           </div>
-          {/* NEW SUB-HEADLINE */}
           <p className="font-poppins text-[0.75rem] md:text-[1.1rem] lg:text-[1.1rem] leading-snug font-light mt-4 md:mt-5 clip-type type-4 text-[#0169fe] opacity-90 tracking-wide max-w-sm md:max-w-md lg:max-w-lg whitespace-normal drop-shadow-sm">
             Say goodbye to manual paperwork. Generate flawless & accurate,
             customized agreements instantly.
           </p>
         </div>
 
-        {/* ================= RIGHT SIDE: FORM ================= */}
         <div className="absolute right-0 top-0 h-full w-full lg:w-1/2 z-20 flex flex-col bg-white/95 backdrop-blur-md shadow-2xl overflow-y-auto custom-slim-scroll border-l border-slate-200/50">
-          {/* MOBILE LOGO HEADER */}
           <div
             className="w-full flex justify-center lg:hidden py-4 shadow-sm shrink-0"
             style={gradientStyle}
@@ -497,7 +441,6 @@ function AllDocuments() {
               </h1>
             </div>
 
-            {/* SMART SEARCH BAR */}
             <div className="relative mb-8 animate-on-scroll">
               <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
                 <svg
@@ -543,14 +486,12 @@ function AllDocuments() {
               )}
             </div>
 
-            {/* STANDALONE AGREEMENTS GRID */}
             {filteredDocuments.filter((doc) => doc.type === "standalone")
               .length > 0 && (
               <div className="mb-8">
                 <h2 className="font-pp-agrandir animate-on-scroll text-xs sm:text-sm font-medium text-[#6253da] uppercase tracking-wider mb-4">
                   Standalone Agreements
                 </h2>
-
                 <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:gap-5">
                   {filteredDocuments
                     .filter((doc) => doc.type === "standalone")
@@ -571,8 +512,6 @@ function AllDocuments() {
               .length > 0 && (
               <>
                 <div className="w-full h-px bg-slate-200/60 mb-8 animate-on-scroll"></div>
-
-                {/* BUNDLE DOCUMENTS GRID */}
                 <div className="mb-6">
                   <div className="flex justify-between items-end mb-4 animate-on-scroll">
                     <h2 className="font-pp-agrandir text-xs sm:text-sm font-medium text-[#6253da] uppercase tracking-wider">
@@ -593,7 +532,6 @@ function AllDocuments() {
                       Select All
                     </label>
                   </div>
-
                   <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:gap-5">
                     {filteredDocuments
                       .filter((doc) => doc.type === "groupable")
@@ -616,14 +554,12 @@ function AllDocuments() {
 
             <div className="w-full h-px bg-slate-200/60 mb-8 animate-on-scroll"></div>
 
-            {/* GIFT DEED SECTION */}
             {filteredDocuments.filter((doc) => doc.type === "giftDeed").length >
               0 && (
               <div className="mb-8">
                 <h2 className="font-pp-agrandir animate-on-scroll text-xs sm:text-sm font-medium text-[#6253da] uppercase tracking-wider mb-4">
                   Gift Deed Template
                 </h2>
-
                 <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:gap-5">
                   {filteredDocuments
                     .filter((doc) => doc.type === "giftDeed")
@@ -640,7 +576,6 @@ function AllDocuments() {
               </div>
             )}
 
-            {/* No Results Message */}
             {filteredDocuments.length === 0 && (
               <div className="text-center py-10 text-slate-500 animate-on-scroll bg-slate-50 rounded-none border-[0.5px] border-slate-200 p-8">
                 <svg
@@ -662,7 +597,6 @@ function AllDocuments() {
               </div>
             )}
 
-            {/* CONTINUE BUTTON */}
             <div
               className="mt-8 pt-6 border-t border-slate-200 animate-on-scroll"
               style={{ transitionDelay: "0.2s" }}

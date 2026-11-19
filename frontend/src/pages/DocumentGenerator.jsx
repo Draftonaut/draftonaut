@@ -15,6 +15,9 @@ import { consentLetterTemplate } from "../templates/consentLetterTemplate";
 import { affidavitLoanTemplate } from "../templates/affidavitLoanTemplate";
 import { nocTemplate } from "../templates/nocTemplate";
 
+// IMPORT RAMESH DAMALE TEMPLATE
+import { generateRameshDamaleHTML } from "../templates/RameshDamaleTemplate";
+
 // --- Date Formatting Helpers ---
 const formatDDMMYYYY = (d) => {
   if (!d || isNaN(d.getTime())) return "";
@@ -347,6 +350,30 @@ function DocumentGenerator() {
       purchaserNamesInlineWithPan: formatNamesAdvanced(purchasers, true, true),
     };
 
+    // ===============================================
+    // INTERCEPT: If they chose Ramesh Damale
+    // ===============================================
+    if (selectedDocs.includes("Ramesh Damale Format")) {
+      const rameshHTML = generateRameshDamaleHTML(finalData);
+
+      // STORE AS AN ARRAY TO MATCH DOCUMENT PREVIEW LOGIC
+      const documents = [
+        {
+          title: "Document (Ramesh Damale)",
+          html: rameshHTML,
+        },
+      ];
+
+      localStorage.setItem("generatedDocuments", JSON.stringify(documents));
+      localStorage.setItem("documentForm", JSON.stringify(finalData));
+
+      navigate("/document-preview");
+      return;
+    }
+
+    // ===============================================
+    // STANDARD LOGIC FOR ALL OTHER DOCUMENTS
+    // ===============================================
     const documents = [];
 
     if (selectedDocs.includes("Declaration"))

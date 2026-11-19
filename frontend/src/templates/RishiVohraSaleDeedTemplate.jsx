@@ -273,27 +273,56 @@ const RishiVohraSaleDeedTemplate = () => {
     // BUILD RECEIPT TABLE ROWS
     let totalPaymentNum = 0;
     let tableRows = "";
+    let rowIndex = 1;
 
     if (financials.tokenAmount) {
       const amtNum = parseFloat(financials.tokenAmount.replace(/,/g, "")) || 0;
       totalPaymentNum += amtNum;
-      tableRows += `<tr style="line-height: 150%;"><td style="padding:8px;">${financials.bankName || "Bank"}</td><td style="padding:8px;">${financials.tokenMode} (Ref: ${financials.chequeNo || "-"})</td><td style="padding:8px;">${financials.chequeDate || "-"}</td><td style="padding:8px; text-align:right;"><strong>Rs. ${financials.tokenAmount}/-</strong></td></tr>`;
+      tableRows += `<tr style="line-height: 150%;">
+        <td style="border: 1px solid black; padding: 6px; text-align: center;">${rowIndex++}.</td>
+        <td style="border: 1px solid black; padding: 6px;">${financials.bankName || "Bank"}</td>
+        <td style="border: 1px solid black; padding: 6px;">${financials.branchName || "---"}</td>
+        <td style="border: 1px solid black; padding: 6px; text-align: center;">${financials.tokenMode} (Ref: ${financials.chequeNo || "-"})</td>
+        <td style="border: 1px solid black; padding: 6px; text-align: center;">${financials.chequeDate || "-"}</td>
+        <td style="border: 1px solid black; padding: 6px; text-align: right;">${financials.tokenAmount}/-</td>
+      </tr>`;
     }
     partPayments.forEach((p) => {
       const amtNum = parseFloat(p.amount.replace(/,/g, "")) || 0;
       totalPaymentNum += amtNum;
-      tableRows += `<tr style="line-height: 150%;"><td style="padding:8px;">${p.bank || "Bank"}</td><td style="padding:8px;">${p.mode} (Ref: ${p.refNo || "-"})</td><td style="padding:8px;">${p.formattedDate || "-"}</td><td style="padding:8px; text-align:right;"><strong>Rs. ${p.amount}/-</strong></td></tr>`;
+      tableRows += `<tr style="line-height: 150%;">
+        <td style="border: 1px solid black; padding: 6px; text-align: center;">${rowIndex++}.</td>
+        <td style="border: 1px solid black; padding: 6px;">${p.bank || "Bank"}</td>
+        <td style="border: 1px solid black; padding: 6px;">${p.branch || "---"}</td>
+        <td style="border: 1px solid black; padding: 6px; text-align: center;">${p.mode} (Ref: ${p.refNo || "-"})</td>
+        <td style="border: 1px solid black; padding: 6px; text-align: center;">${p.formattedDate || "-"}</td>
+        <td style="border: 1px solid black; padding: 6px; text-align: right;">${p.amount}/-</td>
+      </tr>`;
     });
     if (financials.tdsAmount) {
       const amtNum = parseFloat(financials.tdsAmount.replace(/,/g, "")) || 0;
       totalPaymentNum += amtNum;
-      tableRows += `<tr style="line-height: 150%;"><td style="padding:8px;">TDS </td><td style="padding:8px;">Challan No: ${financials.tdsRefNo || "-"})</td><td style="padding:8px;">${financials.tdsDateFormatted || financials.tdsDate || "-"}</td><td style="padding:8px; text-align:right;"><strong>Rs. ${financials.tdsAmount}/-</strong></td></tr>`;
+      tableRows += `<tr style="line-height: 150%;">
+        <td style="border: 1px solid black; padding: 6px; text-align: center;">${rowIndex++}.</td>
+        <td style="border: 1px solid black; padding: 6px;">TDS</td>
+        <td style="border: 1px solid black; padding: 6px; text-align: center;">---</td>
+        <td style="border: 1px solid black; padding: 6px; text-align: center;">Challan No: ${financials.tdsRefNo || "-"}</td>
+        <td style="border: 1px solid black; padding: 6px; text-align: center;">${financials.tdsDateFormatted || financials.tdsDate || "-"}</td>
+        <td style="border: 1px solid black; padding: 6px; text-align: right;">${financials.tdsAmount}/-</td>
+      </tr>`;
     }
     if (financials.loanBalanceAmount) {
       const amtNum =
         parseFloat(financials.loanBalanceAmount.replace(/,/g, "")) || 0;
       totalPaymentNum += amtNum;
-      tableRows += `<tr style="line-height: 150%;"><td style="padding:8px;">${financials.loanBankName || "any financial institution"}, ${financials.loanBranch || ""}</td><td style="padding:8px;">RTGS (Ref: ${financials.loanRefNo || "-"})</td><td style="padding:8px;">${financials.loanDate || "-"}</td><td style="padding:8px; text-align:right;"><strong>Rs. ${financials.loanBalanceAmount}/-</strong></td></tr>`;
+      tableRows += `<tr style="line-height: 150%;">
+        <td style="border: 1px solid black; padding: 6px; text-align: center;">${rowIndex++}.</td>
+        <td style="border: 1px solid black; padding: 6px;">${financials.loanBankName || "any financial institution"}</td>
+        <td style="border: 1px solid black; padding: 6px;">${financials.loanBranch || "---"}</td>
+        <td style="border: 1px solid black; padding: 6px; text-align: center;">RTGS (Ref: ${financials.loanRefNo || "-"})</td>
+        <td style="border: 1px solid black; padding: 6px; text-align: center;">${financials.loanDate || "-"}</td>
+        <td style="border: 1px solid black; padding: 6px; text-align: right;">${financials.loanBalanceAmount}/-</td>
+      </tr>`;
     }
 
     const transferorReceiptHtml = transferors
@@ -308,6 +337,23 @@ const RishiVohraSaleDeedTemplate = () => {
           `<p style="margin-top: 15px; margin-bottom: 0;"><strong>${b.title ? b.title + " " : ""}${b.fullName || "___________________________"}</strong><br/>(The ${grammar.bLabel})</p>`,
       )
       .join("");
+
+    // NEW WITNESS BLOCK FORMAT
+    const witnessBlockHtml = `
+      <div style="margin-top: 40px; line-height: 150%;">
+        <p style="margin-bottom: 15px;"><strong>WITNESSES:</strong></p>
+        <table style="width: 100%; border: none !important; table-layout: fixed;">
+          <tr>
+            <td style="border: none !important; padding: 0 0 15px 0;"><strong>1. MR./MS.</strong> ................................................................</td>
+            <td style="border: none !important; padding: 0 0 15px 0;"><strong>SIGN:</strong> ........................................................</td>
+          </tr>
+          <tr>
+            <td style="border: none !important; padding: 0;"><strong>2. MR./MS.</strong> ................................................................</td>
+            <td style="border: none !important; padding: 0;"><strong>SIGN:</strong> ........................................................</td>
+          </tr>
+        </table>
+      </div>
+    `;
 
     // SIGNATURE BLOCK WITH 1-SIDED BRACKETS
     const buildSignatureBlock = (label, parties) => {
@@ -331,7 +377,7 @@ const RishiVohraSaleDeedTemplate = () => {
               <p style="margin:0;"><strong>2. MR./MS.</strong> ________________________________</p>
             </td>
             <td style="width: 5%; vertical-align: top; font-weight: bold; font-size: 14pt; text-align: center; border: none !important; padding: 0;">
-              )<br/>)<br/>)<br/>)<br/>)<br/>)<br/>)<br/>)<br/>)<br/>)<br/>)<br/>)<br/>)
+              )<br/>)<br/>)<br/>)<br/>)<br/>)<br/>)<br/>)<br/>)<br/>)<br/>)<br/>)
             </td>
             <td style="width: 40%; vertical-align: bottom; text-align: right; border: none !important; padding: 0;">
               
@@ -342,16 +388,16 @@ const RishiVohraSaleDeedTemplate = () => {
     };
 
     const htmlString = `
-      <div style="border: 2px solid black; padding: 12px; margin-bottom: 20px;">
+      <div style="border: 2px solid black; margin-bottom: 20px;">
         <h2 style="text-align: center; text-decoration: underline; letter-spacing: 2px; font-size: 32pt; margin: 0; line-height: 150%;"><strong>SALE DEED</strong></h2>
       </div>
       
-      <div style="border: 1px solid black; padding: 12px; margin-bottom: 20px;">
+      <div style="border: 1px solid black; padding: 6px; margin-bottom: 20px;">
         <p style="text-align: justify; margin: 0; line-height: 150%;"><strong>${fullPropertyAddress}</strong>.</p>
       </div>
       
-      <div style="border: 1px solid black; padding: 12px; margin-bottom: 20px;">
-        <p style="text-align: justify; margin: 0; line-height: 150%;">AGREEMENT FOR SALE dated. <strong>${prevDocDate}</strong>, previously registered with SUB-REGISTRAR OF ASSURANCES, ${subRegistrar}, vide Document No. <strong>${prevDocReg}</strong>, and STAMP DUTY paid <strong>Rs. ${stampDutyFormatted}</strong> (Rupees <strong>${stampDutyWords}</strong> Only) &amp; REGISTRATION FEES paid <strong>Rs. ${regFeeFormatted}</strong> (Rupees <strong>${regFeeWords}</strong> Only).</p>
+      <div style="border: 1px solid black; padding: 6px; margin-bottom: 20px;">
+        <p style="text-align: justify; margin: 0; line-height: 150%;"><strong>AGREEMENT FOR SALE</strong>, dated. <strong>${prevDocDate}</strong>, previously registered with <strong> SUB-REGISTRAR OF ASSURANCES,</strong> ${subRegistrar}, vide Document No. <strong>${prevDocReg}</strong>, and <strong> STAMP DUTY </strong> paid <strong>Rs. ${stampDutyFormatted}</strong> (Rupees <strong>${stampDutyWords}</strong> Only) &amp; <strong> REGISTRATION FEES </strong> paid <strong>Rs. ${regFeeFormatted}</strong> (Rupees <strong>${regFeeWords}</strong> Only).</p>
       </div>
       
       <p style="text-align: justify; margin-top: 14pt; margin-bottom: 14pt; line-height: 150%;">THIS DEED is made and entered into at <strong>${execPlace}</strong> on this <strong>${execDateStr}</strong>,</p>
@@ -442,33 +488,38 @@ const RishiVohraSaleDeedTemplate = () => {
       <h2 style="text-align: center; text-decoration: underline; letter-spacing: 1px; line-height: 150%;">RECEIPT</h2>
       <p style="text-align: justify; margin-top: 15px; line-height: 150%;">RECEIVED WITH THANKS a sum of Rs. ${totalConsideration}/- (Rupees ${totalConsiderationWords} Only) from ${transfereesFormatted}, the ${grammar.bLabel}, being the full and final payment towards the total consideration for the sale of <strong>${fullPropertyAddress}</strong> to be paid under this Agreement:</p>
       
-      <h3 style="text-decoration: underline; margin-top: 15px; line-height: 150%;">PARTICULARS OF PAYMENT:</h3>
-      <table class="receipt-table" style="width: 100%; border-collapse: collapse; margin-top: 10px; margin-bottom: 15px; line-height: 150%;">
+      <table class="receipt-table" style="width: 100%; border-collapse: collapse; margin-top: 15px; margin-bottom: 15px; line-height: 150%;">
         <thead>
           <tr>
-            <th style="border: 1px solid black; padding: 6px; text-align: left;">Bank/Branch</th>
-            <th style="border: 1px solid black; padding: 6px; text-align: left;">Mode &amp; Ref No.</th>
-            <th style="border: 1px solid black; padding: 6px; text-align: left;">Date</th>
-            <th style="border: 1px solid black; padding: 6px; text-align: right;">Amount (Rs.)</th>
+            <th colspan="6" style="border: 1px solid black; padding: 6px; text-align: center;"><strong>PAYMENTS DETAILS:-</strong></th>
+          </tr>
+          <tr>
+            <th style="border: 1px solid black; padding: 6px; text-align: center;">#.</th>
+            <th style="border: 1px solid black; padding: 6px; text-align: left;">BANK</th>
+            <th style="border: 1px solid black; padding: 6px; text-align: left;">BRANCH</th>
+            <th style="border: 1px solid black; padding: 6px; text-align: center;">INST DETAILS &amp; TRAN.ID/REF.No.</th>
+            <th style="border: 1px solid black; padding: 6px; text-align: center;">DATED</th>
+            <th style="border: 1px solid black; padding: 6px; text-align: center;">AMOUNT (in Rs.)</th>
           </tr>
         </thead>
         <tbody>
           ${tableRows}
           <tr>
-            <td colspan="3" style="border: 1px solid black; padding: 6px; text-align: right;"><strong>TOTAL AMOUNT</strong></td>
+            <td colspan="5" style="border: 1px solid black; padding: 6px; text-align: center;"><strong>TOTAL (Rupees ${totalConsiderationWords} Only)</strong></td>
             <td style="border: 1px solid black; padding: 6px; text-align: right;">
-              <strong>Rs. ${formatIndianComma(totalPaymentNum)}/-</strong>
+              <strong>${formatIndianComma(totalPaymentNum)}/-</strong>
             </td>
           </tr>
         </tbody>
       </table>
-
-      <p style="text-align: justify; margin-top: 15px; line-height: 150%;">I/WE SAY RECEIVED.</p>
       
-      <div style="margin-top: 40px; text-align: right; line-height: 150%;">
+      <div style="margin-top: 30px; text-align: right; line-height: 150%;">
+        <p style="margin-bottom: 5px;"><strong>I/WE SAY RECEIVED,</strong></p>
         <p><strong>Rs. ${totalConsideration}/-</strong></p>
         ${transferorReceiptHtml}
       </div>
+
+      ${witnessBlockHtml}
 
       <br clear="all" style="page-break-before:always; mso-break-type:section-break" />
 
@@ -484,6 +535,8 @@ const RishiVohraSaleDeedTemplate = () => {
         <p><strong>POSSESSION RECEIVED BY,</strong></p>
         ${transfereeReceiptHtml}
       </div>
+
+      ${witnessBlockHtml}
     `;
 
     setEditorContent(htmlString);

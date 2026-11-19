@@ -23,7 +23,6 @@ import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Pricing from "./pages/Pricing";
 
-// --- NEW CLIENT PAYMENTS IMPORT ---
 import ClientPayments from "./pages/ClientPayments";
 
 import Mou from "./pages/MouInputForm";
@@ -117,8 +116,6 @@ function App() {
             </ProtectedRoute>
           }
         />
-
-        {/* NEW: Client Payments Route */}
         <Route
           path="/client-payments"
           element={
@@ -127,7 +124,6 @@ function App() {
             </ProtectedRoute>
           }
         />
-
         <Route
           path="/new-agreement"
           element={
