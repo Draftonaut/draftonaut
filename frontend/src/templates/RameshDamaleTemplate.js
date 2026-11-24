@@ -103,7 +103,7 @@ const buildRameshDamaleParts = (data = {}) => {
   const pTypeLower = data.propertyType || "flat";
   const pTypeUpper = pTypeTitle.toUpperCase();
 
-  const safeSocietyName = `<span style="white-space: nowrap; font-family: inherit; font-size: inherit;">${(data.societyName || "SOCIETY FULL NAME").toUpperCase()}</span>`;
+  const safeSocietyName = `<span style="white-space: nowrap; font-family: inherit; font-size: inherit;">${(data.societyName || "__________________________").toUpperCase()}</span>`;
 
   // =========================================================
   // 4. SINGULAR / PLURAL GRAMMAR ENGINE
@@ -201,7 +201,7 @@ const buildRameshDamaleParts = (data = {}) => {
   // 6. INDIAN CURRENCY FORMATTER
   // =========================================================
   const formatIndianCurrency = (amount) => {
-    if (!amount || isNaN(amount)) return "Rs. (Total Consideration Amount)/-";
+    if (!amount || isNaN(amount)) return "Rs. _____________________/-";
 
     const num = parseInt(amount, 10);
     const formatString = new Intl.NumberFormat("en-IN").format(num);
@@ -293,26 +293,22 @@ const buildRameshDamaleParts = (data = {}) => {
     data.propertyAddress ||
     (data.flatNo
       ? `${pTypeTitle} No. ${data.flatNo}, on ${data.floor || data.floorNo || "____"} Floor, in "${data.wing || "____"}" Wing, in the Society known as ${(data.societyName || "__________________").toUpperCase()}, standing on Plot No. ${data.plotNo || "____"}, situated at Sector - ${data.sector || "____"}, ${data.node || "________"}, ${data.city || "________"} - ${data.pinCode || "______"}, Taluka and Dist. ${data.district || "________"}, admeasuring about ${data.areaSqFt || "____"} Sq. Fts. Carpet area`
-      : "(Full Property Address)");
+      : "_____________________________");
 
   const buildingAddress =
     data.buildingAddress ||
     (data.plotNo
       ? `Plot No. ${data.plotNo}, Sector - ${data.sector || "____"}, ${data.node || "________"}, ${data.city || "________"} - ${data.pinCode || "______"}`
-      : data.propertyAddress || "(Building Address)");
+      : data.propertyAddress || "_____________________");
 
-  const sellerAddress = data.sellerAddress || "(SELLER ADDRESS)";
-  const purchaserAddress = data.purchaserAddress || "(PURCHASER ADDRESS)";
+  const sellerAddress = data.sellerAddress || "______________________________";
+  const purchaserAddress =
+    data.purchaserAddress || "______________________________";
   const shareCertNo =
-    data.shareCertificateNumber ||
-    data.shareCertNo ||
-    "(Share Certificate No.)";
+    data.shareCertificateNumber || data.shareCertNo || "________";
   const shareFrom =
-    data.shareDistinctiveFrom ||
-    data.distinctiveFrom ||
-    "(Share Certificate From)";
-  const shareTo =
-    data.shareDistinctiveTo || data.distinctiveTo || "(Share Certificate To)";
+    data.shareDistinctiveFrom || data.distinctiveFrom || "________";
+  const shareTo = data.shareDistinctiveTo || data.distinctiveTo || "________";
   const memberRegNo = data.memberRegNo || "____________";
 
   const wrapDocument = (innerHTML) => `
