@@ -60,7 +60,44 @@ const getAgreementParts = (dateStr) => {
     year: d.getFullYear(),
   };
 };
-// ------------------------------
+
+// --- AI Extraction Normalization Helpers ---
+const cleanNumber = (val) => {
+  if (val === undefined || val === null) return "";
+  return String(val).replace(/[^0-9]/g, "");
+};
+
+const normalizeTitle = (rawTitle) => {
+  const t = String(rawTitle || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\.$/, "");
+  if (t === "shri") return "Shri";
+  if (t === "smt") return "Smt.";
+  if (t === "mrs") return "Mrs.";
+  if (t === "ms" || t === "miss") return "Ms.";
+  return "Mr.";
+};
+
+const normalizePartyList = (list) => {
+  if (!Array.isArray(list) || list.length === 0) return null;
+  return list.map((p) => {
+    if (typeof p === "string") {
+      return { title: "Mr.", name: p.trim(), age: "", pan: "" };
+    }
+    return {
+      title: normalizeTitle(p?.title),
+      name: String(
+        p?.name || p?.fullName || p?.sellerName || p?.purchaserName || "",
+      ).trim(),
+      age: cleanNumber(p?.age),
+      pan: String(p?.pan || p?.panNo || p?.panCard || "")
+        .trim()
+        .toUpperCase(),
+    };
+  });
+};
+// -------------------------------------------
 
 const SectionHeader = ({ number, title }) => (
   <div className="flex items-center mt-8 mb-4 animate-on-scroll">
@@ -183,12 +220,21 @@ function DocumentGenerator() {
         throw new Error(errorData.message || "Server returned an error");
       }
 
-      const extracted = await response.json();
-      console.log("RAW AI DATA RECEIVED:", extracted);
+      const rawResponse = await response.json();
+      console.log("RAW AI DATA RECEIVED:", rawResponse);
 
-      let parsedDay = extracted.agreementDateDay;
-      let parsedMonth = extracted.agreementDateMonth;
-      let parsedYear = extracted.agreementDateYear;
+      // 1. Unwrap nested payload if backend returns { data: {...} } or { extracted: {...} }
+      const extracted =
+        rawResponse?.data ||
+        rawResponse?.extracted ||
+        rawResponse?.result ||
+        rawResponse ||
+        {};
+
+      // 2. Parse agreement date safely
+      let parsedDay = extracted.agreementDateDay || "";
+      let parsedMonth = extracted.agreementDateMonth || "";
+      let parsedYear = extracted.agreementDateYear || "";
 
       if (!parsedDay && extracted.agreementDate) {
         const parts = getAgreementParts(extracted.agreementDate);
@@ -197,24 +243,41 @@ function DocumentGenerator() {
         parsedYear = parts.year;
       }
 
-      // STRIP COMMAS from totalConsideration to prevent HTML number input crash
-      let rawConsideration = extracted.totalConsideration || "";
-      rawConsideration = rawConsideration.replace(/,/g, "");
+      // 3. Clean numeric fields safely (prevents .replace() crash & number input blanks)
+      const cleanedConsideration = cleanNumber(
+        extracted.totalConsideration ?? extracted.considerationRs,
+      );
+
+      // 4. Update propertyType radio if extracted
+      if (extracted.propertyType) {
+        const validTypes = ["Flat", "Shop", "Apartment", "Row House", "Unit"];
+        const matched = validTypes.find(
+          (t) =>
+            t.toLowerCase() === String(extracted.propertyType).toLowerCase(),
+        );
+        if (matched) setPropertyType(matched);
+      }
 
       setFormData((prev) => ({
         ...prev,
         societyName: extracted.societyName || prev.societyName,
-        flatNo: extracted.flatNo || prev.flatNo,
-        floorNo: extracted.floorNo || prev.floorNo,
+        flatNo: extracted.flatNo || extracted.flatNumber || prev.flatNo,
+        floorNo: extracted.floorNo || extracted.floor || prev.floorNo,
         buildingAddress: extracted.buildingAddress || prev.buildingAddress,
         propertyAddress: extracted.propertyAddress || prev.propertyAddress,
         shareCertificateNumber:
-          extracted.shareCertificateNumber || prev.shareCertificateNumber,
+          extracted.shareCertificateNumber ||
+          extracted.shareCertNo ||
+          prev.shareCertificateNumber,
         shareDistinctiveFrom:
-          extracted.shareDistinctiveFrom || prev.shareDistinctiveFrom,
+          cleanNumber(
+            extracted.shareDistinctiveFrom ?? extracted.distinctiveFrom,
+          ) || prev.shareDistinctiveFrom,
         shareDistinctiveTo:
-          extracted.shareDistinctiveTo || prev.shareDistinctiveTo,
-        totalConsideration: rawConsideration || prev.totalConsideration,
+          cleanNumber(
+            extracted.shareDistinctiveTo ?? extracted.distinctiveTo,
+          ) || prev.shareDistinctiveTo,
+        totalConsideration: cleanedConsideration || prev.totalConsideration,
         bankName: extracted.bankName || prev.bankName,
         sellerAddress: extracted.sellerAddress || prev.sellerAddress,
         purchaserAddress: extracted.purchaserAddress || prev.purchaserAddress,
@@ -233,12 +296,15 @@ function DocumentGenerator() {
         cidcoLetterNo: extracted.cidcoLetterNo || prev.cidcoLetterNo,
       }));
 
-      if (extracted.sellers && extracted.sellers.length > 0) {
-        setSellers(extracted.sellers);
+      // 5. Normalize sellers & purchasers so age/pan/title/name always populate
+      const normalizedSellers = normalizePartyList(extracted.sellers);
+      if (normalizedSellers) {
+        setSellers(normalizedSellers);
       }
 
-      if (extracted.purchasers && extracted.purchasers.length > 0) {
-        setPurchasers(extracted.purchasers);
+      const normalizedPurchasers = normalizePartyList(extracted.purchasers);
+      if (normalizedPurchasers) {
+        setPurchasers(normalizedPurchasers);
       }
     } catch (error) {
       console.error("Error auto-filling document:", error.message);

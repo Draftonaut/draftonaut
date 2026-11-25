@@ -1,7 +1,9 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import axios from "axios"; // NEW: Needed for database calls
+import { auth } from "../firebase"; // NEW: Needed to tie the document to the user
 import logo from "../assets/logo.png";
-import bgImage from "../assets/pcbg.png"; // Updated to match inspo background
+import bgImage from "../assets/pcbg.png";
 import camBg from "../assets/background.webp";
 
 // =========================================================================
@@ -297,6 +299,7 @@ function MouInputForm() {
 
   // --- State for Forms ---
   const [isUploading, setIsUploading] = useState({ type: null, index: null });
+  const [isSaving, setIsSaving] = useState(false); // NEW: Save State
   const [execution, setExecution] = useState({ place: "", date: "" });
   const [sellers, setSellers] = useState([
     { title: "", fullName: "", age: "", panCard: "" },
@@ -706,127 +709,164 @@ function MouInputForm() {
     setMortgage(updatedMortgage);
   };
 
-  const handleContinue = () => {
-    // -------------------------------------------------------------
-    // DYNAMIC GRAMMAR GENERATOR (Based on Single vs Multiple & Gender)
-    // -------------------------------------------------------------
-    const getGrammarTokens = (entities) => {
-      if (entities.length > 1) {
-        return {
-          pronounTheir: "their",
-          pronounThey: "they",
-          verbIs: "are",
-          verbHas: "have",
-        };
-      } else {
-        const title = (entities[0]?.title || "").toLowerCase();
-        const isFemale = ["mrs.", "ms.", "smt.", "mrs", "ms", "smt"].includes(
-          title,
-        );
-        const isMale = ["mr.", "shri", "mr", "shri."].includes(title);
-
-        return {
-          pronounTheir: isFemale ? "her" : isMale ? "his" : "his/her",
-          pronounThey: isFemale ? "she" : isMale ? "he" : "he/she",
-          verbIs: "is",
-          verbHas: "has",
-        };
-      }
-    };
-
-    const sellerGrammar = getGrammarTokens(sellers);
-    const purchaserGrammar = getGrammarTokens(purchasers);
-
-    const sellerTitle =
-      sellers.length === 1 ? "TRANSFEROR/SELLER" : "TRANSFERORS/SELLERS";
-    const purchaserTitle =
-      purchasers.length === 1
-        ? "TRANSFEREE/PURCHASER"
-        : "TRANSFEREES/PURCHASERS";
-    const sellerInhabitantText =
-      sellers.length === 1
-        ? "an adult, Indian inhabitant"
-        : "adults, Indian inhabitants";
-    const purchaserInhabitantText =
-      purchasers.length === 1
-        ? "an adult, Indian inhabitant"
-        : "adults, Indian inhabitants";
-
-    const formattedPartPayments = partPayments.map((p) => ({
-      ...p,
-      formattedDate: formatPaymentDate(p.date),
-    }));
-    const formattedCashPayments = cashPayments.map((c) => ({
-      ...c,
-      formattedDate: formatPaymentDate(c.date),
-    }));
-
-    const finalSocietyName = property.societySuffix
-      ? `${property.societyName} ${property.societySuffix}`.trim()
-      : property.societyName;
-
-    let computedDeadlineDateString = "";
-    if (execution.date && brokerage.completionTimeframeDays) {
-      const parsedDays = parseInt(brokerage.completionTimeframeDays, 10);
-      if (!isNaN(parsedDays)) {
-        const [y, m, d] = execution.date.split("-");
-        const dateObj = new Date(y, parseInt(m) - 1, d);
-        dateObj.setDate(dateObj.getDate() + parsedDays);
-        computedDeadlineDateString = `${dateObj.getFullYear()}-${(dateObj.getMonth() + 1).toString().padStart(2, "0")}-${dateObj.getDate().toString().padStart(2, "0")}`;
-      }
+  // =========================================================================
+  // NEW: SAVE TO DATABASE INSTEAD OF LOCAL STORAGE
+  // =========================================================================
+  const handleContinue = async () => {
+    const user = auth.currentUser;
+    if (!user) {
+      alert("Please log in to save your document.");
+      return;
     }
 
-    const finalData = {
-      execution: {
-        place: execution.place,
-        date: formatLegalDate(execution.date),
-      },
-      sellers,
-      sellerAddress,
-      purchasers,
-      purchaserAddress,
-      property: {
-        ...property,
-        societyName: finalSocietyName,
-        totalConsideration: financials.totalConsideration,
-      },
-      financials: {
-        ...financials,
-        hasPossessionTranche: showPossession,
-        formattedChequeDate: formatPaymentDate(financials.chequeDate),
-        formattedFullFinalDate: formatPaymentDate(financials.fullFinalDate),
-        formattedPossessionDate: formatPaymentDate(financials.possessionDate),
-        formattedPossessionLegalDate: formatLegalDate(
-          financials.possessionDate,
-        ),
-      },
-      partPayments: formattedPartPayments,
-      cashPayments: formattedCashPayments,
-      mortgage,
-      brokerage: {
-        ...brokerage,
-        showBrokerage,
-        formattedDeadline: formatLegalDate(computedDeadlineDateString),
-      },
-      grammar: {
-        sellerTitle,
-        purchaserTitle,
-        sellerInhabitantText,
-        purchaserInhabitantText,
-        sellerPronounTheir: sellerGrammar.pronounTheir,
-        sellerPronounThey: sellerGrammar.pronounThey,
-        sellerVerbIs: sellerGrammar.verbIs,
-        sellerVerbHas: sellerGrammar.verbHas,
-        purchaserPronounTheir: purchaserGrammar.pronounTheir,
-        purchaserPronounThey: purchaserGrammar.pronounThey,
-        purchaserVerbIs: purchaserGrammar.verbIs,
-        purchaserVerbHas: purchaserGrammar.verbHas,
-      },
-    };
+    setIsSaving(true);
 
-    localStorage.setItem("generatedMouData", JSON.stringify(finalData));
-    localStorage.setItem("currentPreviewDoc", "MOU");
-    navigate("/mou-preview");
+    try {
+      // -------------------------------------------------------------
+      // DYNAMIC GRAMMAR GENERATOR (Based on Single vs Multiple & Gender)
+      // -------------------------------------------------------------
+      const getGrammarTokens = (entities) => {
+        if (entities.length > 1) {
+          return {
+            pronounTheir: "their",
+            pronounThey: "they",
+            verbIs: "are",
+            verbHas: "have",
+          };
+        } else {
+          const title = (entities[0]?.title || "").toLowerCase();
+          const isFemale = ["mrs.", "ms.", "smt.", "mrs", "ms", "smt"].includes(
+            title,
+          );
+          const isMale = ["mr.", "shri", "mr", "shri."].includes(title);
+
+          return {
+            pronounTheir: isFemale ? "her" : isMale ? "his" : "his/her",
+            pronounThey: isFemale ? "she" : isMale ? "he" : "he/she",
+            verbIs: "is",
+            verbHas: "has",
+          };
+        }
+      };
+
+      const sellerGrammar = getGrammarTokens(sellers);
+      const purchaserGrammar = getGrammarTokens(purchasers);
+
+      const sellerTitle =
+        sellers.length === 1 ? "TRANSFEROR/SELLER" : "TRANSFERORS/SELLERS";
+      const purchaserTitle =
+        purchasers.length === 1
+          ? "TRANSFEREE/PURCHASER"
+          : "TRANSFEREES/PURCHASERS";
+      const sellerInhabitantText =
+        sellers.length === 1
+          ? "an adult, Indian inhabitant"
+          : "adults, Indian inhabitants";
+      const purchaserInhabitantText =
+        purchasers.length === 1
+          ? "an adult, Indian inhabitant"
+          : "adults, Indian inhabitants";
+
+      const formattedPartPayments = partPayments.map((p) => ({
+        ...p,
+        formattedDate: formatPaymentDate(p.date),
+      }));
+      const formattedCashPayments = cashPayments.map((c) => ({
+        ...c,
+        formattedDate: formatPaymentDate(c.date),
+      }));
+
+      const finalSocietyName = property.societySuffix
+        ? `${property.societyName} ${property.societySuffix}`.trim()
+        : property.societyName;
+
+      let computedDeadlineDateString = "";
+      if (execution.date && brokerage.completionTimeframeDays) {
+        const parsedDays = parseInt(brokerage.completionTimeframeDays, 10);
+        if (!isNaN(parsedDays)) {
+          const [y, m, d] = execution.date.split("-");
+          const dateObj = new Date(y, parseInt(m) - 1, d);
+          dateObj.setDate(dateObj.getDate() + parsedDays);
+          computedDeadlineDateString = `${dateObj.getFullYear()}-${(dateObj.getMonth() + 1).toString().padStart(2, "0")}-${dateObj.getDate().toString().padStart(2, "0")}`;
+        }
+      }
+
+      const finalData = {
+        execution: {
+          place: execution.place,
+          date: formatLegalDate(execution.date),
+        },
+        sellers,
+        sellerAddress,
+        purchasers,
+        purchaserAddress,
+        property: {
+          ...property,
+          societyName: finalSocietyName,
+          totalConsideration: financials.totalConsideration,
+        },
+        financials: {
+          ...financials,
+          hasPossessionTranche: showPossession,
+          formattedChequeDate: formatPaymentDate(financials.chequeDate),
+          formattedFullFinalDate: formatPaymentDate(financials.fullFinalDate),
+          formattedPossessionDate: formatPaymentDate(financials.possessionDate),
+          formattedPossessionLegalDate: formatLegalDate(
+            financials.possessionDate,
+          ),
+        },
+        partPayments: formattedPartPayments,
+        cashPayments: formattedCashPayments,
+        mortgage,
+        brokerage: {
+          ...brokerage,
+          showBrokerage,
+          formattedDeadline: formatLegalDate(computedDeadlineDateString),
+        },
+        grammar: {
+          sellerTitle,
+          purchaserTitle,
+          sellerInhabitantText,
+          purchaserInhabitantText,
+          sellerPronounTheir: sellerGrammar.pronounTheir,
+          sellerPronounThey: sellerGrammar.pronounThey,
+          sellerVerbIs: sellerGrammar.verbIs,
+          sellerVerbHas: sellerGrammar.verbHas,
+          purchaserPronounTheir: purchaserGrammar.pronounTheir,
+          purchaserPronounThey: purchaserGrammar.pronounThey,
+          purchaserVerbIs: purchaserGrammar.verbIs,
+          purchaserVerbHas: purchaserGrammar.verbHas,
+        },
+      };
+
+      // Since the MOU page uses a custom preview page (/mou-preview),
+      // we still pass the form data into the DB payload
+      const payload = {
+        userId: user.uid,
+        title: "Memorandum of Understanding",
+        documentType: "MOU",
+        formState: finalData,
+      };
+
+      const response = await axios.post(
+        "https://draftonaut.onrender.com/api/drafts",
+        payload,
+      );
+
+      if (response.data.success) {
+        // Navigate and pass the generated ID in memory
+        navigate("/mou-preview", {
+          state: { draftId: response.data.agreement._id },
+        });
+      } else {
+        alert("Failed to save draft to the database.");
+      }
+    } catch (error) {
+      console.error("Database Save Error:", error);
+      alert("Failed to communicate with the database.");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -1123,9 +1163,7 @@ function MouInputForm() {
                         {sellers.length > 1 && (
                           <button
                             type="button"
-                            onClick={() =>
-                              removeField(index, sellers, setSellers)
-                            }
+                            onClick={() => removeSeller(index)}
                             className="font-poppins text-red-400 hover:text-red-600 text-[10px] font-medium uppercase tracking-widest transition-colors ml-2"
                           >
                             Remove
@@ -1134,64 +1172,63 @@ function MouInputForm() {
                       </div>
                     </div>
 
-                    <div className="grid md:grid-cols-2 gap-4 md:gap-5">
-                      <div className="flex gap-3">
-                        <SelectField
-                          label="Title"
-                          name="title"
+                    <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                      <div className="md:col-span-2">
+                        <Label>Title</Label>
+                        <select
                           value={seller.title}
                           onChange={(e) =>
-                            handleArrayChange(index, e, sellers, setSellers)
+                            updateSeller(index, "title", e.target.value)
                           }
-                          options={["Shri", "Smt.", "Mr.", "Mrs.", "Ms."]}
-                          className="w-[35%]"
-                        />
-                        <InputField
-                          label="Full Legal Name"
-                          name="fullName"
-                          value={seller.fullName}
+                          className="font-poppins w-full bg-white border-[0.5px] border-slate-200 p-3 outline-none focus:border-[#8D81F2] text-slate-700 text-sm rounded-none appearance-none cursor-pointer shadow-sm"
+                        >
+                          <option value="Shri">Shri</option>
+                          <option value="Smt.">Smt.</option>
+                          <option value="Mr.">Mr.</option>
+                          <option value="Mrs.">Mrs.</option>
+                          <option value="Ms.">Ms.</option>
+                        </select>
+                      </div>
+                      <div className="md:col-span-5">
+                        <Label>Full Legal Name</Label>
+                        <Input
+                          placeholder="e.g. John Doe"
+                          value={seller.name}
                           onChange={(e) =>
-                            handleArrayChange(index, e, sellers, setSellers)
+                            updateSeller(index, "name", e.target.value)
                           }
-                          className="w-[65%]"
                         />
                       </div>
-                      <div className="flex gap-3">
-                        <InputField
-                          label="Age"
-                          name="age"
+                      <div className="md:col-span-2">
+                        <Label>Age</Label>
+                        <Input
                           type="number"
+                          placeholder="Years"
                           value={seller.age}
                           onChange={(e) =>
-                            handleArrayChange(index, e, sellers, setSellers)
+                            updateSeller(index, "age", e.target.value)
                           }
-                          className="w-[35%]"
                         />
-                        <InputField
-                          label="PAN Card No."
-                          name="panCard"
-                          value={seller.panCard}
+                      </div>
+                      <div className="md:col-span-3">
+                        <Label>PAN Card No.</Label>
+                        <Input
+                          placeholder="ABCDE1234F"
+                          value={seller.pan}
                           onChange={(e) =>
-                            handleArrayChange(index, e, sellers, setSellers)
+                            updateSeller(index, "pan", e.target.value)
                           }
-                          className="w-[65%] uppercase"
+                          className="uppercase"
                         />
                       </div>
                     </div>
                   </div>
                 ))}
               </div>
+
               <button
-                type="button"
-                onClick={() =>
-                  addField(sellers, setSellers, {
-                    title: "",
-                    fullName: "",
-                    age: "",
-                    panCard: "",
-                  })
-                }
-                className="font-poppins flex items-center justify-center gap-2 border-[0.5px] border-[#8D81F2] bg-[#f8f7ff] text-[#8D81F2] text-xs font-medium px-4 py-3 rounded-none hover:bg-[#8D81F2] hover:text-white transition-all mt-6 w-full sm:w-auto"
+                onClick={addSeller}
+                className="font-poppins flex items-center justify-center gap-2 border-[0.5px] border-[#8D81F2] bg-[#f8f7ff] text-[#8D81F2] text-xs font-medium px-4 py-3 rounded-none hover:bg-[#8D81F2] hover:text-white transition-all mb-6 animate-on-scroll w-full sm:w-auto"
               >
                 <span className="text-lg leading-none font-light">+</span> ADD
                 ANOTHER SELLER
@@ -1328,9 +1365,7 @@ function MouInputForm() {
                         {purchasers.length > 1 && (
                           <button
                             type="button"
-                            onClick={() =>
-                              removeField(index, purchasers, setPurchasers)
-                            }
+                            onClick={() => removePurchaser(index)}
                             className="font-poppins text-red-400 hover:text-red-600 text-[10px] font-medium uppercase tracking-widest transition-colors ml-2"
                           >
                             Remove
@@ -1339,84 +1374,63 @@ function MouInputForm() {
                       </div>
                     </div>
 
-                    <div className="grid md:grid-cols-2 gap-4 md:gap-5">
-                      <div className="flex gap-3">
-                        <SelectField
-                          label="Title"
-                          name="title"
+                    <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                      <div className="md:col-span-2">
+                        <Label>Title</Label>
+                        <select
                           value={purchaser.title}
                           onChange={(e) =>
-                            handleArrayChange(
-                              index,
-                              e,
-                              purchasers,
-                              setPurchasers,
-                            )
+                            updatePurchaser(index, "title", e.target.value)
                           }
-                          options={["Shri", "Smt.", "Mr.", "Mrs.", "Ms."]}
-                          className="w-[35%]"
-                        />
-                        <InputField
-                          label="Full Legal Name"
-                          name="fullName"
-                          value={purchaser.fullName}
+                          className="font-poppins w-full bg-white border-[0.5px] border-slate-200 p-3 outline-none focus:border-[#8D81F2] text-slate-700 text-sm rounded-none appearance-none cursor-pointer shadow-sm"
+                        >
+                          <option value="Shri">Shri</option>
+                          <option value="Smt.">Smt.</option>
+                          <option value="Mr.">Mr.</option>
+                          <option value="Mrs.">Mrs.</option>
+                          <option value="Ms.">Ms.</option>
+                        </select>
+                      </div>
+                      <div className="md:col-span-5">
+                        <Label>Full Legal Name</Label>
+                        <Input
+                          placeholder="e.g. John Doe"
+                          value={purchaser.name}
                           onChange={(e) =>
-                            handleArrayChange(
-                              index,
-                              e,
-                              purchasers,
-                              setPurchasers,
-                            )
+                            updatePurchaser(index, "name", e.target.value)
                           }
-                          className="w-[65%]"
                         />
                       </div>
-                      <div className="flex gap-3">
-                        <InputField
-                          label="Age"
-                          name="age"
+                      <div className="md:col-span-2">
+                        <Label>Age</Label>
+                        <Input
                           type="number"
+                          placeholder="Years"
                           value={purchaser.age}
                           onChange={(e) =>
-                            handleArrayChange(
-                              index,
-                              e,
-                              purchasers,
-                              setPurchasers,
-                            )
+                            updatePurchaser(index, "age", e.target.value)
                           }
-                          className="w-[35%]"
                         />
-                        <InputField
-                          label="PAN Card No."
-                          name="panCard"
-                          value={purchaser.panCard}
+                      </div>
+                      <div className="md:col-span-3">
+                        <Label>PAN Card No.</Label>
+                        <Input
+                          placeholder="ABCDE1234F"
+                          value={purchaser.pan}
                           onChange={(e) =>
-                            handleArrayChange(
-                              index,
-                              e,
-                              purchasers,
-                              setPurchasers,
-                            )
+                            updatePurchaser(index, "pan", e.target.value)
                           }
-                          className="w-[65%] uppercase"
+                          className="uppercase"
                         />
                       </div>
                     </div>
                   </div>
                 ))}
               </div>
+
               <button
-                type="button"
-                onClick={() =>
-                  addField(purchasers, setPurchasers, {
-                    title: "",
-                    fullName: "",
-                    age: "",
-                    panCard: "",
-                  })
-                }
-                className="font-poppins flex items-center justify-center gap-2 border-[0.5px] border-[#8D81F2] bg-[#f8f7ff] text-[#8D81F2] text-xs font-medium px-4 py-3 rounded-none hover:bg-[#8D81F2] hover:text-white transition-all mt-6 w-full sm:w-auto"
+                onClick={addPurchaser}
+                className="font-poppins flex items-center justify-center gap-2 border-[0.5px] border-[#8D81F2] bg-[#f8f7ff] text-[#8D81F2] text-xs font-medium px-4 py-3 rounded-none hover:bg-[#8D81F2] hover:text-white transition-all mb-8 animate-on-scroll w-full sm:w-auto"
               >
                 <span className="text-lg leading-none font-light">+</span> ADD
                 ANOTHER PURCHASER
@@ -2287,23 +2301,26 @@ function MouInputForm() {
               </div>
               <button
                 onClick={handleContinue}
+                disabled={isSaving}
                 style={gradientStyle}
-                className="font-pp-agrandir w-full sm:w-auto text-white px-8 py-3 md:py-4 text-sm font-medium shadow-lg hover:shadow-xl hover:shadow-[#8D81F2]/20 hover:opacity-95 active:scale-[0.98] transition-all rounded-none uppercase tracking-wide flex justify-center items-center gap-2"
+                className="font-pp-agrandir w-full sm:w-auto text-white px-8 py-3 md:py-4 text-sm font-medium shadow-lg hover:shadow-xl hover:shadow-[#8D81F2]/20 hover:opacity-95 active:scale-[0.98] transition-all rounded-none uppercase tracking-wide flex justify-center items-center gap-2 disabled:opacity-75"
               >
-                GENERATE MOU DOCUMENT
-                <svg
-                  className="w-4 h-4"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M14 5l7 7m0 0l-7 7m7-7H3"
-                  />
-                </svg>
+                {isSaving ? "SAVING..." : "GENERATE MOU DOCUMENT"}
+                {!isSaving && (
+                  <svg
+                    className="w-4 h-4"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="2"
+                      d="M14 5l7 7m0 0l-7 7m7-7H3"
+                    />
+                  </svg>
+                )}
               </button>
             </div>
           </div>
