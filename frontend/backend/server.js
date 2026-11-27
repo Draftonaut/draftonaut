@@ -8,7 +8,7 @@ const connectDB = require("./db");
 // Models
 const Agreement = require("./models/agreement");
 const Client = require("./models/client");
-
+const aiGenerateRoutes = require("./routes/aiGenerate");
 // --- LIGHTWEIGHT WHATSAPP IMPORTS (BAILEYS) ---
 const {
   makeWASocket,
@@ -53,6 +53,7 @@ if (!fs.existsSync("uploads")) fs.mkdirSync("uploads");
 
 app.use(autofillRoutes);
 app.use(historyRoutes);
+app.use(aiGenerateRoutes);
 
 // ==========================================
 // 2. LIGHTWEIGHT WHATSAPP CLIENT INITIALIZATION
