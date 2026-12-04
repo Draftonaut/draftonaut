@@ -17,20 +17,44 @@ const storage = multer.diskStorage({
 });
 const upload = multer({ storage });
 
+// Helper: safely extract user email or UID from body or headers
+const getUserLabel = (req) => {
+  const email = req.body?.userEmail || req.headers["x-user-email"];
+  const uid = req.body?.userId || req.headers["x-user-id"];
+  if (email && uid) return `${email} (${uid})`;
+  return email || uid || "Anonymous";
+};
+
+// Helper: safely delete temporary uploaded file
+const safeUnlink = (filePath) => {
+  if (filePath && fs.existsSync(filePath)) {
+    try {
+      fs.unlinkSync(filePath);
+    } catch (err) {
+      console.error("Failed to delete temp file:", err.message);
+    }
+  }
+};
+
 // ==========================================
 // 1. AUTOFILL ROUTE (UPGRADED TO GPT-4o STRICT SCHEMA)
 // ==========================================
 router.post("/api/extract", upload.single("document"), async (req, res) => {
+  const filePath = req.file?.path;
+  const userLabel = getUserLabel(req);
+
   try {
-    if (!req.file)
+    if (!req.file) {
       return res
         .status(400)
         .json({ success: false, message: "No file uploaded." });
+    }
 
-    console.log("--> RUNNING AUTOFILL CODE WITH GPT-4o STRICT OUTPUTS <--");
+    console.log(
+      `--> RUNNING AUTOFILL CODE WITH GPT-4o STRICT OUTPUTS | User: ${userLabel} | File: ${req.file.originalname} <--`,
+    );
 
     const mimeType = req.file.mimetype;
-    const filePath = req.file.path;
     const fileName = req.file.originalname.toLowerCase();
     let extractionContent = [];
 
@@ -73,14 +97,14 @@ router.post("/api/extract", upload.single("document"), async (req, res) => {
         ];
       } catch (docError) {
         console.log(
-          "Standard .doc extraction failed. Attempting brute force raw string extraction...",
+          `Standard .doc extraction failed for ${userLabel}. Attempting brute force raw string extraction...`,
         );
         try {
           const binaryData = fs.readFileSync(filePath, "binary");
           const rawStrings = binaryData.match(/[^\x00-\x1F\x7F-\x9F]{4,}/g);
           const dirtyText = rawStrings ? rawStrings.join(" ") : "";
           if (!dirtyText || dirtyText.length < 50) {
-            fs.unlinkSync(filePath);
+            safeUnlink(filePath);
             return res.status(400).json({
               success: false,
               message:
@@ -94,7 +118,7 @@ router.post("/api/extract", upload.single("document"), async (req, res) => {
             },
           ];
         } catch (fatalError) {
-          fs.unlinkSync(filePath);
+          safeUnlink(filePath);
           return res.status(400).json({
             success: false,
             message:
@@ -115,7 +139,7 @@ router.post("/api/extract", upload.single("document"), async (req, res) => {
         },
       ];
     } else {
-      fs.unlinkSync(filePath);
+      safeUnlink(filePath);
       return res
         .status(400)
         .json({ success: false, message: "Unsupported file type." });
@@ -225,7 +249,6 @@ router.post("/api/extract", upload.single("document"), async (req, res) => {
               "bankName",
               "sellerAddress",
               "purchaserAddress",
-              // REQUIRED NEW FIELDS
               "placeOfExecution",
               "agreementDateDay",
               "agreementDateMonth",
@@ -249,15 +272,15 @@ router.post("/api/extract", upload.single("document"), async (req, res) => {
           content: `You are a highly precise legal document data extractor. 
           
           CRITICAL INSTRUCTIONS:
-          1. PROPERTY ADDRESS: Extract the complete property address word-for-word exactly as given below "SCHEDULE OF THE FLAT". Stop before boundaries.
-          2. RECEIPT FULL ADDRESS: Extract the complete, proper, full property address exactly as it should be printed on a formal payment receipt (including flat no, building, plot, sector, city).
-          3. TITLES: For every person, strictly extract their prefix/title (e.g., "Mr.", "Mrs.", "Shri", "Smt.", "Ms.") into the "title" field.
-          4. MULTIPLE PARTIES: Scan the entire document. If there are multiple sellers/purchasers, extract ALL of them into the arrays.
-          5. BUILDING ADDRESS: STRICTLY extract ONLY the Plot No., Sector No., and Place Name. DO NOT include the Flat No.
-          6. PAYMENTS: Extract all payment transactions mentioned. Set paymentType to "Part Payment" or "Full Payment". Extract amount, mode (Cheque, NEFT, RTGS, Cash), date, Bank Name, and transactionDetails.
-          7. AGREEMENT DATE: Look for the Agreement for Sale Date. Extract the Day (e.g. "15th" or "21st"), Month (e.g. "October"), and Year (e.g. "2026") into their specific variables.
-          8. NEW CIDCO FIELDS: Look for Application No., Application Date, Sale Permission Letter No. (CIDCO/AEO/...), and Sale Permission Date.
-          9. FLOOR & EXECUTION: Extract the floor level (e.g., "4th") into floorNo. Extract Place of Execution (e.g., "Mumbai") into placeOfExecution.
+1. PROPERTY ADDRESS: Extract the complete property address word-for-word exactly as given below "SCHEDULE OF THE FLAT". Stop before boundaries.
+2. RECEIPT FULL ADDRESS: Extract the complete, proper, full property address exactly as it should be printed on a formal payment receipt (including flat no, building, plot, sector, city).
+3. TITLES: For every person, strictly extract their prefix/title (e.g., "Mr.", "Mrs.", "Shri", "Smt.", "Ms.") into the "title" field.
+4. MULTIPLE PARTIES: Scan the entire document. If there are multiple sellers/purchasers, extract ALL of them into the arrays.
+5. BUILDING ADDRESS: STRICTLY extract ONLY the Plot No., Sector No., and Place Name. DO NOT include the Flat No.
+6. PAYMENTS: Extract all payment transactions mentioned. Set paymentType to "Part Payment" or "Full Payment". Extract amount, mode (Cheque, NEFT, RTGS, Cash), date, Bank Name, and transactionDetails.
+7. AGREEMENT DATE: Look for the Agreement for Sale Date. Extract the Day (e.g. "15th" or "21st"), Month (e.g. "October"), and Year (e.g. "2026") into their specific variables.
+8. NEW CIDCO FIELDS: Look for Application No., Application Date, Sale Permission Letter No. (CIDCO/AEO/...), and Sale Permission Date.
+9. FLOOR & EXECUTION: Extract the floor level (e.g., "4th") into floorNo. Extract Place of Execution (e.g., "Mumbai") into placeOfExecution.
           
           If a specific value is not found, leave the string empty ("").`,
         },
@@ -265,10 +288,11 @@ router.post("/api/extract", upload.single("document"), async (req, res) => {
       ],
     });
 
-    fs.unlinkSync(filePath);
+    safeUnlink(filePath);
     res.json(JSON.parse(response.choices[0].message.content));
   } catch (error) {
-    if (req.file && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+    console.error(`Autofill API Error | User: ${userLabel} |`, error.message);
+    safeUnlink(filePath);
     res
       .status(500)
       .json({ success: false, message: `Backend error: ${error.message}` });
@@ -279,18 +303,23 @@ router.post("/api/extract", upload.single("document"), async (req, res) => {
 // 2. PAN CARD ROUTE
 // ==========================================
 router.post("/extract-pan", upload.single("image"), async (req, res) => {
+  const filePath = req.file?.path;
+  const userLabel = getUserLabel(req);
+
   try {
-    if (!req.file)
+    if (!req.file) {
       return res
         .status(400)
         .json({ success: false, message: "No image uploaded." });
+    }
 
-    console.log("--> RUNNING PAN EXTRACTION WITH GPT-4o STRICT OUTPUTS <--");
+    console.log(
+      `--> RUNNING PAN EXTRACTION WITH GPT-4o STRICT OUTPUTS | User: ${userLabel} <--`,
+    );
     const mimeType = req.file.mimetype;
-    const filePath = req.file.path;
 
     if (!mimeType.startsWith("image/")) {
-      fs.unlinkSync(filePath);
+      safeUnlink(filePath);
       return res
         .status(400)
         .json({ success: false, message: "Unsupported file type." });
@@ -328,10 +357,10 @@ router.post("/extract-pan", upload.single("image"), async (req, res) => {
           content: `You are a highly precise OCR data extractor for Indian PAN cards. TODAY'S DATE: ${currentDate}.
           
           RULES:
-          - "extractedName": The perfect full name printed on the card. Do NOT include the Father's Name.
-          - "panNumber": The exact 10-character alphanumeric PAN number.
-          - "age": Calculate the exact current age in years using the Date of Birth on the card and TODAY'S DATE (${currentDate}). Return just the number.
-          - "title": Determine the gender from the name/photo, then pick exactly ONE title: "Mr.", "Mrs.", "Ms.", "Smt.", "Shri.". 
+- "extractedName": The perfect full name printed on the card. Do NOT include the Father's Name.
+- "panNumber": The exact 10-character alphanumeric PAN number.
+- "age": Calculate the exact current age in years using the Date of Birth on the card and TODAY'S DATE (${currentDate}). Return just the number.
+- "title": Determine the gender from the name/photo, then pick exactly ONE title: "Mr.", "Mrs.", "Ms.", "Smt.", "Shri.". 
           If a specific value is not found, leave the string empty ("").`,
         },
         {
@@ -350,11 +379,11 @@ router.post("/extract-pan", upload.single("image"), async (req, res) => {
       ],
     });
 
-    fs.unlinkSync(filePath);
+    safeUnlink(filePath);
     res.json(JSON.parse(response.choices[0].message.content));
   } catch (error) {
-    console.error("PAN Extraction API Error:", error);
-    if (req.file && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+    console.error(`PAN Extraction API Error | User: ${userLabel} |`, error);
+    safeUnlink(filePath);
     res
       .status(500)
       .json({ success: false, message: "Failed to process PAN card image." });
@@ -365,12 +394,17 @@ router.post("/extract-pan", upload.single("image"), async (req, res) => {
 // 3. AI CHATBOT ROUTE
 // ==========================================
 router.post("/api/ai-clause", async (req, res) => {
+  const userLabel = getUserLabel(req);
+
   try {
     const { prompt } = req.body;
-    if (!prompt)
+    if (!prompt) {
       return res
         .status(400)
         .json({ success: false, message: "No prompt provided." });
+    }
+
+    console.log(`--> RUNNING AI CLAUSE WITH GPT-4o | User: ${userLabel} <--`);
 
     const completion = await openai.chat.completions.create({
       model: "gpt-4o",
@@ -387,6 +421,7 @@ router.post("/api/ai-clause", async (req, res) => {
 
     res.json({ success: true, reply: completion.choices[0].message.content });
   } catch (error) {
+    console.error(`AI Clause API Error | User: ${userLabel} |`, error.message);
     res.status(500).json({ success: false, message: error.message });
   }
 });
