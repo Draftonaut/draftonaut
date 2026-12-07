@@ -123,7 +123,7 @@ export const declarationTemplate = (data) => {
         </p>
 
         <p style="margin-bottom: 20px;">
-            ${s_PronounSubj} have sale the in <strong>${fullPropertyAddress}</strong> (hereinafter called the "said ${pTypeTitle}"), to <strong style="white-space: nowrap;">${purchaserNames}</strong>, vide an agreement for sale dated <strong>${agreementDay}</strong> day of <strong>${agreementMonth}</strong>, 20<strong>${agreementYear}</strong>.
+            ${s_PronounSubj} have sale the in <strong>${fullPropertyAddress}</strong> (hereinafter called the "said ${pTypeTitle}"), to <strong style="white-space: nowrap;">${purchaserNames}</strong>, vide an agreement for sale dated <strong>${agreementDay} day of ${agreementMonth}, 20${agreementYear}</strong>.
         </p>
 
         <p style="margin-bottom: 20px;">

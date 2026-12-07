@@ -122,7 +122,7 @@ export const indemnityBondTemplate = (data) => {
         </h2>
 
         <p style="margin-bottom: 20px;">
-            THIS INDENTURE OF INDEMNITY BOND is executed, <strong>${placeOfExec}</strong> on this <strong>${footerDay}</strong> day of <strong>${footerMonth}</strong>, 20<strong>${footerYear}</strong>.
+            THIS INDENTURE OF INDEMNITY BOND is executed, <strong>${placeOfExec}</strong> on this <strong>${footerDay} day of ${footerMonth}, 20${footerYear}</strong>.
         </p>
 
         <p style="margin-bottom: 20px;">
@@ -162,7 +162,7 @@ export const indemnityBondTemplate = (data) => {
         </p>
 
         <p style="margin-bottom: 40px;">
-            In <strong>WITNESS WHEREOF</strong> ${s_PronounSubj} have set and subscribed ${s_PronounPoss} hands to this bond of indemnity on this <strong>${footerDay}</strong> day of <strong>${footerMonth}</strong>, 20<strong>${footerYear}</strong>.
+            In <strong>WITNESS WHEREOF</strong> ${s_PronounSubj} have set and subscribed ${s_PronounPoss} hands to this bond of indemnity on this <strong>${footerDay} day of ${footerMonth}, 20${footerYear}</strong>.
         </p>
 
         <!-- FIXED: DOCX-safe invisible table, strictly pinned to the right, fully stacked signatures inside -->

@@ -14,6 +14,13 @@ export const consentLetterTemplate = (data) => {
   // Grammatical Logic for Sellers
   const isMultiSeller = data.sellers && data.sellers.length > 1;
 
+  // Dynamic "Adult" Grammar Logic
+  const getAdultText = (count) => {
+    if (count === 1) return "an adult, Indian Inhabitant";
+    if (count === 2) return "both adults, Indian Inhabitants";
+    return "all adults, Indian Inhabitants";
+  };
+
   // Helper Functions for Formatting with BOLD tags
   const formatPurchasersWithPan = () => {
     if (!data.purchasers || data.purchasers.length === 0)
@@ -22,7 +29,7 @@ export const consentLetterTemplate = (data) => {
     let parts = data.purchasers.map((p, i) => {
       const prefix = p.title ? `${p.title} ` : "";
       // Added nowrap to prevent name breaking inline
-      const base = `${prefix}<strong style="white-space: nowrap;">${p.name}</strong>, aged about <strong>${p.age}</strong> years, having (Pan No. <strong>${p.pan}</strong>)`;
+      const base = `${prefix}<strong style="white-space: nowrap;">${p.name}</strong>, aged about <strong>${p.age}</strong> years, having (PAN No. <strong>${p.pan}</strong>)`;
       return data.purchasers.length === 1 ? base : `${i + 1}) ${base}`;
     });
 
@@ -36,10 +43,7 @@ export const consentLetterTemplate = (data) => {
       namesString = `${parts.join(", ")}, & ${last}`;
     }
 
-    const adultText =
-      data.purchasers.length === 1
-        ? "an adult, Indian Inhabitant"
-        : "all adults, Indian Inhabitants";
+    const adultText = getAdultText(data.purchasers.length);
     return `${namesString}, ${adultText}, residing at <strong>${data.purchaserAddress || data.commonAddress || "(PURCHASER ADDRESS)"}</strong>`;
   };
 
@@ -97,7 +101,7 @@ export const consentLetterTemplate = (data) => {
 
       <!-- Subject Line -->
       <p style="margin-bottom: 24px; font-weight: bold; padding-left: 20px; text-indent: -20px;">
-        Subject: Consent Letter from the PURCHASER/GIFT/ RELEASE for Transfer of <strong>${data.propertyAddress || "…………………."}</strong>
+        Subject: Consent Letter from the PURCHASER${isMultiPurchaser ? "S" : ""}/GIFT/RELEASE for Transfer of <strong>${data.propertyAddress || "…………………."}</strong>
       </p>
 
       <p style="margin-bottom: 16px;">Sir/Madam,</p>
@@ -122,7 +126,7 @@ export const consentLetterTemplate = (data) => {
         ${pProSubj} therefore request you to kindly take this consent letter on record and approve the application for transfer of the above-mentioned ${pTypeTitle.toLowerCase()} at the earliest.
       </p>
 
-      <p style="margin-bottom: 60px;">Thanking you.</p>
+      <p style="margin-bottom: 60px;">Thanking you,</p>
 
       <!-- Signatures Table (DOCX-safe alignment) -->
       <table style="width: 100%; border: none; margin-top: 40px; border-collapse: collapse;">

@@ -9,10 +9,11 @@ export const nocTemplate = (data) => {
   const sellers = data.sellers || [];
   const isMultiSeller = sellers.length > 1;
   const sProSubj = isMultiSeller ? "We" : "I";
-  const sProSubjLower = isMultiSeller ? "we" : "i";
+  const sProSubjLower = isMultiSeller ? "we" : "I";
   const sProObj = isMultiSeller ? "us" : "me";
   const sProPoss = isMultiSeller ? "our" : "my";
   const sIsAre = isMultiSeller ? "are" : "is";
+  const sAmAre = isMultiSeller ? "are" : "am";
   const sMember = isMultiSeller ? "members" : "member";
   const sOwner = isMultiSeller ? "owners" : "owner";
   const sTheyHeShe = isMultiSeller ? "they" : "he/she";
@@ -175,7 +176,7 @@ export const nocTemplate = (data) => {
         <p style="margin-bottom: 16px;">Dear Sir,</p>
 
         <p style="text-align: justify; margin-bottom: 16px;">
-          ${sProSubj}, ${formatSellers()}, undersigned ${sOwner} of the subject ${pTypeLower} would like to inform you that ${sProSubjLower} ${sIsAre} selling ${sProPoss} subject ${pTypeLower} to the ${pOwner} as below:
+          ${sProSubj}, ${formatSellers()}, undersigned ${sOwner} of the subject ${pTypeLower} would like to inform you that ${sProSubjLower} ${sAmAre} selling ${sProPoss} subject ${pTypeLower} to the ${pOwner} as below:
         </p>
 
         <p style="margin-bottom: 16px; padding-left: 20px;">
@@ -245,11 +246,11 @@ export const nocTemplate = (data) => {
         <p style="margin-bottom: 16px;">Dear Sir,</p>
 
         <p style="text-align: justify; margin-bottom: 16px;">
-          ${sProSubj}, ${formatSellers()}, ${sIsAre} the bonafide ${sMember} of the Society in respect of <strong>${data.propertyAddress || "(Full Property Address)"}</strong>.
+          ${sProSubj}, ${formatSellers()}, ${sAmAre} the bonafide ${sMember} of the Society in respect of <strong>${data.propertyAddress || "(Full Property Address)"}</strong>.
         </p>
 
         <p style="text-align: justify; margin-bottom: 16px;">
-          Due to personal reasons, ${sProSubjLower} ${sIsAre} unable to continue as ${sMember} of the Society and have therefore decided to sell the above-mentioned ${pTypeLower} along with the parking space for valuable consideration.
+          Due to personal reasons, ${sProSubjLower} ${sAmAre} unable to continue as ${sMember} of the Society and have therefore decided to sell the above-mentioned ${pTypeLower} along with the parking space for valuable consideration.
         </p>
 
         <p style="text-align: justify; margin-bottom: 16px;">
