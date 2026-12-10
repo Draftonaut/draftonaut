@@ -32,6 +32,7 @@ You must draft the Ownership History recitals using the EXACT SAME drafting styl
 STRICT EXCLUSIONS:
 IGNORE generic statutory background clauses regarding CIDCO's incorporation or government acquisition of land.
 START the history directly with the actual property-specific allotment or lease of the exact plot.
+OMIT PAST PAYMENT & POSSESSION BOILERPLATE: Strictly ignore and exclude any clauses stating that the present Seller (or any prior owner) made full and final payment or took possession of the flat (e.g., "AND WHEREAS The present SELLER made full and final payment of the said Flat and took over possession of the said Flat in her custody."). Since these are completed past events and we are drafting a new agreement, all such historical payment, receipt, and possession-handover recitals are irrelevant and must be omitted.
 
 DRAFTING REQUIREMENTS:
 1. Extract EVERY specific ownership transaction present in the document.

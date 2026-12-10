@@ -1,19 +1,22 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 
 import bgImage from "../assets/pcbg.png";
 import logo from "../assets/logo.png";
+import { buildRishiVohraPreviewDocument } from "../templates/RishiVohraAgreementTemplate";
 
 function UploadDocument() {
   const navigate = useNavigate();
-  const scrollRef = useRef(null);
   const fileInputRef = useRef(null);
 
   const [isExtracting, setIsExtracting] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [activeFileName, setActiveFileName] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
 
   // =========================================================================
-  // USER CUSTOM GRADIENT STYLE
+  // ORIGINAL CUSTOM GRADIENT STYLE
   // =========================================================================
   const gradientStyle = {
     backgroundColor: "#8D81F2",
@@ -22,53 +25,60 @@ function UploadDocument() {
   };
 
   // =========================================================================
-  // SCROLL ANIMATION OBSERVER
-  // =========================================================================
-  useEffect(() => {
-    const observerOptions = {
-      root: scrollRef.current,
-      rootMargin: "50px",
-      threshold: 0.1,
-    };
-
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("is-visible");
-          observer.unobserve(entry.target);
-        }
-      });
-    }, observerOptions);
-
-    const elements = document.querySelectorAll(
-      ".animate-on-scroll:not(.is-visible)",
-    );
-    elements.forEach((el) => observer.observe(el));
-
-    return () => observer.disconnect();
-  }, []);
-
-  // =========================================================================
-  // PERFECT ROUTING LOGIC
+  // ROUTING LOGIC
   // =========================================================================
   const proceedToNextPage = (historyText = "") => {
     const currentFlow = localStorage.getItem("currentFlow");
+    const selectedDocs = JSON.parse(
+      localStorage.getItem("selectedDocuments") || "[]",
+    );
+    const savedFormat = localStorage.getItem("agreementFormat");
+
+    const isRishiVohra =
+      savedFormat === "rishi-vohra" ||
+      selectedDocs.includes("Rishi Vohra Agreement for Sale") ||
+      selectedDocs.includes("Rishi Rohra Agreement for Sale");
 
     if (currentFlow === "SaleDeed") {
       navigate("/sale-deed-preview", { state: { newHistory: historyText } });
+    } else if (isRishiVohra) {
+      const formData = JSON.parse(
+        localStorage.getItem("agreementForm") || "{}",
+      );
+      localStorage.setItem("ownershipHistory", historyText || "");
+
+      const previewDoc = buildRishiVohraPreviewDocument(formData, historyText);
+      localStorage.setItem("generatedDocuments", JSON.stringify([previewDoc]));
+      localStorage.setItem("agreementFormat", "rishi-vohra");
+
+      navigate("/document-preview");
     } else {
       navigate("/generate-agreement", { state: { newHistory: historyText } });
     }
   };
 
   // =========================================================================
-  // UPLOAD HANDLER
+  // UPLOAD HANDLER (PDF, DOC, DOCX ONLY)
   // =========================================================================
-  const handleFileUpload = async (event) => {
-    const file = event.target.files[0];
+  const processFile = async (file) => {
     if (!file) return;
+    setErrorMessage("");
 
+    const allowedExtensions = [".pdf", ".doc", ".docx"];
+    const fileName = file.name.toLowerCase();
+    const isValidFile = allowedExtensions.some((ext) => fileName.endsWith(ext));
+
+    if (!isValidFile) {
+      setErrorMessage(
+        "Unsupported file format. Please upload a PDF, DOC, or DOCX document.",
+      );
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+
+    setActiveFileName(file.name);
     setIsExtracting(true);
+
     const formData = new FormData();
     formData.append("document", file);
 
@@ -80,32 +90,53 @@ function UploadDocument() {
       );
 
       if (response.data.success) {
+        const extractedText = response.data.history || "";
         localStorage.setItem(
           "extractedHistory",
-          JSON.stringify([response.data.history || ""]),
+          JSON.stringify([extractedText]),
         );
-        proceedToNextPage(response.data.history || "");
+        proceedToNextPage(extractedText);
       } else {
-        alert(
-          "Extraction failed: " + (response.data.message || "Unknown error"),
+        setErrorMessage(
+          response.data.message || "Could not extract history from this file.",
         );
       }
     } catch (error) {
-      console.error("Error uploading route:", error);
-      alert(
-        "Server error: " +
-          (error.response?.data?.message ||
-            "Failed to extract history. Check your file format."),
+      console.error("Error uploading document:", error);
+      setErrorMessage(
+        error.response?.data?.message ||
+          "Failed to process document. Please verify the file and try again.",
       );
     } finally {
       setIsExtracting(false);
-      event.target.value = "";
+      setActiveFileName("");
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
-  // =========================================================================
-  // SKIP HANDLER
-  // =========================================================================
+  const handleFileUpload = (event) => {
+    const file = event.target.files?.[0];
+    processFile(file);
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    if (!isExtracting) setIsDragging(true);
+  };
+
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
+    if (isExtracting) return;
+    const file = e.dataTransfer.files?.[0];
+    processFile(file);
+  };
+
   const handleSkip = () => {
     localStorage.removeItem("extractedHistory");
     proceedToNextPage("");
@@ -115,31 +146,13 @@ function UploadDocument() {
     <>
       <style>
         {`
-          @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap');
+          @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500;600;700&family=Inter:wght@400;500;600&family=Poppins:wght@300;400;500;600&display=swap');
 
-          /* Font Setup */
           .font-futura { font-family: "Futura PT", system-ui, -apple-system, sans-serif; }
+          .font-ui { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
           .font-poppins { font-family: 'Poppins', sans-serif; }
           .font-pp-agrandir { font-family: 'PP Agrandir', "Futura PT", system-ui, sans-serif; }
-          
-          /* Custom Scrollbar */
-          .custom-slim-scroll::-webkit-scrollbar { width: 6px; }
-          .custom-slim-scroll::-webkit-scrollbar-track { background: transparent; }
-          .custom-slim-scroll::-webkit-scrollbar-thumb { background-color: rgba(203, 213, 225, 0.8); border-radius: 0px; }
-          .custom-slim-scroll::-webkit-scrollbar-thumb:hover { background-color: rgba(148, 163, 184, 0.9); }
 
-          /* Animations */
-          .animate-pulse-slow { animation: pulseSlow 2s infinite; }
-          @keyframes pulseSlow { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
-
-          .animate-on-scroll {
-            opacity: 0;
-            transform: translateY(40px);
-            transition: opacity 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
-          }
-          .animate-on-scroll.is-visible { opacity: 1; transform: translateY(0); }
-
-          /* Clip-type Animations */
           @keyframes clipReveal {
             0% { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); }
             100% { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
@@ -149,11 +162,19 @@ function UploadDocument() {
           .type-2 { animation: clipReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.5s forwards; white-space: nowrap; }
           .type-3 { animation: clipReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.8s forwards; white-space: nowrap; }
           .type-4 { animation: clipReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) 1.1s forwards; }
+
+          @keyframes indeterminate {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(300%); }
+          }
+          .animate-progress {
+            animation: indeterminate 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+          }
         `}
       </style>
 
       <div className="fixed inset-0 w-full overflow-hidden font-futura flex bg-slate-50">
-        {/* ================= LEFT SIDE: LOGO, TYPEWRITER TEXT & SUBTEXT ================= */}
+        {/* ================= LEFT SIDE: EXACT ORIGINAL HERO ================= */}
         <div
           className="absolute inset-0 z-0 hidden lg:block"
           style={{
@@ -182,12 +203,9 @@ function UploadDocument() {
           </p>
         </div>
 
-        {/* ================= RIGHT SIDE: FORM ================= */}
-        <div
-          ref={scrollRef}
-          className="absolute right-0 top-0 h-full w-full lg:w-1/2 z-20 flex flex-col bg-white/95 backdrop-blur-md shadow-2xl overflow-y-auto custom-slim-scroll border-l border-slate-200/50"
-        >
-          {/* MOBILE LOGO HEADER */}
+        {/* ================= RIGHT SIDE: FULL-WIDTH WORKSPACE ================= */}
+        <div className="absolute right-0 top-0 h-full w-full lg:w-1/2 z-20 flex flex-col bg-white lg:border-l lg:border-slate-200/80 font-ui antialiased">
+          {/* Mobile Header */}
           <div
             className="w-full flex justify-center lg:hidden py-2 shadow-sm shrink-0"
             style={gradientStyle}
@@ -195,138 +213,186 @@ function UploadDocument() {
             <img
               src={logo}
               alt="Logo"
-              className="h-14 object-contain brightness-0 invert cursor-pointer"
+              className="h-12 object-contain brightness-0 invert cursor-pointer"
               onClick={() => navigate("/")}
             />
           </div>
 
-          <div className="w-full flex flex-col px-5 sm:px-10 lg:px-12 max-w-5xl mx-auto lg:pt-10 pb-20 space-y-10 min-h-full justify-center">
-            {/* Header Title */}
+          {/* Top Header Section */}
+          <div className="px-6 sm:px-10 lg:px-12 xl:px-16 pt-8 lg:pt-12 pb-6 border-b border-slate-100 shrink-0">
+            <div className="flex items-center gap-2 text-xs font-medium text-slate-400 mb-2.5">
+              <span className="text-slate-900">Property History</span>
+              <span>/</span>
+              <span>Optional</span>
+            </div>
+            <h1 className="font-pp-agrandir text-2xl sm:text-[2rem] font-medium text-slate-950 tracking-tight leading-tight">
+              Extract chain of title
+            </h1>
+            <p className="text-sm text-slate-500 mt-1.5 leading-relaxed max-w-xl">
+              Upload the previous Sale Deed or Agreement for Sale. We will
+              extract the ownership recitals and insert them into your draft.
+            </p>
+          </div>
+
+          {/* Main Workspace Area */}
+          <div className="flex-1 flex flex-col px-6 sm:px-10 lg:px-12 xl:px-16 py-8 overflow-y-auto">
             <div
-              className="border-b border-slate-100 pb-6 text-left pt-6 lg:pt-0 animate-on-scroll"
-              style={{ transitionDelay: "0.1s" }}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              className={`relative flex-1 min-h-70 max-h-105 flex flex-col items-center justify-center rounded-xl border border-dashed transition-all duration-150 ${
+                isDragging
+                  ? "border-[#8D81F2] bg-[#8D81F2]/4 ring-4 ring-[#8D81F2]/10"
+                  : errorMessage
+                    ? "border-red-300 bg-red-50/30"
+                    : "border-slate-300 bg-slate-50/60 hover:border-slate-400 hover:bg-slate-50"
+              }`}
             >
-              <div className="inline-block font-poppins bg-[#f8f7ff] text-[#8D81F2] font-medium text-[10px] px-3 py-1.5 mb-3 rounded-none tracking-widest uppercase border-[0.5px] border-[#efedff]">
-                Smart AI Processing
-              </div>
-              <h1 className="font-pp-agrandir text-2xl lg:text-3xl font-medium text-slate-900 mb-2 tracking-tight">
-                Extract Property History
-              </h1>
-              <p className="font-poppins text-slate-500 text-sm font-light">
-                Upload the previous agreement to instantly extract the complete
-                legal chain of title. Our system will draft the clauses directly
-                into your new document.
-              </p>
+              <input
+                type="file"
+                accept=".pdf, .doc, .docx, application/pdf, application/msword, application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                onChange={handleFileUpload}
+                className="hidden"
+                id="history-file-input"
+                ref={fileInputRef}
+                disabled={isExtracting}
+              />
+
+              {!isExtracting ? (
+                <label
+                  htmlFor="history-file-input"
+                  className="w-full h-full flex flex-col items-center justify-center p-8 text-center cursor-pointer select-none"
+                >
+                  <div
+                    className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 border transition-colors ${
+                      isDragging
+                        ? "bg-[#8D81F2] border-[#8D81F2] text-white"
+                        : "bg-white border-slate-200 text-slate-700 shadow-xs"
+                    }`}
+                  >
+                    <svg
+                      className="w-5 h-5"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      strokeWidth="1.75"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"
+                      />
+                    </svg>
+                  </div>
+
+                  <p className="text-base font-medium text-slate-900">
+                    {isDragging ? (
+                      "Drop file to start extraction"
+                    ) : (
+                      <>
+                        <span className="text-[#0169fe] hover:underline">
+                          Click to upload
+                        </span>{" "}
+                        or drag and drop
+                      </>
+                    )}
+                  </p>
+                  <p className="text-xs text-slate-500 mt-1.5">
+                    PDF, DOC, or DOCX only
+                  </p>
+                </label>
+              ) : (
+                <div className="p-8 flex flex-col items-center justify-center text-center w-full">
+                  <div className="w-11 h-11 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-center mb-4">
+                    <svg
+                      className="w-5 h-5 text-[#8D81F2] animate-pulse"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      strokeWidth="1.75"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"
+                      />
+                    </svg>
+                  </div>
+
+                  <p className="text-sm font-medium text-slate-900 truncate max-w-xs">
+                    {activeFileName || "Analyzing document..."}
+                  </p>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Extracting historical recitals &amp; ownership chain
+                  </p>
+
+                  <div className="w-full max-w-65 h-1 bg-slate-200 rounded-full overflow-hidden mt-5">
+                    <div className="w-1/3 h-full bg-[#8D81F2] rounded-full animate-progress" />
+                  </div>
+                </div>
+              )}
             </div>
 
-            {/* ================= UPLOAD SECTION ================= */}
-            <section
-              className="animate-on-scroll"
-              style={{ transitionDelay: "0.2s" }}
-            >
-              <div className="relative p-8 md:p-12 bg-[#fcfdff] border-[0.5px] border-slate-200 shadow-sm rounded-none text-center">
-                <input
-                  type="file"
-                  accept=".pdf, .png, .jpg, .jpeg, .doc, .docx, application/msword, application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                  onChange={handleFileUpload}
-                  className="hidden"
-                  id="azure-history-upload"
-                  ref={fileInputRef}
-                  disabled={isExtracting}
-                />
-
-                <label
-                  htmlFor="azure-history-upload"
-                  className={`flex flex-col items-center justify-center w-full py-12 px-4 border-2 border-dashed border-slate-300 hover:border-[#8D81F2] bg-white transition-all cursor-pointer group ${
-                    isExtracting ? "opacity-60 cursor-not-allowed" : ""
-                  }`}
-                >
-                  <svg
-                    className="w-10 h-10 mb-4 text-slate-400 group-hover:text-[#8D81F2] transition-colors"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="1.5"
-                      d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                    />
-                  </svg>
-                  <span className="font-poppins text-sm font-bold text-slate-700 group-hover:text-[#8D81F2] transition-colors tracking-wide">
-                    CLICK TO UPLOAD PREVIOUS AGREEMENT
-                  </span>
-                  <span className="font-poppins text-xs text-slate-400 mt-2 font-medium">
-                    Supported formats: PDF, DOC, DOCX, JPG, PNG
-                  </span>
-                </label>
-
-                {/* Loading Overlay */}
-                {isExtracting && (
-                  <div className="absolute inset-0 bg-white/90 z-20 flex flex-col items-center justify-center backdrop-blur-sm border border-slate-200">
-                    <svg
-                      className="animate-spin w-10 h-10 text-[#8D81F2] mb-4"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                    >
-                      <circle
-                        className="opacity-25"
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                      ></circle>
-                      <path
-                        className="opacity-75"
-                        fill="currentColor"
-                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                      ></path>
-                    </svg>
-                    <span className="font-poppins text-sm font-bold text-[#8D81F2] tracking-widest uppercase">
-                      AI is analyzing history...
-                    </span>
-                    <span className="font-poppins text-xs text-slate-500 mt-2">
-                      This may take a moment for large files.
-                    </span>
-                  </div>
-                )}
-              </div>
-            </section>
-
-            {/* ================= FOOTER ================= */}
-            <div className="flex flex-col sm:flex-row items-center justify-between mt-10 pt-6 border-t border-slate-100 gap-4 animate-on-scroll">
-              <button
-                onClick={() => navigate(-1)}
-                className="font-poppins w-full sm:w-auto px-6 py-3 md:py-4 text-sm font-medium text-slate-600 bg-[#f8f9fb] border border-slate-200 hover:bg-slate-100 transition-colors uppercase tracking-wide rounded-none"
-                disabled={isExtracting}
-              >
-                Back
-              </button>
-
-              <button
-                onClick={handleSkip}
-                style={gradientStyle}
-                className="font-pp-agrandir w-full sm:w-auto text-white px-8 py-3 md:py-4 text-sm font-medium shadow-lg hover:shadow-xl hover:shadow-[#8D81F2]/20 hover:opacity-95 active:scale-[0.98] transition-all rounded-none uppercase tracking-wide flex justify-center items-center gap-2"
-                disabled={isExtracting}
-              >
-                SKIP THIS STEP
+            {/* Inline Error */}
+            {errorMessage && (
+              <div className="mt-4 flex items-start gap-2.5 text-xs text-red-600 bg-red-50 border border-red-200/80 rounded-lg px-4 py-3">
                 <svg
-                  className="w-4 h-4"
+                  className="w-4 h-4 shrink-0 mt-0.5"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
+                  strokeWidth="2"
                 >
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M14 5l7 7m0 0l-7 7m7-7H3"
+                    d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"
                   />
                 </svg>
-              </button>
+                <span>{errorMessage}</span>
+              </div>
+            )}
+
+            {/* Metadata Row */}
+            <div className="mt-4 flex items-center justify-between text-xs text-slate-400">
+              <span>Encrypted upload · Processed privately</span>
+              <span>DOC / DOCX / PDF</span>
             </div>
+          </div>
+
+          {/* Sticky Bottom Action Bar */}
+          <div className="px-6 sm:px-10 lg:px-12 xl:px-16 py-5 border-t border-slate-100 bg-white flex items-center justify-between gap-4 shrink-0">
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              disabled={isExtracting}
+              className="font-poppins px-5 py-2.5 text-sm font-medium text-slate-600 bg-[#f8f9fb] border border-slate-200 hover:bg-slate-100 rounded-lg transition-colors disabled:opacity-50"
+            >
+              ← Back
+            </button>
+
+            <button
+              type="button"
+              onClick={handleSkip}
+              style={gradientStyle}
+              disabled={isExtracting}
+              className="font-pp-agrandir inline-flex items-center gap-2 px-7 py-3 text-sm font-medium text-white shadow-lg hover:shadow-xl hover:shadow-[#8D81F2]/20 hover:opacity-95 active:scale-[0.98] rounded-lg transition-all uppercase tracking-wide disabled:opacity-50"
+            >
+              SKIP THIS STEP
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                strokeWidth="2"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M14 5l7 7m0 0l-7 7m7-7H3"
+                />
+              </svg>
+            </button>
           </div>
         </div>
       </div>

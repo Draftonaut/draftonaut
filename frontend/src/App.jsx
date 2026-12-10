@@ -48,16 +48,8 @@ import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsConditions from "./pages/TermsConditions";
 import RefundPolicy from "./pages/RefundPolicy";
 
-function ProtectedRoute({ children }) {
-  const [user, setUser] = useState(undefined);
+function ProtectedRoute({ user, children }) {
   const location = useLocation();
-
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-    });
-    return () => unsubscribe();
-  }, []);
 
   if (user === undefined) {
     return (
@@ -85,6 +77,15 @@ function ProtectedRoute({ children }) {
 }
 
 function App() {
+  const [user, setUser] = useState(undefined);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+    });
+    return () => unsubscribe();
+  }, []);
+
   return (
     <BrowserRouter>
       <Routes>
@@ -103,7 +104,7 @@ function App() {
         <Route
           path="/all-documents"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute user={user}>
               <AllDocuments />
             </ProtectedRoute>
           }
@@ -111,7 +112,7 @@ function App() {
         <Route
           path="/document-generator"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute user={user}>
               <DocumentGenerator />
             </ProtectedRoute>
           }
@@ -119,7 +120,7 @@ function App() {
         <Route
           path="/client-payments"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute user={user}>
               <ClientPayments />
             </ProtectedRoute>
           }
@@ -127,7 +128,7 @@ function App() {
         <Route
           path="/new-agreement"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute user={user}>
               <NewAgreement />
             </ProtectedRoute>
           }
@@ -135,7 +136,7 @@ function App() {
         <Route
           path="/upload-document"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute user={user}>
               <UploadDocument />
             </ProtectedRoute>
           }
@@ -143,7 +144,7 @@ function App() {
         <Route
           path="/review-data"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute user={user}>
               <ReviewData />
             </ProtectedRoute>
           }
@@ -151,7 +152,7 @@ function App() {
         <Route
           path="/ownership-history"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute user={user}>
               <OwnershipHistory />
             </ProtectedRoute>
           }
@@ -159,7 +160,7 @@ function App() {
         <Route
           path="/generate-agreement"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute user={user}>
               <GenerateAgreement />
             </ProtectedRoute>
           }
@@ -167,7 +168,7 @@ function App() {
         <Route
           path="/draft/:id"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute user={user}>
               <GenerateAgreement />
             </ProtectedRoute>
           }
@@ -175,7 +176,7 @@ function App() {
         <Route
           path="/document-preview"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute user={user}>
               <DocumentPreview />
             </ProtectedRoute>
           }
@@ -184,7 +185,7 @@ function App() {
         <Route
           path="/sale-deed"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute user={user}>
               <SaleDeed />
             </ProtectedRoute>
           }
@@ -192,7 +193,7 @@ function App() {
         <Route
           path="/sale-deed-preview"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute user={user}>
               <SaleDeedPreview />
             </ProtectedRoute>
           }
@@ -202,7 +203,7 @@ function App() {
         <Route
           path="/new-sale-deed-format"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute user={user}>
               <RishiVohraSaleDeed />
             </ProtectedRoute>
           }
@@ -210,7 +211,7 @@ function App() {
         <Route
           path="/rishi-vohra-sale-deed-preview"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute user={user}>
               <RishiVohraSaleDeedTemplate />
             </ProtectedRoute>
           }
@@ -219,7 +220,7 @@ function App() {
         <Route
           path="/mou"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute user={user}>
               <Mou />
             </ProtectedRoute>
           }
@@ -227,7 +228,7 @@ function App() {
         <Route
           path="/mou-preview"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute user={user}>
               <MouTemplate />
             </ProtectedRoute>
           }
@@ -236,7 +237,7 @@ function App() {
         <Route
           path="/new-common-form-gift-deed"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute user={user}>
               <CommonFormGiftDeedInput />
             </ProtectedRoute>
           }
@@ -244,7 +245,7 @@ function App() {
         <Route
           path="/common-form-gift-deed-preview"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute user={user}>
               <CommonFormTemplate />
             </ProtectedRoute>
           }
@@ -253,7 +254,7 @@ function App() {
         <Route
           path="/heirship"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute user={user}>
               <NewHeirship />
             </ProtectedRoute>
           }
@@ -261,7 +262,7 @@ function App() {
         <Route
           path="/new-will"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute user={user}>
               <NewWill />
             </ProtectedRoute>
           }
@@ -269,7 +270,7 @@ function App() {
         <Route
           path="/leave-and-license"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute user={user}>
               <LeaveAndLicense />
             </ProtectedRoute>
           }
@@ -277,13 +278,13 @@ function App() {
         <Route
           path="/reconveyance"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute user={user}>
               <Reconveyance />
             </ProtectedRoute>
           }
         />
 
-        <Route path="*" element={<Navigate to="/" />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );

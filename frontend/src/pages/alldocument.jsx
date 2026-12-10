@@ -138,6 +138,14 @@ function AllDocuments() {
       secretKeyword: "rishi vohra",
     },
     {
+      id: "Rishi Vohra Agreement for Sale",
+      title: "Agreement for Sale (Rishi Vohra)",
+      description:
+        "Customized Agreement for Sale format template for Rishi Vohra.",
+      type: "standalone",
+      secretKeyword: "rishi vohra",
+    },
+    {
       id: "Ramesh Damale Format",
       title: "Common Form (Ramesh Damale)",
       description: "Customized document format template for Ramesh Damale.",
@@ -247,28 +255,49 @@ function AllDocuments() {
 
     // EXACT ROUTING LOGIC
     if (selectedDocs.includes("New Sale Deed Format")) {
+      localStorage.removeItem("agreementFormat");
       navigate("/new-sale-deed-format");
+    } else if (
+      selectedDocs.includes("Rishi Vohra Agreement for Sale") ||
+      selectedDocs.includes("Rishi Rohra Agreement for Sale")
+    ) {
+      localStorage.setItem("currentFlow", "AgreementForSale");
+      localStorage.setItem("agreementFormat", "rishi-vohra");
+      navigate("/new-agreement", { state: { format: "rishi-vohra" } });
     } else if (selectedDocs.includes("Ramesh Damale Format")) {
+      localStorage.removeItem("agreementFormat");
       navigate("/document-generator");
     } else if (selectedDocs.includes("Sale Deed")) {
+      localStorage.removeItem("agreementFormat");
+      localStorage.setItem("currentFlow", "SaleDeed");
       navigate("/sale-deed");
     } else if (selectedDocs.includes("Agreement for Sale")) {
-      navigate("/new-agreement");
+      localStorage.setItem("currentFlow", "AgreementForSale");
+      localStorage.setItem("agreementFormat", "normal");
+      navigate("/new-agreement", { state: { format: "normal" } });
     } else if (selectedDocs.includes("MOU")) {
+      localStorage.removeItem("agreementFormat");
       navigate("/mou");
     } else if (selectedDocs.includes("Common Form Gift Deed")) {
+      localStorage.removeItem("agreementFormat");
       navigate("/new-common-form-gift-deed");
     } else if (selectedDocs.includes("Gift Deed")) {
+      localStorage.removeItem("agreementFormat");
       navigate("/new-gift-deed");
     } else if (selectedDocs.includes("Heirship")) {
+      localStorage.removeItem("agreementFormat");
       navigate("/heirship");
     } else if (selectedDocs.includes("Will")) {
+      localStorage.removeItem("agreementFormat");
       navigate("/new-will");
     } else if (selectedDocs.includes("Leave and License")) {
+      localStorage.removeItem("agreementFormat");
       navigate("/leave-and-license");
     } else if (selectedDocs.includes("Reconveyence Deed")) {
+      localStorage.removeItem("agreementFormat");
       navigate("/reconveyance");
     } else {
+      localStorage.removeItem("agreementFormat");
       navigate("/document-generator");
     }
   };
@@ -417,7 +446,7 @@ function AllDocuments() {
             <span className="clip-type type-3">SECONDS</span>
           </div>
           <p className="font-poppins text-[0.75rem] md:text-[1.1rem] lg:text-[1.1rem] leading-snug font-light mt-4 md:mt-5 clip-type type-4 text-[#0169fe] opacity-90 tracking-wide max-w-sm md:max-w-md lg:max-w-lg whitespace-normal drop-shadow-sm">
-            Say goodbye to manual paperwork. Generate flawless & accurate,
+            Say goodbye to manual paperwork. Generate flawless &amp; accurate,
             customized agreements instantly.
           </p>
         </div>
@@ -434,14 +463,14 @@ function AllDocuments() {
             />
           </div>
 
-          <div className="w-full flex flex-col px-5 sm:px-10 lg:px-12 max-w-5xl mx-auto lg:pt-10 pb-12">
+          <div className="w-full flex flex-col px-5 sm:px-10 lg:px-12 max-w-5xl mx-auto pt-4 lg:pt-6 pb-12">
             <div className="mb-3 flex items-center gap-2 animate-on-scroll">
-              <h1 className="font-pp-agrandir text-2xl mt-4 sm:text-3xl font-medium text-slate-900 tracking-tight">
+              <h1 className="font-pp-agrandir text-2xl sm:text-3xl font-medium text-slate-900 tracking-tight">
                 Select your Legal Templates
               </h1>
             </div>
 
-            <div className="relative mb-8 animate-on-scroll">
+            <div className="relative mb-6 animate-on-scroll">
               <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
                 <svg
                   className="w-5 h-5 text-slate-400"
