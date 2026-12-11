@@ -178,7 +178,7 @@ export const commonFormTemplate = (data) => {
   const considerationText = formatIndianCurrency(data.totalConsideration);
 
   // Mapped Auto-Fill Dates
-  const execDate = data?.executionDateFormatted || "_________________";
+  const execDate = "_________________";
   const appDate = data?.applicationDateFormatted || "______________";
   const letterDate = data?.cidcoLetterDateFormatted || "_______________";
   const place = data?.placeOfExecution || "_________________";

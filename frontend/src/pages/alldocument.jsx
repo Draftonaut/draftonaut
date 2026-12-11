@@ -132,18 +132,18 @@ function AllDocuments() {
     // HIDDEN DOCUMENTS
     {
       id: "New Sale Deed Format",
-      title: "Sale Deed (Rishi Vohra)",
+      title: "Sale Deed (Summer Shelter)",
       description: "Customized new sale deed format template.",
       type: "standalone",
-      secretKeyword: "rishi vohra",
+      secretKeyword: "summer shelter",
     },
     {
-      id: "Rishi Vohra Agreement for Sale",
-      title: "Agreement for Sale (Rishi Vohra)",
+      id: "Summer Shelter Agreement for Sale",
+      title: "Agreement for Sale (Summer Shelter)",
       description:
-        "Customized Agreement for Sale format template for Rishi Vohra.",
+        "Customized Agreement for Sale format template for Summer Shelter.",
       type: "standalone",
-      secretKeyword: "rishi vohra",
+      secretKeyword: "summer shelter",
     },
     {
       id: "Ramesh Damale Format",
@@ -257,10 +257,7 @@ function AllDocuments() {
     if (selectedDocs.includes("New Sale Deed Format")) {
       localStorage.removeItem("agreementFormat");
       navigate("/new-sale-deed-format");
-    } else if (
-      selectedDocs.includes("Rishi Vohra Agreement for Sale") ||
-      selectedDocs.includes("Rishi Rohra Agreement for Sale")
-    ) {
+    } else if (selectedDocs.includes("Summer Shelter Agreement for Sale")) {
       localStorage.setItem("currentFlow", "AgreementForSale");
       localStorage.setItem("agreementFormat", "rishi-vohra");
       navigate("/new-agreement", { state: { format: "rishi-vohra" } });
