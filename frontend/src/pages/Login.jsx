@@ -102,18 +102,18 @@ function Login() {
         <div className="flex-1 flex flex-col justify-end pt-[12vh] pb-6 px-7 z-10 pointer-events-none md:absolute md:top-1/2 md:-translate-y-1/2 md:justify-center md:pt-0 md:pb-0 md:px-0 md:right-[8%] lg:right-[12%] md:w-auto">
           <div className="flex flex-col items-start md:items-end text-left md:text-right text-[#0169FE]">
             <h1 className="text-[3rem] sm:text-[5.5rem] md:text-[8rem] lg:text-[9.5rem] leading-[0.85] tracking-normal font-['Barlow_Condensed',sans-serif] font-light clip-type type-1">
-              FAST.
+              CIDCO Ready.
             </h1>
             <h1 className="text-[3rem] sm:text-[5.5rem] md:text-[8rem] lg:text-[9.5rem] leading-[0.85]  tracking-normal font-['Barlow_Condensed',sans-serif] font-light clip-type type-2 mt-0.5">
-              RELIABLE.
+              Zero Hassle.
             </h1>
             <h1 className="text-[3rem] sm:text-[5.5rem] md:text-[8rem] lg:text-[9.5rem] leading-[0.85]  tracking-normal font-['Barlow_Condensed',sans-serif] font-light clip-type type-3 mt-0.5">
-              ACCURATE.
+              AI Platform.
             </h1>
 
             {/* Subtext Paragraph */}
             <p className="text-[0.95rem] md:text-[1.1rem] lg:text-[1.3rem] leading-snug font-light mt-3 md:mt-5 clip-type type-4 text-[#0169FE] tracking-wide max-w-65 md:max-w-105 lg:max-w-xl whitespace-normal">
-              Draft Smarter, Not Harder.
+              Built for CIDCO. Drafted in seconds.
             </p>
           </div>
         </div>

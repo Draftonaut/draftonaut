@@ -502,7 +502,7 @@ function Dashboard() {
 
   // Hero Typewriter Effect State
   const [typewriterText, setTypewriterText] = useState("");
-  const fullText = "Start create drafting using Draftonaut AI...";
+  const fullText = "Draft CIDCO Docs with AI + Automation.";
 
   const activeSession = sessions.find((s) => s.id === activeSessionId) || null;
 
