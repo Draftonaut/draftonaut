@@ -3,17 +3,21 @@ const express = require("express");
 const cors = require("cors");
 const multer = require("multer");
 const fs = require("fs");
+const crypto = require("crypto");
 const connectDB = require("./db");
 
 // Models
 const Agreement = require("./models/agreement");
 const Client = require("./models/client");
 const aiGenerateRoutes = require("./routes/aiGenerate");
+
 // --- LIGHTWEIGHT WHATSAPP IMPORTS (BAILEYS) ---
 const {
   makeWASocket,
   useMultiFileAuthState,
   DisconnectReason,
+  fetchLatestBaileysVersion,
+  Browsers,
 } = require("@whiskeysockets/baileys");
 const qrcode = require("qrcode-terminal");
 const pino = require("pino");
@@ -33,12 +37,12 @@ const historyRoutes = require("./routes/history");
 const app = express();
 
 // ==========================================
-// 1. UNIVERSAL CORS POLICY
+// 1. UNIVERSAL CORS POLICY (PATCH INCLUDED)
 // ==========================================
 app.use(
   cors({
     origin: "*",
-    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
   }),
 );
@@ -59,42 +63,82 @@ app.use(aiGenerateRoutes);
 // 2. LIGHTWEIGHT WHATSAPP CLIENT INITIALIZATION
 // ==========================================
 let sock;
+let isWhatsAppReady = false;
 
 async function connectToWhatsApp() {
-  const { state, saveCreds } = await useMultiFileAuthState("baileys_auth_info");
+  try {
+    const { state, saveCreds } =
+      await useMultiFileAuthState("baileys_auth_info");
+    const { version } = await fetchLatestBaileysVersion();
 
-  sock = makeWASocket({
-    auth: state,
-    printQRInTerminal: false,
-    logger: pino({ level: "silent" }),
-  });
+    sock = makeWASocket({
+      version,
+      auth: state,
+      browser: Browsers.ubuntu("Chrome"),
+      printQRInTerminal: false,
+      logger: pino({ level: "silent" }),
+    });
 
-  sock.ev.on("creds.update", saveCreds);
+    sock.ev.on("creds.update", saveCreds);
 
-  sock.ev.on("connection.update", (update) => {
-    const { connection, lastDisconnect, qr } = update;
+    sock.ev.on("connection.update", (update) => {
+      const { connection, lastDisconnect, qr } = update;
 
-    if (qr) {
-      console.log("\n==================================================");
-      console.log("Scan this QR code in WhatsApp to log in:");
-      qrcode.generate(qr, { small: true });
-      console.log("==================================================\n");
-    }
-
-    if (connection === "close") {
-      const shouldReconnect =
-        lastDisconnect.error?.output?.statusCode !== DisconnectReason.loggedOut;
-      console.log("Connection closed, reconnecting:", shouldReconnect);
-      if (shouldReconnect) {
-        connectToWhatsApp();
+      if (qr) {
+        console.log("\n==================================================");
+        console.log("Scan this QR code in WhatsApp to log in:");
+        qrcode.generate(qr, { small: true });
+        console.log("==================================================\n");
       }
-    } else if (connection === "open") {
-      console.log("✅ WhatsApp Client is ready and connected!");
-    }
-  });
+
+      if (connection === "close") {
+        isWhatsAppReady = false;
+        const statusCode = lastDisconnect?.error?.output?.statusCode;
+        const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
+        console.log(
+          `Connection closed (code: ${statusCode}), reconnecting:`,
+          shouldReconnect,
+        );
+        if (shouldReconnect) {
+          setTimeout(connectToWhatsApp, 3000);
+        }
+      } else if (connection === "open") {
+        isWhatsAppReady = true;
+        console.log("✅ WhatsApp Client is ready and connected!");
+      }
+    });
+  } catch (err) {
+    console.error("WhatsApp Init Error:", err.message);
+    setTimeout(connectToWhatsApp, 5000);
+  }
 }
 
 connectToWhatsApp();
+
+// Safe Baileys WhatsApp Sender Helper
+async function sendWhatsAppMessage(rawPhone, text) {
+  if (!sock || !isWhatsAppReady || !rawPhone) {
+    console.warn(
+      "⚠️ WhatsApp not connected or phone missing. Skipping message.",
+    );
+    return false;
+  }
+
+  try {
+    const digits = String(rawPhone).replace(/\D/g, "");
+    const formattedPhone =
+      digits.startsWith("91") && digits.length === 12
+        ? digits
+        : `91${digits.slice(-10)}`;
+    const chatId = `${formattedPhone}@s.whatsapp.net`;
+
+    await sock.sendMessage(chatId, { text });
+    return true;
+  } catch (err) {
+    console.error("WhatsApp Send Error:", err.message);
+    return false;
+  }
+}
 
 // ==========================================
 // 3. AZURE & OPENAI EXTRACTION CLIENTS
@@ -114,21 +158,21 @@ async function extractInfoWithGPT(text) {
     For dates, format them strictly as "YYYY-MM-DD" if possible.
     
     CRITICAL EXTRACTION RULES:
-    1. SOCIETY REGISTRATION: For "societyRegNo", extract the EXACT string with all slashes and brackets.
-    2. STRICT PAYMENT SEPARATION: 
-       - Token/Earnest money goes into "tokenAmount".
-       - BANK LOANS (e.g., Home Loan) MUST go into "loanBalanceAmount", "loanBankName", "loanBranch", etc. DO NOT put bank loans into the "partPayments" array.
-       - Only self-funded installments go into the "partPayments" array.
-    3. PART PAYMENTS ARRAY RULES:
-       - DO NOT include the overall "Total Consideration" amount as a separate payment row.
-       - "paymentType" MUST be EXACTLY "Part Payment" or "Full & Final Payment".
-       - For "mode", strictly use ONLY: "Cheque", "RTGS", "NEFT", "UPI", "Cash", or "Demand Draft".
-    4. ADDRESS: For "fullPropertyAddress", include the admeasuring area (e.g., Carpet area details) if mentioned.
-    5. 🚨 "पावती" (MAHARASHTRA RECEIPT) MAPPING RULE 🚨: 
+1. SOCIETY REGISTRATION: For "societyRegNo", extract the EXACT string with all slashes and brackets.
+2. STRICT PAYMENT SEPARATION: 
+  - Token/Earnest money goes into "tokenAmount".
+  - BANK LOANS (e.g., Home Loan) MUST go into "loanBalanceAmount", "loanBankName", "loanBranch", etc. DO NOT put bank loans into the "partPayments" array.
+  - Only self-funded installments go into the "partPayments" array.
+3. PART PAYMENTS ARRAY RULES:
+  - DO NOT include the overall "Total Consideration" amount as a separate payment row.
+  - "paymentType" MUST be EXACTLY "Part Payment" or "Full & Final Payment".
+  - For "mode", strictly use ONLY: "Cheque", "RTGS", "NEFT", "UPI", "Cash", or "Demand Draft".
+4. ADDRESS: For "fullPropertyAddress", include the admeasuring area (e.g., Carpet area details) if mentioned.
+5. 🚨 "पावती" (MAHARASHTRA RECEIPT) MAPPING RULE 🚨: 
        If you detect a "पावती" (Receipt) document or section, you MUST extract the latest newest agreement details explicitly from it using this translation mapping:
-       - "previousRegistrationNo": Extract from "दस्तऐवजाचा अनुक्रमांक".
-       - "previousAgreementDate": Extract from "दिनांक" or the Date printed at the top.
-       - "subRegistrarOffice": Extract from "Joint Sub Registrar" or "सह दुय्यम निबंधक".
+- "previousRegistrationNo": Extract from "दस्तऐवजाचा अनुक्रमांक".
+- "previousAgreementDate": Extract from "दिनांक" or the Date printed at the top.
+- "subRegistrarOffice": Extract from "Joint Sub Registrar" or "सह दुय्यम निबंधक".
 
     Expected JSON format:
     {
@@ -306,6 +350,10 @@ app.post("/api/clients", async (req, res) => {
     }
 
     clientData.userId = userId;
+    if (!clientData.shareToken) {
+      clientData.shareToken = crypto.randomBytes(10).toString("hex");
+    }
+
     const newClient = await Client.create(clientData);
     res.status(201).json({ success: true, client: newClient });
   } catch (error) {
@@ -333,48 +381,159 @@ app.delete("/api/clients/:id", async (req, res) => {
 });
 
 // ==========================================
-// 6. PAYMENT & WHATSAPP ROUTE
+// 6. PAYMENT, STATUS & WHATSAPP ROUTES
 // ==========================================
 app.post("/api/update-payment", async (req, res) => {
-  const { clientId, clientName, phone, finalAmount, balanceAmountPaid } =
-    req.body;
-
-  const remainingBalance = finalAmount - balanceAmountPaid;
-  const message = `Hello *${clientName}*,\n\nWe have received your payment of Rs. ${balanceAmountPaid}.\nYour remaining balance is Rs. ${remainingBalance}.\n\nThank you!`;
+  const { clientId, clientName, phone, balanceAmountPaid } = req.body;
 
   try {
     const client = await Client.findById(clientId);
-    if (client) {
-      client.paid += balanceAmountPaid;
-      client.balance = remainingBalance;
-      client.history.unshift({
-        id: Date.now().toString(),
-        amount: balanceAmountPaid,
-        date: new Date().toISOString(),
-      });
-      await client.save();
+    if (!client) {
+      return res
+        .status(404)
+        .json({ success: false, error: "Client not found" });
     }
 
-    if (!sock) {
-      return res.status(500).json({
-        success: false,
-        error: "WhatsApp client not connected, but payment saved to DB.",
-      });
-    }
+    const paidNow = Number(balanceAmountPaid);
+    client.paid = (client.paid || 0) + paidNow;
+    client.balance = Math.max(0, client.total - client.paid);
 
-    const chatId = `91${phone}@s.whatsapp.net`;
-    await sock.sendMessage(chatId, { text: message });
+    client.history.unshift({
+      id: Date.now().toString(),
+      amount: paidNow,
+      date: new Date().toISOString(),
+    });
+
+    await client.save();
+
+    const message =
+      `Hello *${clientName || client.name}*,\n\n` +
+      `We have received your payment of *Rs. ${paidNow}*.\n` +
+      `• Total: Rs. ${client.total}\n` +
+      `• Paid: Rs. ${client.paid}\n` +
+      `• Remaining Balance: *Rs. ${client.balance}*\n\n` +
+      `Thank you!`;
+
+    const whatsappSent = await sendWhatsAppMessage(
+      phone || client.phone,
+      message,
+    );
 
     return res.status(200).json({
       success: true,
-      message: "Payment updated and WhatsApp message sent!",
-      remainingBalance,
+      whatsappSent,
+      message: whatsappSent
+        ? "Payment updated and WhatsApp message sent!"
+        : "Payment saved to DB (WhatsApp not connected).",
+      remainingBalance: client.balance,
+      client,
     });
   } catch (error) {
     console.error("Payment Update Error:", error);
     return res
       .status(500)
       .json({ success: false, error: "Failed to process payment." });
+  }
+});
+
+// Save Status Template Change for a Client
+app.put("/api/clients/:clientId/status-template", async (req, res) => {
+  try {
+    const { statusTemplateId, statusSteps } = req.body;
+    const client = await Client.findByIdAndUpdate(
+      req.params.clientId,
+      { statusTemplateId, statusSteps },
+      { new: true },
+    );
+
+    if (!client) {
+      return res
+        .status(404)
+        .json({ success: false, error: "Client not found" });
+    }
+
+    res.json({ success: true, client });
+  } catch (error) {
+    console.error("Status Template Update Error:", error);
+    res
+      .status(500)
+      .json({ success: false, error: "Failed to update status template" });
+  }
+});
+
+// Toggle Status Step & Send WhatsApp Notification
+app.patch("/api/clients/:clientId/status/:stepId", async (req, res) => {
+  try {
+    const { completed, stepTitle, clientName, workName, phone, statusSteps } =
+      req.body;
+
+    const client = await Client.findById(req.params.clientId);
+    if (!client) {
+      return res
+        .status(404)
+        .json({ success: false, error: "Client not found" });
+    }
+
+    if (Array.isArray(statusSteps)) {
+      client.statusSteps = statusSteps;
+    } else {
+      const step = client.statusSteps.find(
+        (s) => (s.id || s._id?.toString()) === req.params.stepId,
+      );
+      if (step) {
+        step.completed = Boolean(completed);
+        step.completedAt = completed ? new Date().toISOString() : null;
+      }
+    }
+
+    await client.save();
+
+    let whatsappSent = false;
+    if (completed) {
+      const message =
+        `Hello *${clientName || client.name}*,\n\n` +
+        `Status Update for *${workName || client.workName || "your work"}*:\n` +
+        `✅ *${stepTitle}* is now completed!\n\n` +
+        `Thank you!`;
+
+      whatsappSent = await sendWhatsAppMessage(phone || client.phone, message);
+    }
+
+    res.json({
+      success: true,
+      whatsappSent,
+      statusSteps: client.statusSteps,
+    });
+  } catch (error) {
+    console.error("Status Step Update Error:", error);
+    res
+      .status(500)
+      .json({ success: false, error: "Failed to update status step" });
+  }
+});
+
+// Public Read-Only Tracking Endpoint (No Login Required)
+app.get("/api/public/track/:shareToken", async (req, res) => {
+  try {
+    const token = req.params.shareToken;
+    const query = token.match(/^[0-9a-fA-F]{24}$/)
+      ? { $or: [{ shareToken: token }, { _id: token }] }
+      : { shareToken: token };
+
+    const client = await Client.findOne(query).select(
+      "name workName total paid balance statusSteps",
+    );
+
+    if (!client) {
+      return res
+        .status(404)
+        .json({ success: false, error: "Tracking link not found" });
+    }
+
+    res.json({ success: true, client });
+  } catch (error) {
+    console.error("Public Track Error:", error);
+    res.status(404).json({ success: false, error: "Invalid tracking link" });
   }
 });
 
@@ -388,7 +547,6 @@ app.post(
     try {
       if (!req.file) return res.status(400).json({ error: "No file uploaded" });
 
-      // 1. Fail fast if ENV vars are missing
       if (
         !process.env.AZURE_DOCUMENT_ENDPOINT ||
         !process.env.AZURE_DOCUMENT_KEY ||
@@ -405,11 +563,8 @@ app.post(
       console.log("Analyzing PDF with Azure...");
       let documentText = "";
 
-      // 2. ISOLATE AZURE ERRORS
       try {
-        // Convert Multer buffer to Uint8Array for maximum Azure SDK compatibility
         const uint8ArrayBuffer = new Uint8Array(req.file.buffer);
-
         const poller = await azureClient.beginAnalyzeDocument(
           "prebuilt-read",
           uint8ArrayBuffer,
@@ -437,7 +592,6 @@ app.post(
 
       console.log("Extracting JSON via OpenAI...");
 
-      // 3. ISOLATE OPENAI ERRORS
       let jsonData;
       try {
         jsonData = await extractInfoWithGPT(documentText);

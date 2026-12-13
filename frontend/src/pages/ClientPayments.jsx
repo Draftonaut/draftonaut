@@ -1,11 +1,18 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { getAuth, onAuthStateChanged } from "firebase/auth";
 import bgImage from "../assets/pcbg.png";
 import logo from "../assets/logoblue.png";
 
+const DEFAULT_TEMPLATE = {
+  id: "tpl-default",
+  name: "Standard Workflow",
+  steps: ["Documents Received", "Drafting Done", "Registration Complete"],
+};
+
 function ClientPayments() {
   const navigate = useNavigate();
+  const searchInputRef = useRef(null);
 
   // PRODUCTION ENDPOINT CONFIGURATION
   const BACKEND_URL = import.meta.env.DEV
@@ -18,11 +25,18 @@ function ClientPayments() {
   const [clients, setClients] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Compact Dashboard-Size Sidebar State
+  const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
+  const [sidebarOpen, setSidebarOpen] = useState(
+    () => window.innerWidth >= 768,
+  );
+  const [showSidebarSearch, setShowSidebarSearch] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortOldestFirst, setSortOldestFirst] = useState(false);
+
   // UI State
   const [selectedClientId, setSelectedClientId] = useState(null);
   const [showAddForm, setShowAddForm] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   // Delete Confirmation State
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -39,7 +53,41 @@ function ClientPayments() {
   const [paymentStatus, setPaymentStatus] = useState("");
   const [isSending, setIsSending] = useState(false);
 
-  // 1. Get the User ID safely (Handles both LocalStorage and Firebase)
+  // Reusable Status Templates State (Chip / Tag Input)
+  const [statusTemplates, setStatusTemplates] = useState([DEFAULT_TEMPLATE]);
+  const [showTemplateModal, setShowTemplateModal] = useState(false);
+  const [newTemplateName, setNewTemplateName] = useState("");
+  const [stepDraft, setStepDraft] = useState("");
+  const [newTemplateSteps, setNewTemplateSteps] = useState([]);
+
+  // Status Update Feedback
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [statusFeedback, setStatusFeedback] = useState("");
+
+  // Resize & Escape Key Listener
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < 768);
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setShowTemplateModal(false);
+        setShowDeleteConfirm(false);
+      }
+    };
+    window.addEventListener("resize", handleResize);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (showSidebarSearch) {
+      setTimeout(() => searchInputRef.current?.focus(), 60);
+    }
+  }, [showSidebarSearch]);
+
+  // 1. Get the User ID safely
   useEffect(() => {
     const storedUserId =
       localStorage.getItem("userId") || localStorage.getItem("uid");
@@ -51,7 +99,6 @@ function ClientPayments() {
     ) {
       setUserId(storedUserId);
     } else {
-      // Fallback to Firebase Auth
       const auth = getAuth();
       const unsubscribe = onAuthStateChanged(auth, (user) => {
         if (user && user.uid) {
@@ -66,10 +113,44 @@ function ClientPayments() {
     }
   }, []);
 
+  // Load saved status templates for this user
+  useEffect(() => {
+    if (!userId) return;
+    try {
+      const saved = localStorage.getItem(`statusTemplates_${userId}`);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setStatusTemplates(parsed);
+        }
+      }
+    } catch (err) {
+      console.error("Error loading status templates:", err);
+    }
+  }, [userId]);
+
+  const persistTemplates = (updatedTemplates) => {
+    setStatusTemplates(updatedTemplates);
+    if (userId) {
+      localStorage.setItem(
+        `statusTemplates_${userId}`,
+        JSON.stringify(updatedTemplates),
+      );
+    }
+  };
+
+  // Helper: Build status step objects from a template
+  const buildStepsFromTemplate = (template) =>
+    template.steps.map((title, idx) => ({
+      id: `${template.id}-${idx}-${Date.now()}`,
+      title,
+      completed: false,
+      completedAt: null,
+    }));
+
   // 2. Fetch clients ONLY when the userId is ready and valid
   useEffect(() => {
     const fetchClients = async () => {
-      // STRICT CHECK: Prevent 400 errors by aborting if userId is missing or invalid
       if (!userId || userId === "undefined" || userId === "null") return;
 
       try {
@@ -79,7 +160,22 @@ function ClientPayments() {
         const data = await response.json();
 
         if (data.success) {
-          setClients(data.clients);
+          const savedRaw = localStorage.getItem(`statusTemplates_${userId}`);
+          const templates = savedRaw
+            ? JSON.parse(savedRaw)
+            : [DEFAULT_TEMPLATE];
+          const primaryTemplate = templates[0] || DEFAULT_TEMPLATE;
+
+          const hydrated = data.clients.map((c) => {
+            if (c.statusSteps && c.statusSteps.length > 0) return c;
+            return {
+              ...c,
+              statusTemplateId: c.statusTemplateId || primaryTemplate.id,
+              statusSteps: buildStepsFromTemplate(primaryTemplate),
+            };
+          });
+
+          setClients(hydrated);
         }
       } catch (error) {
         console.error("Error fetching clients:", error);
@@ -91,32 +187,20 @@ function ClientPayments() {
     fetchClients();
   }, [BACKEND_URL, userId]);
 
-  // EXACT BUTTON STYLING: Blue Border, Blue Font, White Background
-  const buttonStyle = {
-    backgroundColor: "#FFFFFF",
-    color: "#0169FE",
-    border: "1.5px solid #0169FE",
-    boxShadow: "0 4px 10px 0 rgba(1, 105, 254, 0.1)",
-  };
-
-  const rightSideBg = {
-    backgroundImage: `url(${bgImage})`,
-    backgroundSize: "cover",
-    backgroundPosition: "center",
-    backgroundRepeat: "no-repeat",
-  };
-
-  const filteredClients = clients.filter(
-    (c) =>
-      c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.workName.toLowerCase().includes(searchQuery.toLowerCase()),
-  );
+  const visibleClients = clients
+    .filter(
+      (c) =>
+        (c.name || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (c.workName || "").toLowerCase().includes(searchQuery.toLowerCase()),
+    )
+    .slice();
+  if (sortOldestFirst) visibleClients.reverse();
 
   const selectedClient = clients.find(
     (c) => (c.id || c._id) === selectedClientId,
   );
 
-  // Save Client
+  // Save Client (auto-applies first created status template)
   const handleSaveClient = async (e) => {
     if (e) {
       e.preventDefault();
@@ -134,6 +218,9 @@ function ClientPayments() {
     }
 
     const dealAmt = Number(newClient.dealAmount);
+    const primaryTemplate = statusTemplates[0] || DEFAULT_TEMPLATE;
+    const initialSteps = buildStepsFromTemplate(primaryTemplate);
+
     const clientData = {
       userId: userId,
       name: newClient.name,
@@ -143,6 +230,8 @@ function ClientPayments() {
       paid: 0,
       balance: dealAmt,
       history: [],
+      statusTemplateId: primaryTemplate.id,
+      statusSteps: initialSteps,
     };
 
     setIsSending(true);
@@ -157,12 +246,19 @@ function ClientPayments() {
       const data = await response.json();
 
       if (data.success) {
-        const updatedClients = [data.client, ...clients];
-        setClients(updatedClients);
+        const savedClient = {
+          ...data.client,
+          statusTemplateId: primaryTemplate.id,
+          statusSteps:
+            data.client.statusSteps && data.client.statusSteps.length > 0
+              ? data.client.statusSteps
+              : initialSteps,
+        };
+        setClients([savedClient, ...clients]);
         setNewClient({ name: "", workName: "", phone: "", dealAmount: "" });
-        setSelectedClientId(data.client.id || data.client._id);
+        setSelectedClientId(savedClient.id || savedClient._id);
         setShowAddForm(false);
-        setIsMobileSidebarOpen(false);
+        if (isMobile) setSidebarOpen(false);
       } else {
         alert("Failed to save client to database.");
       }
@@ -174,7 +270,7 @@ function ClientPayments() {
     }
   };
 
-  // Add Payment
+  // Add Payment & Send WhatsApp Notification
   const handleAddPayment = async (e) => {
     if (e) {
       e.preventDefault();
@@ -226,20 +322,200 @@ function ClientPayments() {
 
         setClients(updatedClients);
         setPaymentAmount("");
-        setPaymentStatus("✅ Payment Saved & WhatsApp Sent!");
+        setPaymentStatus(
+          data.whatsappSent
+            ? "Payment Saved & WhatsApp Sent!"
+            : "Payment Saved!",
+        );
       } else {
-        setPaymentStatus("❌ Failed to update backend");
+        setPaymentStatus("Failed to update backend");
       }
     } catch (error) {
       console.error("Payment API Error:", error);
-      setPaymentStatus("❌ Network Error");
+      setPaymentStatus("Network Error");
     }
 
     setIsSending(false);
     setTimeout(() => setPaymentStatus(""), 4000);
   };
 
-  // Delete Client Function
+  // Apply an existing template to the currently selected client
+  const handleSelectTemplateForClient = async (templateId) => {
+    if (!selectedClient) return;
+    const template = statusTemplates.find((t) => t.id === templateId);
+    if (!template) return;
+
+    const targetId = selectedClient.id || selectedClient._id;
+    const newSteps = buildStepsFromTemplate(template);
+
+    setClients((prev) =>
+      prev.map((c) =>
+        (c.id || c._id) === targetId
+          ? { ...c, statusTemplateId: template.id, statusSteps: newSteps }
+          : c,
+      ),
+    );
+
+    try {
+      await fetch(`${BACKEND_URL}/api/clients/${targetId}/status-template`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          statusTemplateId: template.id,
+          statusSteps: newSteps,
+        }),
+      });
+    } catch (err) {
+      console.error("Status template sync error:", err);
+    }
+  };
+
+  // Add a single chip/pill step
+  const handleAddStepChip = () => {
+    const cleaned = stepDraft.trim();
+    if (!cleaned) return;
+    setNewTemplateSteps((prev) => [...prev, cleaned]);
+    setStepDraft("");
+  };
+
+  const handleStepKeyDown = (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      handleAddStepChip();
+    } else if (
+      e.key === "Backspace" &&
+      !stepDraft &&
+      newTemplateSteps.length > 0
+    ) {
+      setNewTemplateSteps((prev) => prev.slice(0, -1));
+    }
+  };
+
+  const handleRemoveStepChip = (indexToRemove) => {
+    setNewTemplateSteps((prev) =>
+      prev.filter((_, idx) => idx !== indexToRemove),
+    );
+  };
+
+  // Create a new reusable status template
+  const handleCreateTemplate = async (e) => {
+    e.preventDefault();
+    const trimmedName = newTemplateName.trim();
+    const finalSteps = stepDraft.trim()
+      ? [...newTemplateSteps, stepDraft.trim()]
+      : [...newTemplateSteps];
+
+    if (!trimmedName || finalSteps.length < 2) {
+      alert("Enter a template name and add at least 2 status steps.");
+      return;
+    }
+
+    const createdTemplate = {
+      id: `tpl-${Date.now()}`,
+      name: trimmedName,
+      steps: finalSteps,
+    };
+
+    const updatedTemplates = [...statusTemplates, createdTemplate];
+    persistTemplates(updatedTemplates);
+
+    if (selectedClient) {
+      const targetId = selectedClient.id || selectedClient._id;
+      const newSteps = buildStepsFromTemplate(createdTemplate);
+
+      setClients((prev) =>
+        prev.map((c) =>
+          (c.id || c._id) === targetId
+            ? {
+                ...c,
+                statusTemplateId: createdTemplate.id,
+                statusSteps: newSteps,
+              }
+            : c,
+        ),
+      );
+    }
+
+    setNewTemplateName("");
+    setStepDraft("");
+    setNewTemplateSteps([]);
+    setShowTemplateModal(false);
+    setStatusFeedback(`"${trimmedName}" saved`);
+    setTimeout(() => setStatusFeedback(""), 3000);
+  };
+
+  // Toggle status step & send WhatsApp notification
+  const handleToggleStep = async (stepIndex) => {
+    if (!selectedClient || isUpdatingStatus) return;
+
+    const targetId = selectedClient.id || selectedClient._id;
+    const currentSteps = selectedClient.statusSteps || [];
+    const clickedStep = currentSteps[stepIndex];
+    if (!clickedStep) return;
+
+    const nextCompleted = !clickedStep.completed;
+    const nowIso = new Date().toISOString();
+
+    const updatedSteps = currentSteps.map((step, idx) => {
+      if (idx === stepIndex) {
+        return {
+          ...step,
+          completed: nextCompleted,
+          completedAt: nextCompleted ? nowIso : null,
+        };
+      }
+      return step;
+    });
+
+    setClients((prev) =>
+      prev.map((c) =>
+        (c.id || c._id) === targetId ? { ...c, statusSteps: updatedSteps } : c,
+      ),
+    );
+
+    setIsUpdatingStatus(true);
+    setStatusFeedback(nextCompleted ? "Sending WhatsApp..." : "Marked pending");
+
+    try {
+      const stepId = clickedStep.id || clickedStep._id;
+      const response = await fetch(
+        `${BACKEND_URL}/api/clients/${targetId}/status/${stepId}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            completed: nextCompleted,
+            stepTitle: clickedStep.title,
+            clientName: selectedClient.name,
+            workName: selectedClient.workName,
+            phone: selectedClient.phone,
+            statusSteps: updatedSteps,
+          }),
+        },
+      );
+
+      const data = await response.json();
+
+      if (response.ok && data.success) {
+        setStatusFeedback(
+          nextCompleted
+            ? data.whatsappSent
+              ? "Updated & WhatsApp Sent!"
+              : "Status Updated"
+            : "Marked pending",
+        );
+      } else {
+        setStatusFeedback(nextCompleted ? "Status Updated" : "Marked pending");
+      }
+    } catch {
+      setStatusFeedback(nextCompleted ? "Status Updated" : "Marked pending");
+    } finally {
+      setIsUpdatingStatus(false);
+      setTimeout(() => setStatusFeedback(""), 3000);
+    }
+  };
+
+  // Delete Client
   const handleDeleteClient = async () => {
     if (!selectedClient) return;
 
@@ -288,6 +564,10 @@ function ClientPayments() {
     };
   };
 
+  const statusSteps = selectedClient?.statusSteps || [];
+  const completedCount = statusSteps.filter((s) => s.completed).length;
+  const firstPendingIndex = statusSteps.findIndex((s) => !s.completed);
+
   if (isLoading) {
     return (
       <div className="h-screen w-full flex flex-col items-center justify-center bg-white font-futura">
@@ -307,25 +587,173 @@ function ClientPayments() {
     <>
       <style>
         {`
-          @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap');
-          .font-futura { font-family: "Futura PT", system-ui, -apple-system, sans-serif; }
+          @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&family=Nunito:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap');
+
+          body { overflow: hidden; margin: 0; padding: 0; }
+          .font-futura { font-family: "Futura PT", "Futura", "Poppins", system-ui, -apple-system, sans-serif; }
+          .font-sidebar { font-family: "Nunito", system-ui, -apple-system, sans-serif; }
           .font-poppins { font-family: 'Poppins', sans-serif; }
           .font-pp-agrandir { font-family: 'PP Agrandir', "Futura PT", system-ui, sans-serif; }
-          .custom-slim-scroll::-webkit-scrollbar { width: 4px; }
-          .custom-slim-scroll::-webkit-scrollbar-track { background: transparent; }
-          .custom-slim-scroll::-webkit-scrollbar-thumb { background-color: rgba(203, 213, 225, 0.6); border-radius: 4px; }
-          .custom-slim-scroll::-webkit-scrollbar-thumb:hover { background-color: rgba(148, 163, 184, 0.9); }
-          @keyframes slide-in-top { 0% { transform: translateY(20px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
-          @keyframes fade-in { 0% { opacity: 0; } 100% { opacity: 1; } }
-          .animate-toast { animation: slide-in-top 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-          .animate-fade { animation: fade-in 0.2s ease-out forwards; }
+
+          .chat-scrollbar::-webkit-scrollbar { width: 0.35rem; }
+          .chat-scrollbar::-webkit-scrollbar-track { background: transparent; }
+          .chat-scrollbar::-webkit-scrollbar-thumb { background: rgba(1, 105, 254, 0.22); border-radius: 0.5rem; }
+          .chat-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(1, 105, 254, 0.45); }
+
+          @keyframes fadeInUp {
+            0% { opacity: 0; transform: translateY(0.6rem); }
+            100% { opacity: 1; transform: translateY(0); }
+          }
+          @keyframes backdropIn {
+            0% { opacity: 0; }
+            100% { opacity: 1; }
+          }
+          @keyframes modalPopIn {
+            0% { opacity: 0; transform: translateY(0.85rem) scale(0.96); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+          }
+          @keyframes chipPop {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+          }
+          @keyframes softPulseRing {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(1, 105, 254, 0.28); }
+            50% { box-shadow: 0 0 0 6px rgba(1, 105, 254, 0); }
+          }
+          .animate-fade-in-up { animation: fadeInUp 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+          .animate-backdrop-in { animation: backdropIn 0.22s ease-out forwards; }
+          .animate-modal-pop { animation: modalPopIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+          .animate-chip { animation: chipPop 0.16s ease-out forwards; }
+          .active-step-ring { animation: softPulseRing 2.2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
         `}
       </style>
 
+      {/* CREATE NEW STATUS TEMPLATE MODAL (CHIP / PILL INPUT) */}
+      {showTemplateModal && (
+        <div
+          onClick={() => setShowTemplateModal(false)}
+          className="fixed inset-0 bg-[#0169FE]/12 backdrop-blur-md z-50 flex items-center justify-center p-4 animate-backdrop-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white/95 backdrop-blur-2xl border border-white/80 p-6 rounded-xl shadow-2xl max-w-md w-full animate-modal-pop font-poppins"
+          >
+            <h3 className="font-pp-agrandir text-lg font-medium text-[#0169FE] mb-1">
+              Create Status Path Template
+            </h3>
+            <p className="text-[11px] text-slate-500 mb-5">
+              Type each step and press <strong>Enter</strong>. Once saved, it
+              will be available for every client.
+            </p>
+
+            <form onSubmit={handleCreateTemplate} className="space-y-4">
+              <div>
+                <label className="block text-[10px] font-semibold text-[#0169FE] uppercase tracking-wider mb-1.5">
+                  Template Name
+                </label>
+                <input
+                  type="text"
+                  value={newTemplateName}
+                  onChange={(e) => setNewTemplateName(e.target.value)}
+                  placeholder="e.g. CIDCO Transfer / Sale Deed"
+                  className="w-full p-2.5 text-xs text-slate-900 border border-black/10 bg-slate-50 focus:bg-white focus:border-[#0169FE] outline-none rounded-lg transition-all"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-semibold text-[#0169FE] uppercase tracking-wider mb-1.5">
+                  Status Steps ({newTemplateSteps.length})
+                </label>
+
+                <div className="w-full min-h-22 p-2.5 border border-black/10 bg-slate-50 focus-within:bg-white focus-within:border-[#0169FE] rounded-lg transition-all flex flex-wrap items-start content-start gap-2">
+                  {newTemplateSteps.map((step, idx) => (
+                    <span
+                      key={`${step}-${idx}`}
+                      className="animate-chip inline-flex items-center gap-2 bg-[#EBEBEB] text-slate-800 text-xs font-medium pl-3 pr-1.5 py-1.5 rounded-full select-none"
+                    >
+                      <span>{step}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveStepChip(idx)}
+                        className="w-4 h-4 rounded-full bg-slate-500 hover:bg-slate-700 text-white flex items-center justify-center transition-colors cursor-pointer"
+                        title="Remove step"
+                      >
+                        <svg
+                          className="w-2.5 h-2.5"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth="3"
+                            d="M6 18L18 6M6 6l12 12"
+                          />
+                        </svg>
+                      </button>
+                    </span>
+                  ))}
+
+                  <div className="flex items-center flex-1 min-w-35 gap-1.5">
+                    <input
+                      type="text"
+                      value={stepDraft}
+                      onChange={(e) => setStepDraft(e.target.value)}
+                      onKeyDown={handleStepKeyDown}
+                      placeholder={
+                        newTemplateSteps.length === 0
+                          ? "Type a step & press Enter..."
+                          : "Add next step..."
+                      }
+                      className="flex-1 bg-transparent text-xs text-slate-900 outline-none py-1.5 px-1 placeholder-slate-400"
+                    />
+                    {stepDraft.trim() && (
+                      <button
+                        type="button"
+                        onClick={handleAddStepChip}
+                        className="text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#0169FE] text-white hover:bg-[#0153CB] transition-colors shrink-0 cursor-pointer"
+                      >
+                        + Add
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowTemplateModal(false);
+                    setStepDraft("");
+                  }}
+                  className="px-4 py-2 text-[11px] font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
+                >
+                  CANCEL
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 text-[11px] font-semibold uppercase tracking-wider rounded-lg bg-[#0169FE] text-white hover:bg-[#0153CB] transition-all cursor-pointer"
+                >
+                  SAVE & APPLY
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* DELETE CONFIRMATION MODAL */}
       {showDeleteConfirm && selectedClient && (
-        <div className="fixed inset-0 bg-slate-900/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm animate-fade">
-          <div className="bg-white p-6 rounded-sm shadow-2xl max-w-sm w-full animate-toast">
+        <div
+          onClick={() => setShowDeleteConfirm(false)}
+          className="fixed inset-0 bg-[#0169FE]/12 backdrop-blur-md z-50 flex items-center justify-center p-4 animate-backdrop-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white/95 backdrop-blur-2xl border border-white/80 p-6 rounded-xl shadow-2xl max-w-sm w-full animate-modal-pop"
+          >
             <div className="flex items-center gap-3 mb-3 text-red-500">
               <svg
                 className="w-6 h-6"
@@ -350,18 +778,18 @@ function ClientPayments() {
               This will also remove all their payment history. This action
               cannot be undone.
             </p>
-            <div className="flex gap-3 justify-end">
+            <div className="flex gap-2.5 justify-end">
               <button
                 onClick={() => setShowDeleteConfirm(false)}
                 disabled={isDeleting}
-                className="px-5 py-2.5 font-poppins text-[11px] font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-sm transition-colors disabled:opacity-50"
+                className="px-4 py-2 font-poppins text-[11px] font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors disabled:opacity-50 cursor-pointer"
               >
                 CANCEL
               </button>
               <button
                 onClick={handleDeleteClient}
                 disabled={isDeleting}
-                className="px-5 py-2.5 font-poppins text-[11px] font-medium text-white bg-red-500 hover:bg-red-600 rounded-sm transition-colors flex items-center gap-2 disabled:opacity-70"
+                className="px-4 py-2 font-poppins text-[11px] font-medium text-white bg-red-500 hover:bg-red-600 rounded-lg transition-colors flex items-center gap-2 disabled:opacity-70 cursor-pointer"
               >
                 {isDeleting ? "DELETING..." : "YES, DELETE"}
               </button>
@@ -370,200 +798,292 @@ function ClientPayments() {
         </div>
       )}
 
-      <div className="fixed inset-0 w-full h-full overflow-hidden font-futura flex bg-white">
-        {isMobileSidebarOpen && (
-          <div
-            className="fixed inset-0 bg-black/40 z-40 lg:hidden backdrop-blur-sm transition-opacity"
-            onClick={() => setIsMobileSidebarOpen(false)}
-          />
-        )}
-
-        {/* LEFT SIDEBAR */}
+      {/* MAIN SPLIT SCREEN CONTAINER */}
+      <div className="h-screen w-full flex relative font-futura overflow-hidden bg-white">
+        {/* Background Image */}
         <div
-          className={`fixed lg:relative z-50 lg:z-20 w-[85%] sm:w-87.5 lg:w-87.5 xl:w-100 h-full bg-white border-r border-slate-200 flex flex-col shadow-2xl transition-transform duration-300 ease-in-out ${
-            isMobileSidebarOpen
-              ? "translate-x-0"
-              : "-translate-x-full lg:translate-x-0"
+          className="absolute inset-0 z-0"
+          style={{
+            backgroundImage: `url(${bgImage})`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+          }}
+        />
+
+        {/* Mobile Sidebar Backdrop */}
+        <div
+          onClick={() => setSidebarOpen(false)}
+          className={`fixed inset-0 bg-[#0169FE]/10 backdrop-blur-xs z-40 md:hidden transition-opacity duration-300 ease-in-out ${
+            sidebarOpen
+              ? "opacity-100 pointer-events-auto"
+              : "opacity-0 pointer-events-none"
+          }`}
+        />
+
+        {/* COMPACT FROSTED SIDEBAR */}
+        <aside
+          className={`fixed md:relative z-50 md:z-20 top-0 left-0 h-full shrink-0 bg-white/40 backdrop-blur-xl border-r border-white/45 flex flex-col overflow-hidden transition-all duration-300 ease-in-out font-sidebar ${
+            sidebarOpen
+              ? "w-4/5 sm:w-68 md:w-68 translate-x-0 opacity-100"
+              : "w-4/5 sm:w-68 md:w-0 -translate-x-full md:translate-x-0 opacity-0 border-r-0 pointer-events-none"
           }`}
         >
-          <div className="p-6 border-b border-slate-100 relative">
-            <button
-              className="lg:hidden absolute top-6 right-6 text-slate-400 hover:text-slate-600"
-              onClick={() => setIsMobileSidebarOpen(false)}
-            >
-              <svg
-                className="w-6 h-6"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
+          <div className="w-68 max-w-full h-full flex flex-col">
+            {/* Top Header Row */}
+            <div className="h-20 md:h-24 px-4 flex items-center justify-between shrink-0 border-b border-white/40">
+              <div
+                onClick={() => navigate("/")}
+                className="flex items-center gap-2 cursor-pointer hover:opacity-85 transition-opacity"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M6 18L18 6M6 6l12 12"
-                ></path>
-              </svg>
-            </button>
-
-            <img
-              src={logo}
-              alt="Logo"
-              className="h-15 object-contain mb-6 cursor-pointer"
-              onClick={() => navigate("/")}
-            />
-
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                setShowAddForm(true);
-                setSelectedClientId(null);
-                setIsMobileSidebarOpen(false);
-              }}
-              style={buttonStyle}
-              className="w-full py-2.5 rounded-sm text-[10px] font-semibold tracking-widest uppercase transition-all hover:bg-[#0169FE]/5 active:scale-[0.98] mb-5 flex justify-center items-center gap-2"
-            >
-              <svg
-                className="w-3.5 h-3.5"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M12 4v16m8-8H4"
-                ></path>
-              </svg>
-              ADD NEW CLIENT
-            </button>
-
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-                <svg
-                  className="w-3.5 h-3.5 text-slate-400"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                  ></path>
-                </svg>
+                <img
+                  src={logo}
+                  alt="Draftonaut"
+                  className="h-10 md:h-12 object-contain object-left"
+                />
               </div>
-              <input
-                type="search"
-                className="font-poppins block w-full p-2.5 pl-9 text-xs text-slate-900 border-[0.5px] border-slate-200 rounded-sm bg-slate-50 focus:ring-[#0169FE] focus:border-[#0169FE] outline-none transition-all placeholder-slate-400"
-                placeholder="Search clients..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-            </div>
-          </div>
 
-          <div className="flex-1 overflow-y-auto custom-slim-scroll p-4 space-y-2">
-            {clients.length === 0 ? (
-              <div className="text-center py-10 text-slate-400 font-poppins text-[11px]">
-                No clients saved yet.
-                <br />
-                Click "Add New Client" to start.
-              </div>
-            ) : filteredClients.length === 0 ? (
-              <div className="text-center py-10 text-slate-400 font-poppins text-[11px]">
-                No matches found.
-              </div>
-            ) : (
-              filteredClients.map((client) => (
-                <div
-                  key={client.id || client._id}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setSelectedClientId(client.id || client._id);
-                    setShowAddForm(false);
-                    setPaymentStatus("");
-                    setIsMobileSidebarOpen(false);
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => {
+                    setShowSidebarSearch((prev) => !prev);
+                    if (showSidebarSearch) setSearchQuery("");
                   }}
-                  className={`cursor-pointer group flex flex-col p-4 transition-all duration-200 border-[0.5px] rounded-sm ${
-                    (selectedClientId === client.id ||
-                      selectedClientId === client._id) &&
-                    !showAddForm
-                      ? "border-[#0169FE] bg-[#0169FE]/5 shadow-sm scale-[0.99]"
-                      : "bg-white border-slate-200 hover:border-[#0169FE]/40 hover:bg-slate-50"
+                  title="Search clients"
+                  className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
+                    showSidebarSearch
+                      ? "bg-white text-[#0169FE]"
+                      : "text-[#111111]/75 hover:bg-white/60 hover:text-[#111111]"
                   }`}
                 >
-                  <h3 className="font-['Barlow_Condensed',sans-serif] font-medium text-xl text-[#0169fe] tracking-wide mb-1">
-                    {client.name}
-                  </h3>
-                  <p className="font-poppins text-[10px] text-slate-500 mb-3 truncate">
-                    {client.workName}
-                  </p>
-                  <div className="flex justify-between items-center border-t border-slate-100 pt-2 font-poppins text-[9px] uppercase tracking-wider font-medium">
-                    <span className="text-slate-400">₹{client.total}</span>
-                    <span
-                      className={
-                        client.balance > 0 ? "text-red-400" : "text-emerald-500"
-                      }
-                    >
-                      {client.balance > 0 ? `DUE: ₹${client.balance}` : "PAID"}
-                    </span>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
+                  <svg
+                    className="w-4.5 h-4.5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    strokeWidth="1.8"
+                  >
+                    <circle cx="11" cy="11" r="7" />
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M20 20l-3.5-3.5"
+                    />
+                  </svg>
+                </button>
 
-        {/* RIGHT SIDE (Main Content) */}
-        <div className="relative z-10 flex-1 h-full flex flex-col bg-white overflow-hidden">
-          <div className="lg:hidden flex items-center justify-between p-4 bg-white/80 backdrop-blur-md border-b border-slate-100 z-20">
-            <div className="flex items-center gap-3">
+                <button
+                  onClick={() => setSidebarOpen(false)}
+                  title="Close sidebar"
+                  className="w-8 h-8 rounded-lg flex items-center justify-center text-[#111111]/75 hover:bg-white/60 hover:text-[#111111] transition-colors cursor-pointer"
+                >
+                  <svg
+                    className="w-4.5 h-4.5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    strokeWidth="1.8"
+                  >
+                    <rect x="3" y="4" width="18" height="16" rx="2.5" />
+                    <path strokeLinecap="round" d="M9 4v16" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            {/* Expandable Inline Search Bar */}
+            {showSidebarSearch && (
+              <div className="px-3 pt-3 pb-1 shrink-0 animate-fade-in-up">
+                <div className="flex items-center bg-white/85 backdrop-blur-md rounded-lg px-3 py-1.5 border border-white/70 focus-within:border-[#0169FE]/45">
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search clients..."
+                    className="flex-1 bg-transparent text-sm text-[#111111] placeholder:text-[#5f6368] outline-none font-normal"
+                  />
+                  {searchQuery && (
+                    <button
+                      onClick={() => setSearchQuery("")}
+                      className="text-[#5f6368] hover:text-black text-xs pl-1 cursor-pointer"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Primary Action: Add New Client */}
+            <div className="px-3 pt-3 pb-2 shrink-0">
               <button
-                onClick={() => setIsMobileSidebarOpen(true)}
-                className="text-slate-600 hover:text-[#0169FE] transition-colors p-1"
+                onClick={() => {
+                  setShowAddForm(true);
+                  setSelectedClientId(null);
+                  if (isMobile) setSidebarOpen(false);
+                }}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all cursor-pointer text-left ${
+                  showAddForm
+                    ? "bg-white text-[#0169FE] font-semibold border border-[#0169FE]/30"
+                    : "bg-white/65 hover:bg-white text-[#111111] font-medium border border-white/60"
+                }`}
               >
                 <svg
-                  className="w-6 h-6"
+                  className="w-4 h-4 shrink-0"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
+                  strokeWidth="2"
                 >
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M4 6h16M4 12h16M4 18h7"
-                  ></path>
+                    d="M12 4v16m8-8H4"
+                  />
+                </svg>
+                <span>Add New Client</span>
+              </button>
+            </div>
+
+            {/* Subtle Section Divider */}
+            <div className="mx-4 my-1 border-t border-white/45 shrink-0" />
+
+            {/* Clients Header */}
+            <div className="px-4 pt-2 pb-1.5 flex items-center justify-between shrink-0">
+              <span className="text-xs font-semibold uppercase tracking-widest text-[#111111]/65">
+                Clients ({visibleClients.length})
+              </span>
+              <button
+                onClick={() => setSortOldestFirst((prev) => !prev)}
+                title={
+                  sortOldestFirst
+                    ? "Showing oldest first"
+                    : "Showing newest first"
+                }
+                className={`p-1.5 rounded-md transition-colors cursor-pointer ${
+                  sortOldestFirst
+                    ? "bg-white text-[#0169FE]"
+                    : "text-[#111111]/65 hover:bg-white/60 hover:text-[#111111]"
+                }`}
+              >
+                <svg
+                  className="w-3.5 h-3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  strokeWidth="1.8"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M3 5h18l-7 8v5l-4 2v-7L3 5z"
+                  />
                 </svg>
               </button>
-              <img src={logo} alt="Logo" className="h-10 object-contain" />
+            </div>
+
+            {/* Frosted Client List */}
+            <div className="flex-1 overflow-y-auto px-3 pb-4 space-y-1.5 chat-scrollbar">
+              {visibleClients.length === 0 ? (
+                <div className="px-3 py-6 text-center text-xs bg-white/70 rounded-lg text-[#111111]/70 border border-white/60">
+                  {searchQuery
+                    ? "No matching clients found."
+                    : "No clients saved yet."}
+                </div>
+              ) : (
+                visibleClients.map((client) => {
+                  const id = client.id || client._id;
+                  const isSelected = selectedClientId === id && !showAddForm;
+                  return (
+                    <div
+                      key={id}
+                      onClick={() => {
+                        setSelectedClientId(id);
+                        setShowAddForm(false);
+                        setPaymentStatus("");
+                        setStatusFeedback("");
+                        if (isMobile) setSidebarOpen(false);
+                      }}
+                      className={`group flex flex-col px-3 py-2.5 rounded-lg cursor-pointer transition-all duration-150 ${
+                        isSelected
+                          ? "bg-white text-[#000000] border border-[#0169FE]/40"
+                          : "bg-white/65 hover:bg-white/90 text-[#111111] border border-white/60"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-sm font-semibold text-[#0169FE] truncate">
+                          {client.name}
+                        </p>
+                        <span
+                          className={`text-[10px] font-semibold uppercase tracking-wider shrink-0 ${
+                            client.balance > 0
+                              ? "text-red-500"
+                              : "text-emerald-600"
+                          }`}
+                        >
+                          {client.balance > 0
+                            ? `DUE ₹${client.balance}`
+                            : "PAID"}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between mt-0.5 text-[11px] text-[#111111]/60">
+                        <span className="truncate pr-2">
+                          {client.workName || "General Work"}
+                        </span>
+                        <span className="shrink-0">₹{client.total}</span>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
             </div>
           </div>
+        </aside>
 
-          <div
-            className="flex-1 overflow-y-auto custom-slim-scroll"
-            style={rightSideBg}
-          >
-            <div className="absolute inset-0 bg-white/40 backdrop-blur-[2px] z-0 pointer-events-none"></div>
+        {/* --- RIGHT MAIN WORKSPACE --- */}
+        <div className="flex-1 h-full flex flex-col relative z-10 overflow-hidden transition-all duration-300 ease-in-out">
+          {!sidebarOpen && (
+            <div className="absolute top-4 left-4 z-30">
+              <button
+                onClick={() => setSidebarOpen(true)}
+                title="Open Sidebar"
+                className="flex items-center gap-2 bg-white/85 backdrop-blur-md border border-black/10 px-3 py-2 rounded-lg hover:bg-white transition-all cursor-pointer"
+              >
+                <svg
+                  className="w-4 h-4 text-[#0169FE]"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  strokeWidth="1.8"
+                >
+                  <rect x="3" y="4" width="18" height="16" rx="2.5" />
+                  <path strokeLinecap="round" d="M9 4v16" />
+                </svg>
+                <img
+                  src={logo}
+                  alt="Draftonaut"
+                  className="h-6 object-contain"
+                />
+              </button>
+            </div>
+          )}
 
-            <div className="relative z-10 w-full flex flex-col px-4 sm:px-8 lg:px-12 max-w-5xl mx-auto py-8 lg:py-12">
+          {/* MAIN CONTENT AREA (NO SCROLL ON DESKTOP) */}
+          <main className="flex-1 overflow-y-auto lg:overflow-hidden flex items-center justify-center px-4 sm:px-6 lg:px-10 py-6">
+            <div className="w-full max-w-6xl mx-auto">
               {showAddForm || !selectedClient ? (
-                <div className="animate-toast max-w-2xl bg-white p-6 sm:p-10 rounded-sm shadow-xl border border-slate-100">
-                  <h1 className="font-pp-agrandir text-2xl font-medium text-slate-900 tracking-tight mb-2">
+                <div className="animate-fade-in-up max-w-2xl mx-auto w-full bg-white/95 backdrop-blur-md p-6 sm:p-8 rounded-xl border border-black/10">
+                  <h1 className="font-pp-agrandir text-2xl font-medium text-[#0169FE] tracking-tight mb-1.5">
                     Create Client Deal
                   </h1>
-                  <p className="font-poppins text-xs text-slate-500 mb-8">
+                  <p className="font-poppins text-xs text-slate-500 mb-6">
                     Enter the client's details below to start tracking their
-                    payments.
+                    payments and status.
                   </p>
 
-                  <div className="space-y-5 font-poppins">
+                  <div className="space-y-4 font-poppins">
                     <div>
-                      <label className="block text-[10px] font-semibold text-[#0169FE] uppercase tracking-wider mb-1.5">
+                      <label className="block text-[10px] font-semibold text-[#0169FE] uppercase tracking-wider mb-1">
                         Client Name
                       </label>
                       <input
@@ -572,12 +1092,12 @@ function ClientPayments() {
                         onChange={(e) =>
                           setNewClient({ ...newClient, name: e.target.value })
                         }
-                        className="w-full p-3 text-xs text-slate-900 border-[0.5px] border-slate-200 bg-slate-50 focus:bg-white focus:ring-[#0169FE] focus:border-[#0169FE] outline-none transition-all rounded-sm placeholder-slate-300"
+                        className="w-full p-2.5 text-xs text-slate-900 border border-black/10 bg-slate-50 focus:bg-white focus:border-[#0169FE] outline-none transition-all rounded-lg placeholder-slate-400"
                         placeholder="e.g. Acme Corp"
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] font-semibold text-[#0169FE] uppercase tracking-wider mb-1.5">
+                      <label className="block text-[10px] font-semibold text-[#0169FE] uppercase tracking-wider mb-1">
                         Work Description
                       </label>
                       <input
@@ -589,13 +1109,13 @@ function ClientPayments() {
                             workName: e.target.value,
                           })
                         }
-                        className="w-full p-3 text-xs text-slate-900 border-[0.5px] border-slate-200 bg-slate-50 focus:bg-white focus:ring-[#0169FE] focus:border-[#0169FE] outline-none transition-all rounded-sm placeholder-slate-300"
+                        className="w-full p-2.5 text-xs text-slate-900 border border-black/10 bg-slate-50 focus:bg-white focus:border-[#0169FE] outline-none transition-all rounded-lg placeholder-slate-400"
                         placeholder="e.g. Leave and License Agreement"
                       />
                     </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-[10px] font-semibold text-[#0169FE] uppercase tracking-wider mb-1.5">
+                        <label className="block text-[10px] font-semibold text-[#0169FE] uppercase tracking-wider mb-1">
                           Client Mobile Number
                         </label>
                         <input
@@ -607,12 +1127,12 @@ function ClientPayments() {
                               phone: e.target.value,
                             })
                           }
-                          className="w-full p-3 text-xs text-slate-900 border-[0.5px] border-slate-200 bg-slate-50 focus:bg-white focus:ring-[#0169FE] focus:border-[#0169FE] outline-none transition-all rounded-sm placeholder-slate-300"
+                          className="w-full p-2.5 text-xs text-slate-900 border border-black/10 bg-slate-50 focus:bg-white focus:border-[#0169FE] outline-none transition-all rounded-lg placeholder-slate-400"
                           placeholder="e.g. 9876543210"
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-semibold text-[#0169FE] uppercase tracking-wider mb-1.5">
+                        <label className="block text-[10px] font-semibold text-[#0169FE] uppercase tracking-wider mb-1">
                           Total Deal Amount (₹)
                         </label>
                         <input
@@ -624,18 +1144,17 @@ function ClientPayments() {
                               dealAmount: e.target.value,
                             })
                           }
-                          className="w-full p-3 text-xs text-slate-900 border-[0.5px] border-slate-200 bg-slate-50 focus:bg-white focus:ring-[#0169FE] focus:border-[#0169FE] outline-none transition-all rounded-sm placeholder-slate-300"
+                          className="w-full p-2.5 text-xs text-slate-900 border border-black/10 bg-slate-50 focus:bg-white focus:border-[#0169FE] outline-none transition-all rounded-lg placeholder-slate-400"
                           placeholder="e.g. 15000"
                         />
                       </div>
                     </div>
-                    <div className="pt-4">
+                    <div className="pt-2">
                       <button
                         type="button"
                         onClick={handleSaveClient}
                         disabled={isSending}
-                        style={buttonStyle}
-                        className="font-pp-agrandir w-full py-3 rounded-sm text-[11px] font-semibold transition-all hover:bg-[#0169FE]/5 active:scale-[0.98] disabled:opacity-70 flex justify-center items-center gap-2 uppercase tracking-widest"
+                        className="font-pp-agrandir w-full py-3 rounded-lg text-[11px] font-semibold bg-[#0169FE] text-white hover:bg-[#0153CB] transition-all active:scale-[0.99] disabled:opacity-70 flex justify-center items-center gap-2 uppercase tracking-widest cursor-pointer"
                       >
                         {isSending ? "Saving..." : "Save Client & Deal"}
                       </button>
@@ -643,20 +1162,22 @@ function ClientPayments() {
                   </div>
                 </div>
               ) : (
-                <div className="animate-toast flex flex-col xl:flex-row gap-8 xl:gap-12">
-                  <div className="flex-1 space-y-6">
-                    <div className="bg-white p-6 rounded-sm shadow-xl border border-slate-100 group relative">
-                      <div className="flex justify-between items-start mb-2">
-                        <h1 className="font-['Barlow_Condensed',sans-serif] text-4xl font-medium text-[#0169fe] tracking-wide uppercase pr-10">
+                <div className="animate-fade-in-up w-full flex flex-col xl:flex-row gap-5 xl:gap-6 items-stretch">
+                  {/* LEFT COLUMN: HEADER + RECORD PAYMENT + STATUS BAR */}
+                  <div className="flex-1 flex flex-col justify-between gap-4">
+                    {/* 1. CLIENT HEADER CARD */}
+                    <div className="bg-white/95 backdrop-blur-md p-5 rounded-xl border border-black/10 relative">
+                      <div className="flex justify-between items-start mb-1">
+                        <h1 className="font-['Barlow_Condensed',sans-serif] text-3xl font-medium text-[#0169fe] tracking-wide uppercase pr-10 leading-none">
                           {selectedClient.name}
                         </h1>
                         <button
                           onClick={() => setShowDeleteConfirm(true)}
-                          className="absolute top-6 right-6 text-slate-300 hover:text-red-500 hover:bg-red-50 p-2 rounded-full transition-all"
+                          className="absolute top-4 right-4 text-slate-400 hover:text-red-500 hover:bg-red-50 p-1.5 rounded-lg transition-all cursor-pointer"
                           title="Delete Client"
                         >
                           <svg
-                            className="w-5 h-5"
+                            className="w-4 h-4"
                             fill="none"
                             stroke="currentColor"
                             viewBox="0 0 24 24"
@@ -670,51 +1191,51 @@ function ClientPayments() {
                           </svg>
                         </button>
                       </div>
-                      <p className="font-poppins text-xs text-slate-500 flex items-center gap-2 mb-6">
-                        <span className="bg-slate-100 px-2 py-1 text-slate-700 rounded-sm">
-                          {selectedClient.workName}
+                      <p className="font-poppins text-[11px] text-slate-500 flex items-center gap-2 mb-4">
+                        <span className="bg-slate-100 px-2.5 py-0.5 text-slate-700 rounded-md">
+                          {selectedClient.workName || "General Work"}
                         </span>
                         <span>•</span>
                         <span>+91 {selectedClient.phone}</span>
                       </p>
 
                       <div className="grid grid-cols-3 gap-3 font-poppins">
-                        <div className="bg-slate-50 border-[0.5px] border-slate-200 p-3 sm:p-4 rounded-sm">
-                          <p className="text-[9px] sm:text-[10px] text-slate-500 uppercase tracking-wider font-medium mb-1">
+                        <div className="bg-slate-50 border border-black/6 p-3 rounded-lg">
+                          <p className="text-[9px] text-slate-500 uppercase tracking-wider font-medium mb-0.5">
                             Total
                           </p>
-                          <p className="text-sm sm:text-lg font-semibold text-slate-800">
+                          <p className="text-base font-semibold text-slate-800">
                             ₹{selectedClient.total}
                           </p>
                         </div>
-                        <div className="bg-emerald-50 border-[0.5px] border-emerald-100 p-3 sm:p-4 rounded-sm">
-                          <p className="text-[9px] sm:text-[10px] text-emerald-600 uppercase tracking-wider font-medium mb-1">
+                        <div className="bg-emerald-50/80 border border-emerald-200/60 p-3 rounded-lg">
+                          <p className="text-[9px] text-emerald-600 uppercase tracking-wider font-medium mb-0.5">
                             Paid
                           </p>
-                          <p className="text-sm sm:text-lg font-semibold text-emerald-700">
+                          <p className="text-base font-semibold text-emerald-700">
                             ₹{selectedClient.paid}
                           </p>
                         </div>
-                        <div className="bg-red-50 border-[0.5px] border-red-100 p-3 sm:p-4 rounded-sm">
-                          <p className="text-[9px] sm:text-[10px] text-red-600 uppercase tracking-wider font-medium mb-1">
+                        <div className="bg-red-50/80 border border-red-200/60 p-3 rounded-lg">
+                          <p className="text-[9px] text-red-600 uppercase tracking-wider font-medium mb-0.5">
                             Balance
                           </p>
-                          <p className="text-sm sm:text-lg font-semibold text-red-700">
+                          <p className="text-base font-semibold text-red-700">
                             ₹{selectedClient.balance}
                           </p>
                         </div>
                       </div>
                     </div>
 
+                    {/* 2. RECORD NEW PAYMENT */}
                     {selectedClient.balance > 0 && (
-                      <div className="bg-white border-[0.5px] border-[#0169FE]/30 p-6 shadow-xl relative rounded-sm">
-                        <div className="absolute top-0 left-0 w-1 h-full bg-[#0169FE]"></div>
-                        <h2 className="font-pp-agrandir text-base font-semibold text-[#0169FE] uppercase tracking-wider mb-4">
+                      <div className="bg-white/95 backdrop-blur-md border border-black/10 p-5 rounded-xl">
+                        <h2 className="font-pp-agrandir text-sm font-semibold text-[#0169FE] uppercase tracking-wider mb-3">
                           Record New Payment
                         </h2>
-                        <div className="space-y-4 font-poppins">
+                        <div className="space-y-3 font-poppins">
                           <div>
-                            <label className="block text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+                            <label className="block text-[9px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
                               Amount Received (₹)
                             </label>
                             <input
@@ -723,7 +1244,7 @@ function ClientPayments() {
                               value={paymentAmount}
                               onChange={(e) => setPaymentAmount(e.target.value)}
                               disabled={isSending}
-                              className="w-full p-3 text-xs text-slate-900 border-[0.5px] border-slate-200 bg-slate-50 focus:bg-white focus:ring-[#0169FE] focus:border-[#0169FE] outline-none transition-all rounded-sm placeholder-slate-300 disabled:opacity-50"
+                              className="w-full p-2.5 text-xs text-slate-900 border border-black/10 bg-slate-50 focus:bg-white focus:border-[#0169FE] outline-none transition-all rounded-lg placeholder-slate-400 disabled:opacity-50"
                               placeholder="Enter amount"
                             />
                           </div>
@@ -731,21 +1252,175 @@ function ClientPayments() {
                             type="button"
                             onClick={handleAddPayment}
                             disabled={isSending}
-                            style={buttonStyle}
-                            className="font-pp-agrandir w-full py-3 rounded-sm text-[11px] font-semibold transition-all hover:bg-[#0169FE]/5 active:scale-[0.98] disabled:opacity-70 disabled:scale-100 flex items-center justify-center gap-2 uppercase tracking-widest"
+                            className="font-pp-agrandir w-full py-2.5 rounded-lg text-[11px] font-semibold bg-[#0169FE] text-white hover:bg-[#0153CB] transition-all active:scale-[0.99] disabled:opacity-70 flex items-center justify-center gap-2 uppercase tracking-widest cursor-pointer"
                           >
                             {paymentStatus || "SAVE PAYMENT"}
                           </button>
                         </div>
                       </div>
                     )}
+
+                    {/* 3. WORK STATUS BAR (WHATSAPP NOTIFICATION ONLY) */}
+                    <div className="bg-white/95 backdrop-blur-md border border-black/10 p-5 rounded-xl">
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-5 font-poppins">
+                        <div className="flex items-center gap-2.5">
+                          <h2 className="font-pp-agrandir text-sm font-semibold text-[#0169FE] uppercase tracking-wider">
+                            Work Status
+                          </h2>
+                          <span className="text-[10px] font-semibold text-[#0169FE] bg-[#0169FE]/8 px-2 py-0.5 rounded-full">
+                            {completedCount}/{statusSteps.length} Done
+                          </span>
+                          {statusFeedback && (
+                            <span className="text-[10px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-full animate-fade-in-up">
+                              {statusFeedback}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <select
+                            value={
+                              selectedClient.statusTemplateId ||
+                              statusTemplates[0]?.id ||
+                              ""
+                            }
+                            onChange={(e) =>
+                              handleSelectTemplateForClient(e.target.value)
+                            }
+                            className="text-[10px] font-medium text-slate-700 bg-slate-50 border border-black/10 rounded-md px-2 py-1 outline-none focus:border-[#0169FE] cursor-pointer"
+                            title="Select Status Path Template"
+                          >
+                            {statusTemplates.map((tpl) => (
+                              <option key={tpl.id} value={tpl.id}>
+                                {tpl.name}
+                              </option>
+                            ))}
+                          </select>
+
+                          <button
+                            type="button"
+                            onClick={() => setShowTemplateModal(true)}
+                            className="text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-md border border-black/15 text-slate-700 hover:border-[#0169FE] hover:text-[#0169FE] transition-colors cursor-pointer"
+                            title="Create New Reusable Status Path"
+                          >
+                            + NEW
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* SMOOTH HORIZONTAL STEPPER */}
+                      <div className="w-full px-2 pt-1 pb-1">
+                        <div className="flex items-center w-full">
+                          {statusSteps.map((step, index) => {
+                            const isCompleted = Boolean(step.completed);
+                            const isCurrent = index === firstPendingIndex;
+                            const nextStep = statusSteps[index + 1];
+                            const isNextCompleted = Boolean(
+                              nextStep?.completed,
+                            );
+
+                            return (
+                              <div
+                                key={step.id || step._id || index}
+                                className={`flex items-center ${
+                                  index !== statusSteps.length - 1
+                                    ? "flex-1"
+                                    : ""
+                                }`}
+                              >
+                                <button
+                                  type="button"
+                                  disabled={isUpdatingStatus}
+                                  onClick={() => handleToggleStep(index)}
+                                  className="relative flex items-center justify-center group focus:outline-none shrink-0 cursor-pointer"
+                                  title={`Click to mark "${step.title}" as ${
+                                    isCompleted ? "pending" : "completed"
+                                  }`}
+                                >
+                                  {isCompleted ? (
+                                    <div className="w-9 h-9 rounded-full bg-[#0169FE] text-white flex items-center justify-center shadow-[0_4px_12px_rgba(1,105,254,0.28)] group-hover:scale-105 transition-all duration-300 ease-out">
+                                      <svg
+                                        className="w-4.5 h-4.5"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        viewBox="0 0 24 24"
+                                        strokeWidth="2.8"
+                                      >
+                                        <path
+                                          strokeLinecap="round"
+                                          strokeLinejoin="round"
+                                          d="M5 13l4 4L19 7"
+                                        />
+                                      </svg>
+                                    </div>
+                                  ) : isCurrent ? (
+                                    <div className="w-9 h-9 rounded-full bg-white border-2 border-[#0169FE] text-[#0169FE] flex items-center justify-center active-step-ring group-hover:scale-105 transition-all duration-300 ease-out">
+                                      <div className="w-2.5 h-2.5 rounded-full bg-[#0169FE]" />
+                                    </div>
+                                  ) : (
+                                    <div className="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 text-slate-400 text-[11px] font-semibold flex items-center justify-center group-hover:border-[#0169FE]/50 group-hover:text-[#0169FE] transition-all duration-300 ease-out">
+                                      {index + 1}
+                                    </div>
+                                  )}
+                                </button>
+
+                                {index !== statusSteps.length - 1 && (
+                                  <div className="flex-1 h-1 mx-2 bg-slate-200/80 rounded-full overflow-hidden">
+                                    <div
+                                      className="h-full bg-linear-to-r from-[#0169FE] to-[#3B8BFF] rounded-full transition-all duration-500 ease-out"
+                                      style={{
+                                        width:
+                                          isCompleted && isNextCompleted
+                                            ? "100%"
+                                            : isCompleted
+                                              ? "50%"
+                                              : "0%",
+                                      }}
+                                    />
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        {/* Step Labels Row */}
+                        <div className="flex justify-between mt-3 font-poppins">
+                          {statusSteps.map((step, index) => {
+                            const isCompleted = Boolean(step.completed);
+                            const isCurrent = index === firstPendingIndex;
+                            return (
+                              <div
+                                key={`lbl-${step.id || index}`}
+                                className={`text-[10px] leading-snug max-w-28 transition-colors duration-300 ${
+                                  index === 0
+                                    ? "text-left"
+                                    : index === statusSteps.length - 1
+                                      ? "text-right"
+                                      : "text-center"
+                                } ${
+                                  isCompleted
+                                    ? "text-[#0169FE] font-semibold"
+                                    : isCurrent
+                                      ? "text-slate-900 font-semibold"
+                                      : "text-slate-400 font-medium"
+                                }`}
+                              >
+                                {step.title}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="w-full xl:w-80 bg-white p-6 rounded-sm shadow-xl border border-slate-100 h-fit">
-                    <h2 className="font-pp-agrandir text-[11px] font-semibold text-slate-400 uppercase tracking-widest mb-5 border-b border-slate-100 pb-3">
+                  {/* RIGHT COLUMN: PAYMENT HISTORY */}
+                  <div className="w-full xl:w-76 bg-white/95 backdrop-blur-md p-5 rounded-xl border border-black/10 flex flex-col max-h-135">
+                    <h2 className="font-pp-agrandir text-[11px] font-semibold text-slate-400 uppercase tracking-widest mb-4 border-b border-black/6 pb-2.5 shrink-0">
                       Payment History
                     </h2>
-                    <div className="space-y-5 font-poppins max-h-80 overflow-y-auto custom-slim-scroll pr-2">
+                    <div className="space-y-4 font-poppins flex-1 overflow-y-auto chat-scrollbar pr-1.5">
                       {!selectedClient.history ||
                       selectedClient.history.length === 0 ? (
                         <p className="text-xs text-slate-400 italic">
@@ -757,15 +1432,15 @@ function ClientPayments() {
                           return (
                             <div key={payment.id} className="relative pl-5">
                               {i !== selectedClient.history.length - 1 && (
-                                <div className="absolute left-1 top-5 -bottom-5 w-px bg-slate-200"></div>
+                                <div className="absolute left-1 top-5 -bottom-4 w-px bg-slate-200"></div>
                               )}
                               <div className="absolute left-px top-1.5 w-2 h-2 rounded-full bg-[#0169FE] ring-4 ring-white"></div>
-                              <div className="bg-slate-50 border-[0.5px] border-slate-200 p-3 rounded-sm">
-                                <div className="flex justify-between items-center mb-1.5">
+                              <div className="bg-slate-50 border border-black/6 p-2.5 rounded-lg">
+                                <div className="flex justify-between items-center mb-1">
                                   <span className="text-sm font-semibold text-slate-800">
                                     ₹{payment.amount}
                                   </span>
-                                  <span className="text-[9px] font-bold bg-emerald-100 text-emerald-700 px-1.5 py-0.5 uppercase tracking-wider rounded-sm">
+                                  <span className="text-[9px] font-bold bg-emerald-100 text-emerald-700 px-1.5 py-0.5 uppercase tracking-wider rounded-md">
                                     Received
                                   </span>
                                 </div>
@@ -784,7 +1459,7 @@ function ClientPayments() {
                 </div>
               )}
             </div>
-          </div>
+          </main>
         </div>
       </div>
     </>
