@@ -384,7 +384,8 @@ app.delete("/api/clients/:id", async (req, res) => {
 // 6. PAYMENT, STATUS & WHATSAPP ROUTES
 // ==========================================
 app.post("/api/update-payment", async (req, res) => {
-  const { clientId, clientName, phone, balanceAmountPaid } = req.body;
+  const { clientId, clientName, phone, balanceAmountPaid, senderName } =
+    req.body;
 
   try {
     const client = await Client.findById(clientId);
@@ -406,8 +407,10 @@ app.post("/api/update-payment", async (req, res) => {
 
     await client.save();
 
+    const fromLine = senderName ? `Message from *${senderName}*\n\n` : "";
     const message =
-      `Hello *${clientName || client.name}*,\n\n` +
+      `Hello *${clientName || client.name}*,\n` +
+      fromLine +
       `We have received your payment of *Rs. ${paidNow}*.\n` +
       `• Total: Rs. ${client.total}\n` +
       `• Paid: Rs. ${client.paid}\n` +
@@ -464,8 +467,15 @@ app.put("/api/clients/:clientId/status-template", async (req, res) => {
 // Toggle Status Step & Send WhatsApp Notification
 app.patch("/api/clients/:clientId/status/:stepId", async (req, res) => {
   try {
-    const { completed, stepTitle, clientName, workName, phone, statusSteps } =
-      req.body;
+    const {
+      completed,
+      stepTitle,
+      clientName,
+      workName,
+      phone,
+      senderName,
+      statusSteps,
+    } = req.body;
 
     const client = await Client.findById(req.params.clientId);
     if (!client) {
@@ -490,8 +500,10 @@ app.patch("/api/clients/:clientId/status/:stepId", async (req, res) => {
 
     let whatsappSent = false;
     if (completed) {
+      const fromLine = senderName ? `Message from *${senderName}*\n\n` : "";
       const message =
-        `Hello *${clientName || client.name}*,\n\n` +
+        `Hello *${clientName || client.name}*,\n` +
+        fromLine +
         `Status Update for *${workName || client.workName || "your work"}*:\n` +
         `✅ *${stepTitle}* is now completed!\n\n` +
         `Thank you!`;

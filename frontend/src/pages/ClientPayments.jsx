@@ -22,6 +22,10 @@ function ClientPayments() {
   // FIREBASE AUTH STATE
   const [userId, setUserId] = useState(null);
 
+  // USER SENDER NAME (For WhatsApp Notifications)
+  const [senderName, setSenderName] = useState("");
+  const [senderSaved, setSenderSaved] = useState(false);
+
   const [clients, setClients] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -113,21 +117,35 @@ function ClientPayments() {
     }
   }, []);
 
-  // Load saved status templates for this user
+  // Load saved status templates & sender name for this user
   useEffect(() => {
     if (!userId) return;
     try {
-      const saved = localStorage.getItem(`statusTemplates_${userId}`);
-      if (saved) {
-        const parsed = JSON.parse(saved);
+      const savedTemplates = localStorage.getItem(`statusTemplates_${userId}`);
+      if (savedTemplates) {
+        const parsed = JSON.parse(savedTemplates);
         if (Array.isArray(parsed) && parsed.length > 0) {
           setStatusTemplates(parsed);
         }
       }
+
+      const savedSender = localStorage.getItem(`senderName_${userId}`);
+      if (savedSender) {
+        setSenderName(savedSender);
+      }
     } catch (err) {
-      console.error("Error loading status templates:", err);
+      console.error("Error loading user settings:", err);
     }
   }, [userId]);
+
+  const handleSenderNameChange = (value) => {
+    setSenderName(value);
+    if (userId) {
+      localStorage.setItem(`senderName_${userId}`, value);
+      setSenderSaved(true);
+      setTimeout(() => setSenderSaved(false), 1500);
+    }
+  };
 
   const persistTemplates = (updatedTemplates) => {
     setStatusTemplates(updatedTemplates);
@@ -293,6 +311,7 @@ function ClientPayments() {
           phone: selectedClient.phone,
           finalAmount: selectedClient.total,
           balanceAmountPaid: amt,
+          senderName: senderName.trim(),
         }),
       });
 
@@ -489,6 +508,7 @@ function ClientPayments() {
             clientName: selectedClient.name,
             workName: selectedClient.workName,
             phone: selectedClient.phone,
+            senderName: senderName.trim(),
             statusSteps: updatedSteps,
           }),
         },
@@ -983,7 +1003,7 @@ function ClientPayments() {
             </div>
 
             {/* Frosted Client List */}
-            <div className="flex-1 overflow-y-auto px-3 pb-4 space-y-1.5 chat-scrollbar">
+            <div className="flex-1 overflow-y-auto px-3 pb-3 space-y-1.5 chat-scrollbar">
               {visibleClients.length === 0 ? (
                 <div className="px-3 py-6 text-center text-xs bg-white/70 rounded-lg text-[#111111]/70 border border-white/60">
                   {searchQuery
@@ -1036,6 +1056,27 @@ function ClientPayments() {
                   );
                 })
               )}
+            </div>
+
+            {/* PINNED SENDER NAME BOX (FOR WHATSAPP MESSAGES) */}
+            <div className="p-3 border-t border-white/45 bg-white/50 backdrop-blur-md shrink-0">
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-[#0169FE]">
+                  Your Name (WhatsApp)
+                </label>
+                {senderSaved && (
+                  <span className="text-[10px] font-semibold text-emerald-600">
+                    Saved
+                  </span>
+                )}
+              </div>
+              <input
+                type="text"
+                value={senderName}
+                onChange={(e) => handleSenderNameChange(e.target.value)}
+                placeholder="e.g. Adv. Ramesh Damale"
+                className="w-full px-2.5 py-2 text-xs text-[#111111] bg-white/90 border border-white/80 focus:border-[#0169FE]/60 rounded-lg outline-none placeholder:text-slate-400 transition-all"
+              />
             </div>
           </div>
         </aside>

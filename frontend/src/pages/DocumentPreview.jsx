@@ -3,11 +3,17 @@ import { useNavigate } from "react-router-dom";
 import { Editor } from "@tinymce/tinymce-react";
 import html2pdf from "html2pdf.js";
 import axios from "axios";
+import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "../firebase";
 import logo from "../assets/logoblue.png";
 
 function DocumentPreview() {
   const navigate = useNavigate();
+
+  const BACKEND_URL = "https://draftonaut.onrender.com";
+
+  // Reactive Firebase Auth User
+  const [currentUser, setCurrentUser] = useState(auth.currentUser);
 
   // Load documents from localStorage
   const [docs, setDocs] = useState(() => {
@@ -32,38 +38,97 @@ function DocumentPreview() {
   const [isDownloadMenuOpen, setIsDownloadMenuOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
-  // Save Modal States
-  const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
-  const [bundleName, setBundleName] = useState("");
-  const [isSaving, setIsSaving] = useState(false);
-  const [saveStatus, setSaveStatus] = useState(null);
-  const [errorMessage, setErrorMessage] = useState("");
-
-  // TRACKER: Check if the user saved in the current session
-  const [hasSaved, setHasSaved] = useState(false);
+  // Auto-Save Status: "idle" | "saving" | "saved" | "error" | "logged_out"
+  const [autoSaveState, setAutoSaveState] = useState("idle");
 
   const downloadMenuRef = useRef(null);
+  const initialSaveRanRef = useRef(false);
+  const editSaveTimerRef = useRef(null);
+
+  // Listen to Firebase Auth state reliably (handles page refresh)
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setCurrentUser(user || null);
+      if (!user) {
+        setAutoSaveState("logged_out");
+      }
+    });
+    return () => unsubscribe();
+  }, []);
 
   // =========================================================================
-  // FOOLPROOF CHECK: Detects if document came from database
+  // 1. AUTO-SAVE NEW DOCUMENTS TO "MY WORK" ON LOAD
   // =========================================================================
-  const isDocumentSaved = () => {
-    if (hasSaved) return true;
+  useEffect(() => {
+    if (!currentUser || !docs || docs.length === 0) return;
+    if (initialSaveRanRef.current) return;
 
-    // Checks a wide variety of DB properties to ensure it catches My Work docs
-    return docs.some(
-      (doc) =>
-        doc._id ||
-        doc.id ||
-        doc.uid ||
-        doc.userId ||
-        doc.date ||
-        doc.createdAt ||
-        doc.status === "Saved Document",
-    );
-  };
+    const unsavedDocs = docs.filter((doc) => !doc._id && !doc.id);
+    if (unsavedDocs.length === 0) {
+      setAutoSaveState("saved");
+      return;
+    }
 
-  const documentAlreadySaved = isDocumentSaved();
+    initialSaveRanRef.current = true;
+
+    const autoSaveInitialDocs = async () => {
+      setAutoSaveState("saving");
+      try {
+        const updatedDocs = await Promise.all(
+          docs.map(async (doc) => {
+            // Skip if already has a database ID
+            if (doc._id || doc.id) return doc;
+
+            const payload = {
+              uid: currentUser.uid,
+              userId: currentUser.uid,
+              title: doc.title || "Untitled Document",
+              status: "Saved Document",
+              html: doc.html || "",
+              date: new Date().toISOString(),
+            };
+
+            const res = await axios.post(`${BACKEND_URL}/api/drafts`, payload);
+            const savedId = res.data?.agreement?._id;
+
+            return {
+              ...doc,
+              _id: savedId || doc._id,
+              userId: currentUser.uid,
+              status: "Saved Document",
+              date: payload.date,
+            };
+          }),
+        );
+
+        setDocs(updatedDocs);
+        localStorage.setItem("generatedDocuments", JSON.stringify(updatedDocs));
+
+        // Keep selectedDoc synced with its new _id
+        setSelectedDoc((prev) => {
+          if (!prev) return updatedDocs[0] || null;
+          return (
+            updatedDocs.find((d) => d.title === prev.title) || updatedDocs[0]
+          );
+        });
+
+        setAutoSaveState("saved");
+      } catch (error) {
+        console.error("Auto-save failed:", error);
+        initialSaveRanRef.current = false; // Allow retry if needed
+        setAutoSaveState("error");
+      }
+    };
+
+    autoSaveInitialDocs();
+  }, [currentUser, docs]);
+
+  // Cleanup debounce timer on unmount
+  useEffect(() => {
+    return () => {
+      if (editSaveTimerRef.current) clearTimeout(editSaveTimerRef.current);
+    };
+  }, []);
 
   // =========================================================================
   // USER CUSTOM GRADIENT STYLE
@@ -81,7 +146,7 @@ function DocumentPreview() {
         selectedDoc.html || selectedDoc.content || selectedDoc.text || "",
       );
     }
-  }, [selectedDoc]);
+  }, [selectedDoc?.title]);
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -97,75 +162,37 @@ function DocumentPreview() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  // =========================================================================
+  // 2. AUTO-SAVE EDITS TO "MY WORK" (DEBOUNCED 1.5s)
+  // =========================================================================
   const handleEditorChange = (newValue) => {
     setEditorContent(newValue);
-    setDocs((prevDocs) =>
-      prevDocs.map((doc) =>
-        doc.title === selectedDoc.title ? { ...doc, html: newValue } : doc,
-      ),
+
+    const updatedDocs = docs.map((doc) =>
+      doc.title === selectedDoc?.title ? { ...doc, html: newValue } : doc,
     );
-  };
+    setDocs(updatedDocs);
+    localStorage.setItem("generatedDocuments", JSON.stringify(updatedDocs));
 
-  // --- SAVE LOGIC ---
-  const handleSaveBundle = async () => {
-    const user = auth.currentUser;
-    if (!user) {
-      alert("Please login to save documents to My Work.");
-      return;
-    }
+    const targetId = selectedDoc?._id || selectedDoc?.id;
+    if (!currentUser || !targetId) return;
 
-    if (!docs || docs.length === 0) return;
+    setAutoSaveState("saving");
 
-    setIsSaving(true);
-    setSaveStatus(null);
-    setErrorMessage("");
-
-    try {
-      const saveRequests = docs.map((doc) => {
-        const payload = {
-          uid: user.uid,
-          userId: user.uid,
-          title: bundleName ? `${bundleName} - ${doc.title}` : doc.title,
-          status: "Saved Document",
-          html: doc.html || "",
-          date: new Date().toISOString(),
-        };
-        return axios.post(
-          "https://draftonaut.onrender.com/api/drafts",
-          payload,
-        );
-      });
-
-      await Promise.all(saveRequests);
-
-      // Mark as saved, hide modal, and alert
-      setHasSaved(true);
-      setIsSaveModalOpen(false);
-      setBundleName("");
-      alert("Documents successfully saved to My Work!");
-    } catch (error) {
-      console.error("Failed to save drafts:", error);
-      setSaveStatus("error");
-      setErrorMessage(
-        error.response?.data?.message ||
-          error.response?.data?.error ||
-          "Network error: Failed to save to server.",
-      );
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const openSaveModal = () => {
-    const today = new Date().toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
-    setBundleName(`Bundle - ${today}`);
-    setSaveStatus(null);
-    setErrorMessage("");
-    setIsSaveModalOpen(true);
+    if (editSaveTimerRef.current) clearTimeout(editSaveTimerRef.current);
+    editSaveTimerRef.current = setTimeout(async () => {
+      try {
+        await axios.put(`${BACKEND_URL}/api/draft/${targetId}`, {
+          html: newValue,
+          content: newValue,
+          title: selectedDoc.title,
+        });
+        setAutoSaveState("saved");
+      } catch (error) {
+        console.error("Auto-save edit failed:", error);
+        setAutoSaveState("error");
+      }
+    }, 1500);
   };
 
   // --- DOWNLOAD HANDLERS ---
@@ -258,6 +285,14 @@ function DocumentPreview() {
     URL.revokeObjectURL(url);
   };
 
+  const getStatusText = () => {
+    if (autoSaveState === "saving") return "Saving to My Work...";
+    if (autoSaveState === "saved") return "Saved to My Work";
+    if (autoSaveState === "error") return "Auto-save failed";
+    if (autoSaveState === "logged_out") return "Login to auto-save";
+    return "All changes saved";
+  };
+
   // SVGs for UI
   const Icons = {
     doc: (
@@ -277,7 +312,13 @@ function DocumentPreview() {
     ),
     checkCircle: (
       <svg
-        className="w-4 h-4 text-green-500 shrink-0"
+        className={`w-4 h-4 shrink-0 ${
+          autoSaveState === "saving"
+            ? "text-amber-500 animate-spin"
+            : autoSaveState === "error"
+              ? "text-red-500"
+              : "text-green-500"
+        }`}
         fill="currentColor"
         viewBox="0 0 20 20"
       >
@@ -330,21 +371,6 @@ function DocumentPreview() {
           strokeLinejoin="round"
           strokeWidth="2"
           d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-        ></path>
-      </svg>
-    ),
-    save: (
-      <svg
-        className="w-4 h-4 shrink-0"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="2"
-          d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"
         ></path>
       </svg>
     ),
@@ -495,13 +521,13 @@ function DocumentPreview() {
               className="w-9 h-9 rounded-full text-white flex items-center justify-center font-bold text-sm shrink-0"
               style={gradientStyle}
             >
-              {auth.currentUser?.email
-                ? auth.currentUser.email.substring(0, 2).toUpperCase()
+              {currentUser?.email
+                ? currentUser.email.substring(0, 2).toUpperCase()
                 : "OP"}
             </div>
             <div className="flex flex-col flex-1 min-w-0">
               <span className="text-sm font-bold text-slate-800 truncate">
-                {auth.currentUser?.email || "User"}
+                {currentUser?.email || "User"}
               </span>
               <span className="text-xs text-slate-500">Free Plan</span>
             </div>
@@ -525,7 +551,7 @@ function DocumentPreview() {
         <div className="flex-1 flex flex-col min-w-0 bg-[#f9fafc] pt-16 md:pt-0 h-full rounded-none">
           {/* TOP ACTION BAR */}
           <div className="bg-white border-b border-slate-200 px-4 md:px-6 py-3 md:py-0 md:h-18 flex flex-col xl:flex-row items-start xl:items-center justify-between shrink-0 z-10 gap-4 xl:gap-0 rounded-none">
-            {/* Left: Title & Status */}
+            {/* Left: Title & Live Auto-Save Status */}
             <div className="flex flex-col w-full xl:w-auto">
               <div className="flex items-start md:items-center gap-2">
                 <div className="mt-1 md:mt-0">{Icons.checkCircle}</div>
@@ -533,8 +559,16 @@ function DocumentPreview() {
                   {selectedDoc?.title || "Untitled Document"}
                 </h1>
               </div>
-              <span className="text-[11px] md:text-xs text-slate-400 ml-6">
-                All changes saved
+              <span
+                className={`text-[11px] md:text-xs ml-6 ${
+                  autoSaveState === "error"
+                    ? "text-red-500"
+                    : autoSaveState === "saving"
+                      ? "text-amber-600"
+                      : "text-slate-400"
+                }`}
+              >
+                {getStatusText()}
               </span>
             </div>
 
@@ -566,14 +600,14 @@ function DocumentPreview() {
                 </div>
               </div>
 
-              {/* DOWNLOAD DROPDOWN BUTTON - NOW ALWAYS ALLOWS DOWNLOADS */}
+              {/* DOWNLOAD DROPDOWN BUTTON */}
               <div
                 className="relative shrink-0 grow sm:grow-0"
                 ref={downloadMenuRef}
               >
                 <button
                   onClick={() => setIsDownloadMenuOpen(!isDownloadMenuOpen)}
-                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-3 md:px-4 py-2 md:py-2.5 border border-[#8D81F2] text-[#8D81F2] rounded-none text-[13px] md:text-sm font-bold bg-[#f8f7ff] hover:bg-[#efedff] transition-colors"
+                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-3 md:px-4 py-2 md:py-2.5 border border-[#8D81F2] text-[#8D81F2] rounded-none text-[13px] md:text-sm font-bold bg-[#f8f7ff] hover:bg-[#efedff] transition-colors cursor-pointer"
                 >
                   {Icons.download} Download {Icons.chevronDown}
                 </button>
@@ -582,30 +616,19 @@ function DocumentPreview() {
                   <div className="absolute top-full right-0 left-0 sm:left-auto mt-2 w-full sm:w-48 bg-white border border-slate-200 shadow-xl rounded-none py-2 flex flex-col z-50">
                     <button
                       onClick={handleDownloadPDF}
-                      className="text-left px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-[#8D81F2] transition-colors rounded-none"
+                      className="text-left px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-[#8D81F2] transition-colors rounded-none cursor-pointer"
                     >
                       Download as PDF
                     </button>
                     <button
                       onClick={handleDownloadDOCX}
-                      className="text-left px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-[#8D81F2] transition-colors rounded-none"
+                      className="text-left px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-[#8D81F2] transition-colors rounded-none cursor-pointer"
                     >
                       Download as Word (.doc)
                     </button>
                   </div>
                 )}
               </div>
-
-              {/* SAVE BUTTON - ONLY SHOWS IF NOT SAVED YET */}
-              {!documentAlreadySaved && (
-                <button
-                  onClick={openSaveModal}
-                  style={gradientStyle}
-                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 md:px-5 py-2 md:py-2.5 text-white hover:opacity-90 rounded-none text-[13px] md:text-sm font-bold shadow-sm transition-all active:scale-95 shrink-0"
-                >
-                  {Icons.save} Save Document
-                </button>
-              )}
             </div>
           </div>
 
@@ -647,7 +670,7 @@ function DocumentPreview() {
                     toolbar:
                       "fontfamily fontsize | bold italic underline | alignleft aligncenter alignright alignjustify | bullist numlist | table | removeformat",
                     font_family_formats:
-                      "Lucida Bright='Lucida Bright', Georgia, serif; Andale Mono=andale mono,times; Arial=arial,helvetica,sans-serif; Arial Black=arial black,avant garde; Book Antiqua=book antiqua,palatino; Comic Sans MS=comic sans ms,sans-serif; Courier New=courier new,courier; Georgia=georgia,palatino; Helvetica=helvetica; Impact=impact,chicago; Symbol=symbol; Tahoma=tahoma,arial,helvetica,sans-serif; Terminal=terminal,monaco; Times New Roman=times new roman,times; Trebuchet MS=trebuchet ms,geneva; Verdana=verdana,geneva; Webdings=webdings; Wingdings=webdings,zapf dingbats",
+                      "Lucida Bright='Lucida Bright', Georgia, serif; Andale Mono=andale mono,times; Arial=arial,helvetica,sans-serif; Arial Black=arial black,avant garde; Book Antiqua=book antiqua,palatino; Comic Sans MS=comic sans ms,sans-serif; Courier New=courier new,courier; Georgia=georgia,palatino; Helvetica=helvetica; Impact=impact,chicago; Symbol=symbol; Tahoma=tahoma,arial,helvetica,sans-serif; Terminal=terminal,monaco; Times New Roman=times new roman,times; Trebuchet MS=trebuchet ms,geneva; Verdana=verdana,geneva; Webdings=webdings; Wingdings=wingdings,zapf dingbats",
                     content_style: `
                       body { 
                         font-family: 'Lucida Bright', Georgia, serif; 
@@ -676,61 +699,6 @@ function DocumentPreview() {
             )}
           </div>
         </div>
-
-        {/* ================= SAVE MODAL ================= */}
-        {isSaveModalOpen && (
-          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 rounded-none">
-            <div className="bg-white w-full max-w-md shadow-2xl rounded-none overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-              <div className="p-5 md:p-6">
-                <h2 className="text-lg md:text-xl font-bold text-slate-800 mb-2">
-                  Save Document Bundle
-                </h2>
-                <p className="text-xs md:text-sm text-slate-500 mb-6">
-                  This will save each document in this bundle as a separate file
-                  in "My Work".
-                </p>
-
-                <div className="mb-6">
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    Bundle / Prefix Name
-                  </label>
-                  <input
-                    type="text"
-                    value={bundleName}
-                    onChange={(e) => setBundleName(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-none focus:outline-none focus:ring-2 focus:ring-[#8D81F2] focus:border-[#8D81F2] transition-all font-medium text-slate-800 text-sm md:text-base"
-                    placeholder="Enter a name prefix for these files..."
-                  />
-                </div>
-
-                {saveStatus === "error" && (
-                  <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-sm font-medium flex flex-col gap-1 rounded-none">
-                    <span className="font-bold">Failed to save</span>
-                    <span className="font-normal">{errorMessage}</span>
-                  </div>
-                )}
-
-                <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 mt-8">
-                  <button
-                    onClick={() => setIsSaveModalOpen(false)}
-                    disabled={isSaving}
-                    className="w-full sm:w-auto px-5 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-100 rounded-none transition-colors disabled:opacity-50"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={handleSaveBundle}
-                    disabled={isSaving || !bundleName.trim()}
-                    style={gradientStyle}
-                    className="w-full sm:w-auto px-5 py-2.5 text-sm font-bold text-white hover:opacity-90 rounded-none transition-colors shadow-sm disabled:opacity-50 flex justify-center items-center gap-2"
-                  >
-                    {isSaving ? "Saving..." : "Save to My Work"}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
     </>
   );

@@ -9,6 +9,16 @@ function AllDocuments() {
   const [showError, setShowError] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
+  // Load pinned template IDs from localStorage
+  const [pinnedDocs, setPinnedDocs] = useState(() => {
+    try {
+      const saved = localStorage.getItem("pinnedTemplates");
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
   const availableDocuments = [
     {
       id: "Agreement for Sale",
@@ -154,15 +164,34 @@ function AllDocuments() {
     },
   ];
 
+  // Toggle Pin & persist to localStorage
+  const handleTogglePin = (e, docId) => {
+    e.stopPropagation();
+    setPinnedDocs((prev) => {
+      const updated = prev.includes(docId)
+        ? prev.filter((id) => id !== docId)
+        : [docId, ...prev];
+      localStorage.setItem("pinnedTemplates", JSON.stringify(updated));
+      return updated;
+    });
+  };
+
   const filteredDocuments = availableDocuments.filter((doc) => {
     const query = searchQuery.toLowerCase().trim();
+    const isPinned = pinnedDocs.includes(doc.id);
 
     if (!query) {
-      return !doc.secretKeyword;
+      // Show normal docs + any secret doc that the user has pinned
+      return !doc.secretKeyword || isPinned;
     }
 
     if (doc.secretKeyword) {
-      return doc.secretKeyword.includes(query) && query.length >= 4;
+      return (
+        (doc.secretKeyword.includes(query) && query.length >= 4) ||
+        (isPinned &&
+          (doc.title.toLowerCase().includes(query) ||
+            doc.id.toLowerCase().includes(query)))
+      );
     }
 
     return (
@@ -170,6 +199,15 @@ function AllDocuments() {
       doc.id.toLowerCase().includes(query)
     );
   });
+
+  // Separate Pinned Templates (preserving pinned order) from Unpinned sections
+  const pinnedList = pinnedDocs
+    .map((id) => filteredDocuments.find((doc) => doc.id === id))
+    .filter(Boolean);
+
+  const unpinnedDocuments = filteredDocuments.filter(
+    (doc) => !pinnedDocs.includes(doc.id),
+  );
 
   const groupableDocs = availableDocuments
     .filter((doc) => doc.type === "groupable")
@@ -201,7 +239,7 @@ function AllDocuments() {
     elements.forEach((el) => observer.observe(el));
 
     return () => observer.disconnect();
-  }, [searchQuery]);
+  }, [searchQuery, pinnedDocs]);
 
   const handleChange = (docId) => {
     if (showError) setShowError(false);
@@ -300,6 +338,7 @@ function AllDocuments() {
   };
 
   const renderDocumentCard = (doc, isSelected) => {
+    const isPinned = pinnedDocs.includes(doc.id);
     const cardStyle = isSelected
       ? {
           backgroundImage:
@@ -311,29 +350,85 @@ function AllDocuments() {
       <div
         onClick={() => handleChange(doc.id)}
         style={cardStyle}
-        className={`cursor-pointer group flex flex-col transition-all duration-300 h-full p-4 sm:p-5 rounded-none border-[0.5px] ${
+        className={`relative cursor-pointer group flex flex-col transition-all duration-300 h-full p-4 sm:p-5 rounded-none border-[0.5px] ${
           isSelected
             ? "border-transparent shadow-xl shadow-[#a685ed]/40 scale-[0.98]"
-            : "bg-white border-slate-200 hover:border-slate-300 hover:shadow-lg hover:-translate-y-0.5"
+            : isPinned
+              ? "bg-white border-[#a685ed]/60 hover:border-[#8D81F2] hover:shadow-lg hover:-translate-y-0.5"
+              : "bg-white border-slate-200 hover:border-slate-300 hover:shadow-lg hover:-translate-y-0.5"
         }`}
       >
-        <div
-          className={`mb-3 sm:mb-4 ${isSelected ? "text-white" : "text-slate-400 group-hover:text-[#a685ed]"}`}
-        >
-          <svg
-            className="w-5 h-5 sm:w-6 sm:h-6 transition-colors duration-300"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            strokeWidth="1.5"
+        {/* Top Row: Doc Icon + Pin & Checkmark Controls */}
+        <div className="flex items-start justify-between mb-3 sm:mb-4">
+          <div
+            className={`${isSelected ? "text-white" : "text-slate-400 group-hover:text-[#a685ed]"}`}
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"
-            />
-          </svg>
+            <svg
+              className="w-5 h-5 sm:w-6 sm:h-6 transition-colors duration-300"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              strokeWidth="1.5"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"
+              />
+            </svg>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            {/* Pin / Unpin Button */}
+            <button
+              type="button"
+              onClick={(e) => handleTogglePin(e, doc.id)}
+              title={isPinned ? "Unpin template" : "Pin template to top"}
+              className={`p-1.5 transition-all duration-200 cursor-pointer ${
+                isSelected
+                  ? isPinned
+                    ? "bg-white text-[#6253da] shadow-sm"
+                    : "text-white/80 hover:bg-white/20 hover:text-white"
+                  : isPinned
+                    ? "bg-[#6253da]/10 text-[#6253da]"
+                    : "text-slate-300 hover:text-[#6253da] hover:bg-slate-100"
+              }`}
+            >
+              <svg
+                className="w-3.5 h-3.5 sm:w-4 sm:h-4"
+                viewBox="0 0 24 24"
+                fill={isPinned ? "currentColor" : "none"}
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M12 17v5" />
+                <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+              </svg>
+            </button>
+
+            {/* Selected Checkmark */}
+            {isSelected && (
+              <div className="bg-white text-[#a685ed] rounded-none p-1 shadow-md">
+                <svg
+                  className="w-3.5 h-3.5 sm:w-4 sm:h-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="3"
+                    d="M5 13l4 4L19 7"
+                  ></path>
+                </svg>
+              </div>
+            )}
+          </div>
         </div>
+
         <h3
           className={`font-['Barlow_Condensed',sans-serif] font-medium text-2xl sm:text-[1.7rem] leading-tight tracking-wide mb-1.5 sm:mb-2 transition-colors duration-300 ${
             isSelected ? "text-white" : "text-slate-900"
@@ -348,25 +443,6 @@ function AllDocuments() {
         >
           {doc.description}
         </p>
-        {isSelected && (
-          <div className="absolute top-3 right-3 sm:top-4 sm:right-4">
-            <div className="bg-white text-[#a685ed] rounded-none p-1 shadow-md">
-              <svg
-                className="w-3.5 h-3.5 sm:w-4 sm:h-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="3"
-                  d="M5 13l4 4L19 7"
-                ></path>
-              </svg>
-            </div>
-          </div>
-        )}
       </div>
     );
   };
@@ -512,14 +588,45 @@ function AllDocuments() {
               )}
             </div>
 
-            {filteredDocuments.filter((doc) => doc.type === "standalone")
+            {/* PINNED TEMPLATES SECTION (ALWAYS AT TOP) */}
+            {pinnedList.length > 0 && (
+              <>
+                <div className="mb-8">
+                  <div className="flex items-center justify-between mb-4 animate-on-scroll is-visible">
+                    <h2 className="font-pp-agrandir text-xs sm:text-sm font-semibold text-[#6253da] uppercase tracking-wider flex items-center gap-1.5">
+                      <svg
+                        className="w-3.5 h-3.5"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                      >
+                        <path d="M12 17v5" />
+                        <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+                      </svg>
+                      Pinned Templates ({pinnedList.length})
+                    </h2>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:gap-5">
+                    {pinnedList.map((doc) => (
+                      <div key={doc.id} className="relative h-full">
+                        {renderDocumentCard(doc, selectedDocs.includes(doc.id))}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="w-full h-px bg-slate-200/60 mb-8"></div>
+              </>
+            )}
+
+            {unpinnedDocuments.filter((doc) => doc.type === "standalone")
               .length > 0 && (
               <div className="mb-8">
                 <h2 className="font-pp-agrandir animate-on-scroll text-xs sm:text-sm font-medium text-[#6253da] uppercase tracking-wider mb-4">
                   Standalone Agreements
                 </h2>
                 <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:gap-5">
-                  {filteredDocuments
+                  {unpinnedDocuments
                     .filter((doc) => doc.type === "standalone")
                     .map((doc, index) => (
                       <div
@@ -534,7 +641,7 @@ function AllDocuments() {
               </div>
             )}
 
-            {filteredDocuments.filter((doc) => doc.type === "groupable")
+            {unpinnedDocuments.filter((doc) => doc.type === "groupable")
               .length > 0 && (
               <>
                 <div className="w-full h-px bg-slate-200/60 mb-8 animate-on-scroll"></div>
@@ -559,7 +666,7 @@ function AllDocuments() {
                     </label>
                   </div>
                   <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:gap-5">
-                    {filteredDocuments
+                    {unpinnedDocuments
                       .filter((doc) => doc.type === "groupable")
                       .map((doc, index) => (
                         <div
@@ -578,28 +685,32 @@ function AllDocuments() {
               </>
             )}
 
-            <div className="w-full h-px bg-slate-200/60 mb-8 animate-on-scroll"></div>
-
-            {filteredDocuments.filter((doc) => doc.type === "giftDeed").length >
+            {unpinnedDocuments.filter((doc) => doc.type === "giftDeed").length >
               0 && (
-              <div className="mb-8">
-                <h2 className="font-pp-agrandir animate-on-scroll text-xs sm:text-sm font-medium text-[#6253da] uppercase tracking-wider mb-4">
-                  Gift Deed Template
-                </h2>
-                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:gap-5">
-                  {filteredDocuments
-                    .filter((doc) => doc.type === "giftDeed")
-                    .map((doc, index) => (
-                      <div
-                        key={doc.id}
-                        className="animate-on-scroll relative h-full"
-                        style={{ transitionDelay: `${(index % 4) * 0.1}s` }}
-                      >
-                        {renderDocumentCard(doc, selectedDocs.includes(doc.id))}
-                      </div>
-                    ))}
+              <>
+                <div className="w-full h-px bg-slate-200/60 mb-8 animate-on-scroll"></div>
+                <div className="mb-8">
+                  <h2 className="font-pp-agrandir animate-on-scroll text-xs sm:text-sm font-medium text-[#6253da] uppercase tracking-wider mb-4">
+                    Gift Deed Template
+                  </h2>
+                  <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:gap-5">
+                    {unpinnedDocuments
+                      .filter((doc) => doc.type === "giftDeed")
+                      .map((doc, index) => (
+                        <div
+                          key={doc.id}
+                          className="animate-on-scroll relative h-full"
+                          style={{ transitionDelay: `${(index % 4) * 0.1}s` }}
+                        >
+                          {renderDocumentCard(
+                            doc,
+                            selectedDocs.includes(doc.id),
+                          )}
+                        </div>
+                      ))}
+                  </div>
                 </div>
-              </div>
+              </>
             )}
 
             {filteredDocuments.length === 0 && (
