@@ -111,7 +111,7 @@ function Signup() {
               LEAVE MANUAL.
             </h1>
             <h1 className="text-[3rem] sm:text-[3.5rem] md:text-[6rem] lg:text-[7.5rem] leading-[0.85] tracking-normal font-['Barlow_Condensed',sans-serif] font-light clip-type type-2 mt-0.5">
-              USE DRAFTNAUT.
+              USE DRAFTONAUT.
             </h1>
           </div>
         </div>

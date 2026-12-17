@@ -426,4 +426,260 @@ router.post("/api/ai-clause", async (req, res) => {
   }
 });
 
-module.exports = router;
+/// ==========================================
+// 4. CIDCO 12.5% MARATHI AUTOFILL ROUTE
+// ==========================================
+router.post(
+  "/api/extract-cidco125",
+  upload.single("document"),
+  async (req, res) => {
+    const filePath = req.file?.path;
+    const userLabel = getUserLabel(req);
+
+    try {
+      if (!req.file) {
+        return res
+          .status(400)
+          .json({ success: false, message: "No file uploaded." });
+      }
+
+      console.log(
+        `--> RUNNING CIDCO 12.5% MARATHI AUTOFILL WITH GPT-4o | User: ${userLabel} | File: ${req.file.originalname} <--`,
+      );
+
+      const mimeType = req.file.mimetype;
+      const fileName = req.file.originalname.toLowerCase();
+      let extractionContent = [];
+
+      if (mimeType === "application/pdf" || fileName.endsWith(".pdf")) {
+        const dataBuffer = fs.readFileSync(filePath);
+        const pdfData = await pdfParse(dataBuffer);
+        extractionContent = [
+          {
+            type: "text",
+            text: `Extract CIDCO 12.5% form data in Marathi from this document text:\n\n${pdfData.text}`,
+          },
+        ];
+      } else if (
+        mimeType.includes("wordprocessingml") ||
+        fileName.endsWith(".docx")
+      ) {
+        const dataBuffer = fs.readFileSync(filePath);
+        const docxData = await mammoth.extractRawText({ buffer: dataBuffer });
+        const extractedText = docxData.value.trim();
+        if (!extractedText || extractedText.length < 10)
+          throw new Error("DOCX file is empty");
+        extractionContent = [
+          {
+            type: "text",
+            text: `Extract CIDCO 12.5% form data in Marathi from this document text:\n\n${extractedText}`,
+          },
+        ];
+      } else if (
+        mimeType === "application/msword" ||
+        fileName.endsWith(".doc")
+      ) {
+        try {
+          const extractor = new WordExtractor();
+          const extracted = await extractor.extract(filePath);
+          const extractedText = extracted.getBody().trim();
+          if (!extractedText || extractedText.length < 10)
+            throw new Error("Empty Doc");
+          extractionContent = [
+            {
+              type: "text",
+              text: `Extract CIDCO 12.5% form data in Marathi from this document text:\n\n${extractedText}`,
+            },
+          ];
+        } catch (docError) {
+          const binaryData = fs.readFileSync(filePath, "binary");
+          const rawStrings = binaryData.match(/[^\x00-\x1F\x7F-\x9F]{4,}/g);
+          const dirtyText = rawStrings ? rawStrings.join(" ") : "";
+          if (!dirtyText || dirtyText.length < 50) {
+            safeUnlink(filePath);
+            return res.status(400).json({
+              success: false,
+              message:
+                "Bundle is too heavily formatted for local extraction. Please save as PDF.",
+            });
+          }
+          extractionContent = [
+            {
+              type: "text",
+              text: `Extract CIDCO 12.5% form data in Marathi from this raw text:\n\n${dirtyText}`,
+            },
+          ];
+        }
+      } else if (mimeType.startsWith("image/")) {
+        const base64Image = fs.readFileSync(filePath).toString("base64");
+        extractionContent = [
+          {
+            type: "text",
+            text: "Extract CIDCO 12.5% form data in Marathi from this document image.",
+          },
+          {
+            type: "image_url",
+            image_url: { url: `data:${mimeType};base64,${base64Image}` },
+          },
+        ];
+      } else {
+        safeUnlink(filePath);
+        return res
+          .status(400)
+          .json({ success: false, message: "Unsupported file type." });
+      }
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        temperature: 0.1,
+        response_format: {
+          type: "json_schema",
+          json_schema: {
+            name: "cidco_125_marathi_extraction",
+            strict: true,
+            schema: {
+              type: "object",
+              properties: {
+                applicationNo: { type: "string" },
+                executionDate: { type: "string" },
+                executionDay: { type: "string" },
+                executionMonth: { type: "string" },
+                executionYear: { type: "string" },
+                executionPlace: { type: "string" },
+                schemeType: { type: "string" },
+                nodeOrVillage: { type: "string" },
+                sector: { type: "string" },
+                plotNo: { type: "string" },
+                plotArea: { type: "string" },
+                propertyAddress: { type: "string" },
+                deedType: { type: "string" },
+                leaseDate: { type: "string" },
+                constructionStatus: { type: "string" },
+                transferCategory: { type: "string" },
+                propertyUnitType: { type: "string" },
+                bloodRelation: { type: "string" },
+                unitNo: { type: "string" },
+                carpetArea: { type: "string" },
+                sellerAddress: { type: "string" },
+                purchaserAddress: { type: "string" },
+                transfereeEntityType: { type: "string" },
+                entityName: { type: "string" },
+                entityAddress: { type: "string" },
+                chiefPromoterName: { type: "string" },
+                areaExceeds500: { type: "boolean" },
+                sellers: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      prefix: { type: "string" },
+                      name: { type: "string" },
+                      age: { type: "string" },
+                      pan: { type: "string" },
+                    },
+                    required: ["prefix", "name", "age", "pan"],
+                    additionalProperties: false,
+                  },
+                },
+                purchasers: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      prefix: { type: "string" },
+                      name: { type: "string" },
+                      age: { type: "string" },
+                      pan: { type: "string" },
+                      phoneCurrent: { type: "string" },
+                      dobDay: { type: "string" },
+                      dobMonth: { type: "string" },
+                      dobYear: { type: "string" },
+                    },
+                    required: [
+                      "prefix",
+                      "name",
+                      "age",
+                      "pan",
+                      "phoneCurrent",
+                      "dobDay",
+                      "dobMonth",
+                      "dobYear",
+                    ],
+                    additionalProperties: false,
+                  },
+                },
+              },
+              required: [
+                "applicationNo",
+                "executionDate",
+                "executionDay",
+                "executionMonth",
+                "executionYear",
+                "executionPlace",
+                "schemeType",
+                "nodeOrVillage",
+                "sector",
+                "plotNo",
+                "plotArea",
+                "propertyAddress",
+                "deedType",
+                "leaseDate",
+                "constructionStatus",
+                "transferCategory",
+                "propertyUnitType",
+                "bloodRelation",
+                "unitNo",
+                "carpetArea",
+                "sellerAddress",
+                "purchaserAddress",
+                "transfereeEntityType",
+                "entityName",
+                "entityAddress",
+                "chiefPromoterName",
+                "areaExceeds500",
+                "sellers",
+                "purchasers",
+              ],
+              additionalProperties: false,
+            },
+          },
+        },
+        messages: [
+          {
+            role: "system",
+            content: `You are an expert Maharashtra CIDCO 12.5% Scheme and Navi Mumbai legal document extractor.
+
+STRICT RULES:
+1. ALL extracted text values (names, full propertyAddress, sellerAddress, purchaserAddress, village/node names, relationships, society names, months, places) MUST be in **Marathi (Devanagari script)**. If the source document is in English, accurately transliterate names/places and translate legal/address terms into formal Marathi.
+2. Convert ALL numeric values (plot numbers, sector numbers, ages, areas, dates, phone numbers, years) into **Marathi digits (०, १, २, ३, ४, ५, ६, ७, ८, ९)**.
+3. EXCEPTION FOR PAN: Keep "pan" in standard uppercase English 10-character format (e.g. "ABCDE1234F"). Never include Aadhaar numbers.
+4. FULL PROPERTY ADDRESS: Extract the complete property address (Flat/Shop/Plot no., Building/Society name, Sector, Node/Village, Navi Mumbai, Taluka, District) translated into clean formal Marathi into "propertyAddress".
+5. COMMON ADDRESSES: Extract the shared residential address of all sellers into "sellerAddress" (in Marathi) and all purchasers into "purchaserAddress" (in Marathi).
+6. MULTIPLE PARTIES: Scan the entire document and extract ALL sellers and ALL purchasers in exact sequence (prefix, name, age, pan).
+7. For prefix, strictly use only: "श्री.", "श्रीमती", or "कु.".
+8. For schemeType, use "साडेबारा टक्के योजना" or "गावठण विस्तार योजना".
+9. For deedType, use "भाडेपट्टाखत (लिज डीड)" or "करारनामा".
+10. For constructionStatus, use "बांधकाम केलेले नाही" or "बांधकाम केलेले आहे".
+11. For transferCategory, use "plot", "bloodRelative", or "flatOrShop".
+12. For propertyUnitType, use "भूखंड", "सदनिका", or "दुकान".
+13. For transfereeEntityType, use "individual", "registeredSociety", "proposedSociety", "company", "partnership", or "trust".
+14. If a value is not found, return "" (or false for booleans, [] for arrays). Never guess or invent data.`,
+          },
+          { role: "user", content: extractionContent },
+        ],
+      });
+
+      safeUnlink(filePath);
+      res.json(JSON.parse(response.choices[0].message.content));
+    } catch (error) {
+      console.error(
+        `CIDCO 12.5% Marathi Autofill Error | User: ${userLabel} |`,
+        error.message,
+      );
+      safeUnlink(filePath);
+      res
+        .status(500)
+        .json({ success: false, message: `Backend error: ${error.message}` });
+    }
+  },
+);

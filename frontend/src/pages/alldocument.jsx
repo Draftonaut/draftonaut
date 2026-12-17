@@ -139,6 +139,56 @@ function AllDocuments() {
         "Standardized clearance certificate from authorized entities.",
       type: "groupable",
     },
+    // CIDCO 12.5% SCHEME MARATHI BUNDLE
+    {
+      id: "CIDCO Form A",
+      title: "प्रपत्र - अ (Transfer Application)",
+      description:
+        "साडेबारा टक्के योजनेतील भूखंड / सदनिका / दुकान हस्तांतरण परवानगी अर्ज.",
+      type: "cidco125",
+    },
+    {
+      id: "CIDCO Form B",
+      title: "प्रपत्र - ब (Transferee Undertaking)",
+      description:
+        "हस्तांतरण करून घेणाऱ्याचे अनुमतीपत्र तथा हमीपत्र (रु. १००/- मुद्रांकावर).",
+      type: "cidco125",
+    },
+    {
+      id: "CIDCO Form C",
+      title: "प्रपत्र - क (Transferor Undertaking)",
+      description:
+        "हस्तांतरण करून देणाऱ्या भूधारकाचे अनुमतीपत्र तथा हमीपत्र (रु. १००/- मुद्रांकावर).",
+      type: "cidco125",
+    },
+    {
+      id: "CIDCO Form D",
+      title: "प्रपत्र - ड (Joint Affidavit)",
+      description:
+        "हस्तांतरण देणार व घेणार यांचे एकत्रित प्रतिज्ञापत्र तथा हमीपत्र (रु. १००/- मुद्रांकावर).",
+      type: "cidco125",
+    },
+    {
+      id: "CIDCO Form E",
+      title: "प्रपत्र - इ (Society Resolution)",
+      description:
+        "नियोजित गृहनिर्माण संस्थेसाठी मुख्य प्रवर्तक नेमणूक ठराव व संमतीपत्र.",
+      type: "cidco125",
+    },
+    {
+      id: "CIDCO Form F",
+      title: "प्रपत्र - फ (Member Information)",
+      description:
+        "सहकारी गृहनिर्माण संस्थेतील सभासदांची वैयक्तिक माहिती व छायाचित्र फॉर्म.",
+      type: "cidco125",
+    },
+    {
+      id: "CIDCO Form P",
+      title: 'प्रपत्र - "प" (Identity Certificate)',
+      description:
+        "भूखंड हस्तांतरणासाठी आवश्यक असलेले ओळख प्रमाणपत्र (छायाचित्र व स्वाक्षरीसह).",
+      type: "cidco125",
+    },
     // HIDDEN DOCUMENTS
     {
       id: "New Sale Deed Format",
@@ -196,7 +246,8 @@ function AllDocuments() {
 
     return (
       doc.title.toLowerCase().includes(query) ||
-      doc.id.toLowerCase().includes(query)
+      doc.id.toLowerCase().includes(query) ||
+      doc.description.toLowerCase().includes(query)
     );
   });
 
@@ -211,6 +262,10 @@ function AllDocuments() {
 
   const groupableDocs = availableDocuments
     .filter((doc) => doc.type === "groupable")
+    .map((doc) => doc.id);
+
+  const cidco125Docs = availableDocuments
+    .filter((doc) => doc.type === "cidco125")
     .map((doc) => doc.id);
 
   const gradientStyle = {
@@ -254,6 +309,18 @@ function AllDocuments() {
       } else {
         setSelectedDocs([docId]);
       }
+    } else if (selectedDocObj.type === "cidco125") {
+      let newDocs = selectedDocs.filter((id) => {
+        const docObj = availableDocuments.find((d) => d.id === id);
+        return docObj && docObj.type === "cidco125";
+      });
+
+      if (newDocs.includes(docId)) {
+        newDocs = newDocs.filter((d) => d !== docId);
+      } else {
+        newDocs.push(docId);
+      }
+      setSelectedDocs(newDocs);
     } else {
       let newDocs = selectedDocs.filter((id) => {
         const docObj = availableDocuments.find((d) => d.id === id);
@@ -278,6 +345,15 @@ function AllDocuments() {
     }
   };
 
+  const handleAllCidco125 = (checked) => {
+    if (showError) setShowError(false);
+    if (checked) {
+      setSelectedDocs([...cidco125Docs]);
+    } else {
+      setSelectedDocs([]);
+    }
+  };
+
   const handleContinue = (e) => {
     if (e) e.preventDefault();
 
@@ -292,7 +368,10 @@ function AllDocuments() {
     localStorage.setItem("selectedDocuments", JSON.stringify(selectedDocs));
 
     // EXACT ROUTING LOGIC
-    if (selectedDocs.includes("New Sale Deed Format")) {
+    if (selectedDocs.some((id) => cidco125Docs.includes(id))) {
+      localStorage.removeItem("agreementFormat");
+      navigate("/cidco-125-generator");
+    } else if (selectedDocs.includes("New Sale Deed Format")) {
       localStorage.removeItem("agreementFormat");
       navigate("/new-sale-deed-format");
     } else if (selectedDocs.includes("Summer Shelter Agreement for Sale")) {
@@ -562,7 +641,7 @@ function AllDocuments() {
               <input
                 type="search"
                 className="font-pp-agrandir block w-full p-4 pl-10 text-sm text-slate-900 border-[0.5px] border-slate-200 rounded-none bg-white focus:ring-[#8D81F2] focus:border-[#8D81F2] outline-none transition-all shadow-sm placeholder-slate-400"
-                placeholder="Search templates (e.g., MOU, Affidavit, Gift Deed...)"
+                placeholder="Search templates (e.g., MOU, Affidavit, CIDCO, प्रपत्र...)"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
@@ -668,6 +747,51 @@ function AllDocuments() {
                   <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:gap-5">
                     {unpinnedDocuments
                       .filter((doc) => doc.type === "groupable")
+                      .map((doc, index) => (
+                        <div
+                          key={doc.id}
+                          className="animate-on-scroll relative h-full"
+                          style={{ transitionDelay: `${(index % 4) * 0.1}s` }}
+                        >
+                          {renderDocumentCard(
+                            doc,
+                            selectedDocs.includes(doc.id),
+                          )}
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* CIDCO 12.5% SCHEME MARATHI BUNDLE SECTION */}
+            {unpinnedDocuments.filter((doc) => doc.type === "cidco125").length >
+              0 && (
+              <>
+                <div className="w-full h-px bg-slate-200/60 mb-8 animate-on-scroll"></div>
+                <div className="mb-6">
+                  <div className="flex justify-between items-end mb-4 animate-on-scroll">
+                    <h2 className="font-pp-agrandir text-xs sm:text-sm font-medium text-[#6253da] uppercase tracking-wider">
+                      CIDCO 12.5% Scheme Bundle (Marathi)
+                    </h2>
+                    <label className="font-poppins flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#5a4dd6] cursor-pointer hover:text-[#4233bd] transition-colors">
+                      <input
+                        type="checkbox"
+                        className="w-4 h-4 accent-[#a685ed] cursor-pointer rounded-none border-slate-300"
+                        checked={
+                          cidco125Docs.length > 0 &&
+                          cidco125Docs.every((doc) =>
+                            selectedDocs.includes(doc),
+                          )
+                        }
+                        onChange={(e) => handleAllCidco125(e.target.checked)}
+                      />
+                      Select All
+                    </label>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:gap-5">
+                    {unpinnedDocuments
+                      .filter((doc) => doc.type === "cidco125")
                       .map((doc, index) => (
                         <div
                           key={doc.id}

@@ -42,6 +42,10 @@ import SaleDeedPreview from "./pages/SaleDeedPreview";
 import RishiVohraSaleDeed from "./pages/rishivohrasaledeed";
 import RishiVohraSaleDeedTemplate from "./templates/RishiVohraSaleDeedTemplate";
 
+// CIDCO 12.5% Scheme Marathi Bundle
+import Cidco125Generator from "./pages/Cidco125Generator";
+// import Cidco125Preview from "./pages/Cidco125Preview"; // Uncomment after creating Cidco125Preview.jsx
+
 import AboutUs from "./pages/AboutUs";
 import ContactUs from "./pages/ContactUs";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
@@ -117,6 +121,27 @@ function App() {
             </ProtectedRoute>
           }
         />
+
+        {/* -----> CIDCO 12.5% SCHEME ROUTES <----- */}
+        <Route
+          path="/cidco-125-generator"
+          element={
+            <ProtectedRoute user={user}>
+              <Cidco125Generator />
+            </ProtectedRoute>
+          }
+        />
+        {/* Uncomment after creating Cidco125Preview.jsx
+        <Route
+          path="/cidco-125-preview"
+          element={
+            <ProtectedRoute user={user}>
+              <Cidco125Preview />
+            </ProtectedRoute>
+          }
+        />
+        */}
+
         <Route
           path="/client-payments"
           element={
