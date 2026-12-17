@@ -1,23 +1,71 @@
 const express = require("express");
-const router = express.Router();
 const multer = require("multer");
 const fs = require("fs");
+const path = require("path");
 const pdfParse = require("pdf-parse");
 const mammoth = require("mammoth");
 const WordExtractor = require("word-extractor");
 const OpenAI = require("openai");
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+const router = express.Router();
 
-if (!fs.existsSync("uploads")) fs.mkdirSync("uploads");
+// ==========================================
+// SETUP & HELPERS
+// ==========================================
+const UPLOADS_DIR = path.join(__dirname, "..", "uploads");
+if (!fs.existsSync(UPLOADS_DIR)) {
+  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+}
 
 const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, "uploads/"),
-  filename: (req, file, cb) => cb(null, Date.now() + "-" + file.originalname),
+  destination: (req, file, cb) => cb(null, UPLOADS_DIR),
+  filename: (req, file, cb) => {
+    const safeName = path
+      .basename(file.originalname)
+      .replace(/[^a-zA-Z0-9._-]/g, "_");
+    cb(null, `${Date.now()}-${safeName}`);
+  },
 });
-const upload = multer({ storage });
 
-// Helper: safely extract user email or UID from body or headers
+const upload = multer({
+  storage,
+  limits: { fileSize: 20 * 1024 * 1024 }, // 20 MB max
+});
+
+const handleSingleUpload = (fieldName) => (req, res, next) => {
+  upload.single(fieldName)(req, res, (err) => {
+    if (!err) return next();
+    if (err instanceof multer.MulterError) {
+      const message =
+        err.code === "LIMIT_FILE_SIZE"
+          ? "File is too large. Maximum allowed size is 20 MB."
+          : `Upload error: ${err.message}`;
+      return res.status(400).json({ success: false, message });
+    }
+    return res.status(400).json({ success: false, message: err.message });
+  });
+};
+
+let openaiClient = null;
+const getOpenAIClient = () => {
+  if (!process.env.OPENAI_API_KEY) {
+    throw createHttpError(
+      500,
+      "Server configuration error: OPENAI_API_KEY is missing.",
+    );
+  }
+  if (!openaiClient) {
+    openaiClient = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+  }
+  return openaiClient;
+};
+
+const createHttpError = (statusCode, message) => {
+  const err = new Error(message);
+  err.statusCode = statusCode;
+  return err;
+};
+
 const getUserLabel = (req) => {
   const email = req.body?.userEmail || req.headers["x-user-email"];
   const uid = req.body?.userId || req.headers["x-user-id"];
@@ -25,7 +73,6 @@ const getUserLabel = (req) => {
   return email || uid || "Anonymous";
 };
 
-// Helper: safely delete temporary uploaded file
 const safeUnlink = (filePath) => {
   if (filePath && fs.existsSync(filePath)) {
     try {
@@ -36,273 +83,346 @@ const safeUnlink = (filePath) => {
   }
 };
 
-// ==========================================
-// 1. AUTOFILL ROUTE (UPGRADED TO GPT-4o STRICT SCHEMA)
-// ==========================================
-router.post("/api/extract", upload.single("document"), async (req, res) => {
-  const filePath = req.file?.path;
-  const userLabel = getUserLabel(req);
+const IMAGE_EXTENSION_MIME = {
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".webp": "image/webp",
+  ".gif": "image/gif",
+};
 
-  try {
-    if (!req.file) {
-      return res
-        .status(400)
-        .json({ success: false, message: "No file uploaded." });
+const resolveImageMime = (mimeType, fileName) => {
+  if (mimeType && mimeType.startsWith("image/")) return mimeType;
+  const ext = path.extname(fileName.toLowerCase());
+  return IMAGE_EXTENSION_MIME[ext] || null;
+};
+
+// Supports both pdf-parse v1 (function export) and v2 ({ PDFParse } class)
+const extractPdfText = async (dataBuffer) => {
+  if (typeof pdfParse === "function") {
+    const pdfData = await pdfParse(dataBuffer);
+    return (pdfData?.text || "").trim();
+  }
+  if (typeof pdfParse?.PDFParse === "function") {
+    const parser = new pdfParse.PDFParse({ data: dataBuffer });
+    try {
+      const result = await parser.getText();
+      return (result?.text || "").trim();
+    } finally {
+      await parser.destroy();
     }
+  }
+  throw new Error("Unsupported pdf-parse version installed.");
+};
 
-    console.log(
-      `--> RUNNING AUTOFILL CODE WITH GPT-4o STRICT OUTPUTS | User: ${userLabel} | File: ${req.file.originalname} <--`,
-    );
+const buildExtractionContent = async (file, promptLabel, userLabel) => {
+  const filePath = file.path;
+  const mimeType = file.mimetype || "";
+  const fileName = (file.originalname || "").toLowerCase();
 
-    const mimeType = req.file.mimetype;
-    const fileName = req.file.originalname.toLowerCase();
-    let extractionContent = [];
+  // 1. PDF
+  if (mimeType === "application/pdf" || fileName.endsWith(".pdf")) {
+    const dataBuffer = fs.readFileSync(filePath);
+    const extractedText = await extractPdfText(dataBuffer);
+    if (!extractedText || extractedText.length < 10) {
+      throw createHttpError(
+        400,
+        "PDF contains no selectable text. Please upload a searchable PDF or clear image.",
+      );
+    }
+    return [
+      {
+        type: "text",
+        text: `${promptLabel} from this document text:\n\n${extractedText}`,
+      },
+    ];
+  }
 
-    if (mimeType === "application/pdf" || fileName.endsWith(".pdf")) {
-      const dataBuffer = fs.readFileSync(filePath);
-      const pdfData = await pdfParse(dataBuffer);
-      extractionContent = [
+  // 2. DOCX
+  if (mimeType.includes("wordprocessingml") || fileName.endsWith(".docx")) {
+    const dataBuffer = fs.readFileSync(filePath);
+    const docxData = await mammoth.extractRawText({ buffer: dataBuffer });
+    const extractedText = (docxData?.value || "").trim();
+    if (!extractedText || extractedText.length < 10) {
+      throw createHttpError(400, "DOCX file is empty or unreadable.");
+    }
+    return [
+      {
+        type: "text",
+        text: `${promptLabel} from this document text:\n\n${extractedText}`,
+      },
+    ];
+  }
+
+  // 3. Legacy DOC
+  if (mimeType === "application/msword" || fileName.endsWith(".doc")) {
+    try {
+      const extractor = new WordExtractor();
+      const extracted = await extractor.extract(filePath);
+      const extractedText = extracted.getBody().trim();
+      if (!extractedText || extractedText.length < 10) {
+        throw new Error("Empty Doc");
+      }
+      return [
         {
           type: "text",
-          text: `Extract the form data from this document text:\n\n${pdfData.text}`,
+          text: `${promptLabel} from this document text:\n\n${extractedText}`,
         },
       ];
-    } else if (
-      mimeType.includes("wordprocessingml") ||
-      fileName.endsWith(".docx")
-    ) {
-      const dataBuffer = fs.readFileSync(filePath);
-      const docxData = await mammoth.extractRawText({ buffer: dataBuffer });
-      const extractedText = docxData.value.trim();
-      if (!extractedText || extractedText.length < 10)
-        throw new Error("DOCX file is empty");
-      extractionContent = [
-        {
-          type: "text",
-          text: `Extract the form data from this document text:\n\n${extractedText}`,
-        },
-      ];
-    } else if (mimeType === "application/msword" || fileName.endsWith(".doc")) {
+    } catch (docError) {
+      console.log(
+        `Standard .doc extraction failed for ${userLabel}. Attempting raw string fallback...`,
+      );
       try {
-        const extractor = new WordExtractor();
-        const extracted = await extractor.extract(filePath);
-        const extractedText = extracted.getBody().trim();
-        if (!extractedText || extractedText.length < 10)
-          throw new Error("Empty Doc");
-        extractionContent = [
+        const binaryData = fs.readFileSync(filePath, "binary");
+        const rawStrings = binaryData.match(/[^\x00-\x1F\x7F-\x9F]{4,}/g);
+        const dirtyText = rawStrings
+          ? rawStrings.join(" ").slice(0, 120000)
+          : "";
+        if (!dirtyText || dirtyText.length < 50) {
+          throw createHttpError(
+            400,
+            "Bundle is too heavily formatted for local extraction. Please save as PDF.",
+          );
+        }
+        return [
           {
             type: "text",
-            text: `Extract the form data from this document text:\n\n${extractedText}`,
+            text: `${promptLabel} from this raw document text dump:\n\n${dirtyText}`,
           },
         ];
-      } catch (docError) {
-        console.log(
-          `Standard .doc extraction failed for ${userLabel}. Attempting brute force raw string extraction...`,
+      } catch (fallbackError) {
+        if (fallbackError.statusCode) throw fallbackError;
+        throw createHttpError(
+          400,
+          "Server failed to read this old .doc format. Please save as PDF.",
         );
-        try {
-          const binaryData = fs.readFileSync(filePath, "binary");
-          const rawStrings = binaryData.match(/[^\x00-\x1F\x7F-\x9F]{4,}/g);
-          const dirtyText = rawStrings ? rawStrings.join(" ") : "";
-          if (!dirtyText || dirtyText.length < 50) {
-            safeUnlink(filePath);
-            return res.status(400).json({
-              success: false,
-              message:
-                "Bundle is too heavily formatted for local extraction. Please save as PDF.",
-            });
-          }
-          extractionContent = [
-            {
-              type: "text",
-              text: `Extract the form data from this raw document text dump:\n\n${dirtyText}`,
-            },
-          ];
-        } catch (fatalError) {
-          safeUnlink(filePath);
-          return res.status(400).json({
-            success: false,
-            message:
-              "Local server failed to read this old .doc format. Save as PDF.",
-          });
-        }
       }
-    } else if (mimeType.startsWith("image/")) {
-      const base64Image = fs.readFileSync(filePath).toString("base64");
-      extractionContent = [
-        {
-          type: "text",
-          text: "Extract the form data from this document image.",
-        },
-        {
-          type: "image_url",
-          image_url: { url: `data:${mimeType};base64,${base64Image}` },
-        },
-      ];
-    } else {
-      safeUnlink(filePath);
-      return res
-        .status(400)
-        .json({ success: false, message: "Unsupported file type." });
     }
+  }
 
-    const response = await openai.chat.completions.create({
-      model: "gpt-4o",
-      temperature: 0.1,
-      response_format: {
-        type: "json_schema",
-        json_schema: {
-          name: "legal_document_extraction",
-          strict: true,
-          schema: {
-            type: "object",
-            properties: {
-              societyName: { type: "string" },
-              flatNo: { type: "string" },
-              buildingAddress: { type: "string" },
-              propertyAddress: { type: "string" },
-              receiptFullAddress: { type: "string" },
-              shareCertificateNumber: { type: "string" },
-              shareDistinctiveFrom: { type: "string" },
-              shareDistinctiveTo: { type: "string" },
-              totalConsideration: { type: "string" },
-              bankName: { type: "string" },
-              sellerAddress: { type: "string" },
-              purchaserAddress: { type: "string" },
+  // 4. Image
+  const imageMime = resolveImageMime(mimeType, fileName);
+  if (imageMime) {
+    const base64Image = fs.readFileSync(filePath).toString("base64");
+    return [
+      {
+        type: "text",
+        text: `${promptLabel} from this document image.`,
+      },
+      {
+        type: "image_url",
+        image_url: { url: `data:${imageMime};base64,${base64Image}` },
+      },
+    ];
+  }
 
-              // NEW FIELDS FOR BOTTOM SECTION
-              placeOfExecution: { type: "string" },
-              agreementDateDay: { type: "string" },
-              agreementDateMonth: { type: "string" },
-              agreementDateYear: { type: "string" },
-              floorNo: { type: "string" },
-              applicationNo: { type: "string" },
-              applicationDate: { type: "string" },
-              cidcoLetterNo: { type: "string" },
-              cidcoLetterDate: { type: "string" },
+  throw createHttpError(400, "Unsupported file type.");
+};
 
-              sellers: {
-                type: "array",
-                items: {
-                  type: "object",
-                  properties: {
-                    title: { type: "string" },
-                    name: { type: "string" },
-                    age: { type: "string" },
-                    pan: { type: "string" },
+const parseStrictJsonResponse = (completion) => {
+  const message = completion?.choices?.[0]?.message;
+  if (!message) {
+    throw createHttpError(502, "No response returned by AI model.");
+  }
+  if (message.refusal) {
+    throw createHttpError(422, `AI declined extraction: ${message.refusal}`);
+  }
+  if (!message.content) {
+    throw createHttpError(502, "AI returned an empty response.");
+  }
+  try {
+    return JSON.parse(message.content);
+  } catch {
+    throw createHttpError(502, "AI returned invalid JSON.");
+  }
+};
+
+// ==========================================
+// 1. AUTOFILL ROUTE (GPT-4o STRICT SCHEMA)
+// ==========================================
+router.post(
+  "/api/extract",
+  handleSingleUpload("document"),
+  async (req, res) => {
+    const filePath = req.file?.path;
+    const userLabel = getUserLabel(req);
+
+    try {
+      if (!req.file) {
+        return res
+          .status(400)
+          .json({ success: false, message: "No file uploaded." });
+      }
+
+      console.log(
+        `--> RUNNING AUTOFILL WITH GPT-4o | User: ${userLabel} | File: ${req.file.originalname} <--`,
+      );
+
+      const extractionContent = await buildExtractionContent(
+        req.file,
+        "Extract the form data",
+        userLabel,
+      );
+
+      const openai = getOpenAIClient();
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        temperature: 0.1,
+        response_format: {
+          type: "json_schema",
+          json_schema: {
+            name: "legal_document_extraction",
+            strict: true,
+            schema: {
+              type: "object",
+              properties: {
+                societyName: { type: "string" },
+                flatNo: { type: "string" },
+                buildingAddress: { type: "string" },
+                propertyAddress: { type: "string" },
+                receiptFullAddress: { type: "string" },
+                shareCertificateNumber: { type: "string" },
+                shareDistinctiveFrom: { type: "string" },
+                shareDistinctiveTo: { type: "string" },
+                totalConsideration: { type: "string" },
+                bankName: { type: "string" },
+                sellerAddress: { type: "string" },
+                purchaserAddress: { type: "string" },
+                placeOfExecution: { type: "string" },
+                agreementDateDay: { type: "string" },
+                agreementDateMonth: { type: "string" },
+                agreementDateYear: { type: "string" },
+                floorNo: { type: "string" },
+                applicationNo: { type: "string" },
+                applicationDate: { type: "string" },
+                cidcoLetterNo: { type: "string" },
+                cidcoLetterDate: { type: "string" },
+                sellers: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      title: { type: "string" },
+                      name: { type: "string" },
+                      age: { type: "string" },
+                      pan: { type: "string" },
+                    },
+                    required: ["title", "name", "age", "pan"],
+                    additionalProperties: false,
                   },
-                  required: ["title", "name", "age", "pan"],
-                  additionalProperties: false,
+                },
+                purchasers: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      title: { type: "string" },
+                      name: { type: "string" },
+                      age: { type: "string" },
+                      pan: { type: "string" },
+                    },
+                    required: ["title", "name", "age", "pan"],
+                    additionalProperties: false,
+                  },
+                },
+                payments: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      paymentType: { type: "string" },
+                      tokenAmount: { type: "string" },
+                      tokenMode: { type: "string" },
+                      amount: { type: "string" },
+                      mode: { type: "string" },
+                      date: { type: "string" },
+                      bankName: { type: "string" },
+                      transactionDetails: { type: "string" },
+                    },
+                    required: [
+                      "paymentType",
+                      "tokenAmount",
+                      "tokenMode",
+                      "amount",
+                      "mode",
+                      "date",
+                      "bankName",
+                      "transactionDetails",
+                    ],
+                    additionalProperties: false,
+                  },
                 },
               },
-              purchasers: {
-                type: "array",
-                items: {
-                  type: "object",
-                  properties: {
-                    title: { type: "string" },
-                    name: { type: "string" },
-                    age: { type: "string" },
-                    pan: { type: "string" },
-                  },
-                  required: ["title", "name", "age", "pan"],
-                  additionalProperties: false,
-                },
-              },
-              payments: {
-                type: "array",
-                items: {
-                  type: "object",
-                  properties: {
-                    paymentType: { type: "string" },
-                    tokenAmount: { type: "string" },
-                    tokenMode: { type: "string" },
-                    amount: { type: "string" },
-                    mode: { type: "string" },
-                    date: { type: "string" },
-                    bankName: { type: "string" },
-                    transactionDetails: { type: "string" },
-                  },
-                  required: [
-                    "paymentType",
-                    "tokenAmount",
-                    "tokenMode",
-                    "amount",
-                    "mode",
-                    "date",
-                    "bankName",
-                    "transactionDetails",
-                  ],
-                  additionalProperties: false,
-                },
-              },
+              required: [
+                "societyName",
+                "flatNo",
+                "buildingAddress",
+                "propertyAddress",
+                "receiptFullAddress",
+                "shareCertificateNumber",
+                "shareDistinctiveFrom",
+                "shareDistinctiveTo",
+                "totalConsideration",
+                "bankName",
+                "sellerAddress",
+                "purchaserAddress",
+                "placeOfExecution",
+                "agreementDateDay",
+                "agreementDateMonth",
+                "agreementDateYear",
+                "floorNo",
+                "applicationNo",
+                "applicationDate",
+                "cidcoLetterNo",
+                "cidcoLetterDate",
+                "sellers",
+                "purchasers",
+                "payments",
+              ],
+              additionalProperties: false,
             },
-            required: [
-              "societyName",
-              "flatNo",
-              "buildingAddress",
-              "propertyAddress",
-              "receiptFullAddress",
-              "shareCertificateNumber",
-              "shareDistinctiveFrom",
-              "shareDistinctiveTo",
-              "totalConsideration",
-              "bankName",
-              "sellerAddress",
-              "purchaserAddress",
-              "placeOfExecution",
-              "agreementDateDay",
-              "agreementDateMonth",
-              "agreementDateYear",
-              "floorNo",
-              "applicationNo",
-              "applicationDate",
-              "cidcoLetterNo",
-              "cidcoLetterDate",
-              "sellers",
-              "purchasers",
-              "payments",
-            ],
-            additionalProperties: false,
           },
         },
-      },
-      messages: [
-        {
-          role: "system",
-          content: `You are a highly precise legal document data extractor. 
-          
-          CRITICAL INSTRUCTIONS:
+        messages: [
+          {
+            role: "system",
+            content: `You are a highly precise legal document data extractor.
+
+CRITICAL INSTRUCTIONS:
 1. PROPERTY ADDRESS: Extract the complete property address word-for-word exactly as given below "SCHEDULE OF THE FLAT". Stop before boundaries.
 2. RECEIPT FULL ADDRESS: Extract the complete, proper, full property address exactly as it should be printed on a formal payment receipt (including flat no, building, plot, sector, city).
 3. TITLES: For every person, strictly extract their prefix/title (e.g., "Mr.", "Mrs.", "Shri", "Smt.", "Ms.") into the "title" field.
 4. MULTIPLE PARTIES: Scan the entire document. If there are multiple sellers/purchasers, extract ALL of them into the arrays.
 5. BUILDING ADDRESS: STRICTLY extract ONLY the Plot No., Sector No., and Place Name. DO NOT include the Flat No.
-6. PAYMENTS: Extract all payment transactions mentioned. Set paymentType to "Part Payment" or "Full Payment". Extract amount, mode (Cheque, NEFT, RTGS, Cash), date, Bank Name, and transactionDetails.
+6. PAYMENTS: Extract all payment transactions mentioned. Set paymentType to "Part Payment" or "Full Payment". Extract tokenAmount and tokenMode if earnest/token money is mentioned (otherwise ""), along with amount, mode (Cheque, NEFT, RTGS, Cash), date, bankName, and transactionDetails.
 7. AGREEMENT DATE: Look for the Agreement for Sale Date. Extract the Day (e.g. "15th" or "21st"), Month (e.g. "October"), and Year (e.g. "2026") into their specific variables.
 8. NEW CIDCO FIELDS: Look for Application No., Application Date, Sale Permission Letter No. (CIDCO/AEO/...), and Sale Permission Date.
 9. FLOOR & EXECUTION: Extract the floor level (e.g., "4th") into floorNo. Extract Place of Execution (e.g., "Mumbai") into placeOfExecution.
-          
-          If a specific value is not found, leave the string empty ("").`,
-        },
-        { role: "user", content: extractionContent },
-      ],
-    });
 
-    safeUnlink(filePath);
-    res.json(JSON.parse(response.choices[0].message.content));
-  } catch (error) {
-    console.error(`Autofill API Error | User: ${userLabel} |`, error.message);
-    safeUnlink(filePath);
-    res
-      .status(500)
-      .json({ success: false, message: `Backend error: ${error.message}` });
-  }
-});
+If a specific value is not found, leave the string empty ("").`,
+          },
+          { role: "user", content: extractionContent },
+        ],
+      });
+
+      res.json(parseStrictJsonResponse(response));
+    } catch (error) {
+      console.error(`Autofill API Error | User: ${userLabel} |`, error.message);
+      const status = error.statusCode || 500;
+      const message =
+        status === 500 ? `Backend error: ${error.message}` : error.message;
+      res.status(status).json({ success: false, message });
+    } finally {
+      safeUnlink(filePath);
+    }
+  },
+);
 
 // ==========================================
 // 2. PAN CARD ROUTE
 // ==========================================
-router.post("/extract-pan", upload.single("image"), async (req, res) => {
+router.post("/extract-pan", handleSingleUpload("image"), async (req, res) => {
   const filePath = req.file?.path;
   const userLabel = getUserLabel(req);
 
@@ -314,12 +434,14 @@ router.post("/extract-pan", upload.single("image"), async (req, res) => {
     }
 
     console.log(
-      `--> RUNNING PAN EXTRACTION WITH GPT-4o STRICT OUTPUTS | User: ${userLabel} <--`,
+      `--> RUNNING PAN EXTRACTION WITH GPT-4o | User: ${userLabel} <--`,
     );
-    const mimeType = req.file.mimetype;
 
-    if (!mimeType.startsWith("image/")) {
-      safeUnlink(filePath);
+    const imageMime = resolveImageMime(
+      req.file.mimetype || "",
+      req.file.originalname || "",
+    );
+    if (!imageMime) {
       return res
         .status(400)
         .json({ success: false, message: "Unsupported file type." });
@@ -330,6 +452,7 @@ router.post("/extract-pan", upload.single("image"), async (req, res) => {
       timeZone: "Asia/Kolkata",
     });
 
+    const openai = getOpenAIClient();
     const response = await openai.chat.completions.create({
       model: "gpt-4o",
       temperature: 0.1,
@@ -355,13 +478,13 @@ router.post("/extract-pan", upload.single("image"), async (req, res) => {
         {
           role: "system",
           content: `You are a highly precise OCR data extractor for Indian PAN cards. TODAY'S DATE: ${currentDate}.
-          
-          RULES:
+
+RULES:
 - "extractedName": The perfect full name printed on the card. Do NOT include the Father's Name.
 - "panNumber": The exact 10-character alphanumeric PAN number.
 - "age": Calculate the exact current age in years using the Date of Birth on the card and TODAY'S DATE (${currentDate}). Return just the number.
-- "title": Determine the gender from the name/photo, then pick exactly ONE title: "Mr.", "Mrs.", "Ms.", "Smt.", "Shri.". 
-          If a specific value is not found, leave the string empty ("").`,
+- "title": Determine the gender from the name/photo, then pick exactly ONE title: "Mr.", "Mrs.", "Ms.", "Smt.", "Shri.".
+If a specific value is not found, leave the string empty ("").`,
         },
         {
           role: "user",
@@ -372,21 +495,25 @@ router.post("/extract-pan", upload.single("image"), async (req, res) => {
             },
             {
               type: "image_url",
-              image_url: { url: `data:${mimeType};base64,${base64Image}` },
+              image_url: { url: `data:${imageMime};base64,${base64Image}` },
             },
           ],
         },
       ],
     });
 
-    safeUnlink(filePath);
-    res.json(JSON.parse(response.choices[0].message.content));
+    res.json(parseStrictJsonResponse(response));
   } catch (error) {
-    console.error(`PAN Extraction API Error | User: ${userLabel} |`, error);
+    console.error(
+      `PAN Extraction API Error | User: ${userLabel} |`,
+      error.message,
+    );
+    const status = error.statusCode || 500;
+    const message =
+      status === 500 ? "Failed to process PAN card image." : error.message;
+    res.status(status).json({ success: false, message });
+  } finally {
     safeUnlink(filePath);
-    res
-      .status(500)
-      .json({ success: false, message: "Failed to process PAN card image." });
   }
 });
 
@@ -397,8 +524,8 @@ router.post("/api/ai-clause", async (req, res) => {
   const userLabel = getUserLabel(req);
 
   try {
-    const { prompt } = req.body;
-    if (!prompt) {
+    const prompt = req.body?.prompt;
+    if (!prompt || typeof prompt !== "string" || !prompt.trim()) {
       return res
         .status(400)
         .json({ success: false, message: "No prompt provided." });
@@ -406,6 +533,7 @@ router.post("/api/ai-clause", async (req, res) => {
 
     console.log(`--> RUNNING AI CLAUSE WITH GPT-4o | User: ${userLabel} <--`);
 
+    const openai = getOpenAIClient();
     const completion = await openai.chat.completions.create({
       model: "gpt-4o",
       temperature: 0.7,
@@ -415,23 +543,32 @@ router.post("/api/ai-clause", async (req, res) => {
           content:
             "You are a highly skilled legal assistant specializing in Maharashtra property law. Return ONLY the finalized text without conversational filler.",
         },
-        { role: "user", content: prompt },
+        { role: "user", content: prompt.trim() },
       ],
     });
 
-    res.json({ success: true, reply: completion.choices[0].message.content });
+    const reply = completion?.choices?.[0]?.message?.content?.trim();
+    if (!reply) {
+      return res
+        .status(502)
+        .json({ success: false, message: "AI returned an empty response." });
+    }
+
+    res.json({ success: true, reply });
   } catch (error) {
     console.error(`AI Clause API Error | User: ${userLabel} |`, error.message);
-    res.status(500).json({ success: false, message: error.message });
+    res
+      .status(error.statusCode || 500)
+      .json({ success: false, message: error.message });
   }
 });
 
-/// ==========================================
+// ==========================================
 // 4. CIDCO 12.5% MARATHI AUTOFILL ROUTE
 // ==========================================
 router.post(
   "/api/extract-cidco125",
-  upload.single("document"),
+  handleSingleUpload("document"),
   async (req, res) => {
     const filePath = req.file?.path;
     const userLabel = getUserLabel(req);
@@ -447,88 +584,13 @@ router.post(
         `--> RUNNING CIDCO 12.5% MARATHI AUTOFILL WITH GPT-4o | User: ${userLabel} | File: ${req.file.originalname} <--`,
       );
 
-      const mimeType = req.file.mimetype;
-      const fileName = req.file.originalname.toLowerCase();
-      let extractionContent = [];
+      const extractionContent = await buildExtractionContent(
+        req.file,
+        "Extract CIDCO 12.5% form data in Marathi",
+        userLabel,
+      );
 
-      if (mimeType === "application/pdf" || fileName.endsWith(".pdf")) {
-        const dataBuffer = fs.readFileSync(filePath);
-        const pdfData = await pdfParse(dataBuffer);
-        extractionContent = [
-          {
-            type: "text",
-            text: `Extract CIDCO 12.5% form data in Marathi from this document text:\n\n${pdfData.text}`,
-          },
-        ];
-      } else if (
-        mimeType.includes("wordprocessingml") ||
-        fileName.endsWith(".docx")
-      ) {
-        const dataBuffer = fs.readFileSync(filePath);
-        const docxData = await mammoth.extractRawText({ buffer: dataBuffer });
-        const extractedText = docxData.value.trim();
-        if (!extractedText || extractedText.length < 10)
-          throw new Error("DOCX file is empty");
-        extractionContent = [
-          {
-            type: "text",
-            text: `Extract CIDCO 12.5% form data in Marathi from this document text:\n\n${extractedText}`,
-          },
-        ];
-      } else if (
-        mimeType === "application/msword" ||
-        fileName.endsWith(".doc")
-      ) {
-        try {
-          const extractor = new WordExtractor();
-          const extracted = await extractor.extract(filePath);
-          const extractedText = extracted.getBody().trim();
-          if (!extractedText || extractedText.length < 10)
-            throw new Error("Empty Doc");
-          extractionContent = [
-            {
-              type: "text",
-              text: `Extract CIDCO 12.5% form data in Marathi from this document text:\n\n${extractedText}`,
-            },
-          ];
-        } catch (docError) {
-          const binaryData = fs.readFileSync(filePath, "binary");
-          const rawStrings = binaryData.match(/[^\x00-\x1F\x7F-\x9F]{4,}/g);
-          const dirtyText = rawStrings ? rawStrings.join(" ") : "";
-          if (!dirtyText || dirtyText.length < 50) {
-            safeUnlink(filePath);
-            return res.status(400).json({
-              success: false,
-              message:
-                "Bundle is too heavily formatted for local extraction. Please save as PDF.",
-            });
-          }
-          extractionContent = [
-            {
-              type: "text",
-              text: `Extract CIDCO 12.5% form data in Marathi from this raw text:\n\n${dirtyText}`,
-            },
-          ];
-        }
-      } else if (mimeType.startsWith("image/")) {
-        const base64Image = fs.readFileSync(filePath).toString("base64");
-        extractionContent = [
-          {
-            type: "text",
-            text: "Extract CIDCO 12.5% form data in Marathi from this document image.",
-          },
-          {
-            type: "image_url",
-            image_url: { url: `data:${mimeType};base64,${base64Image}` },
-          },
-        ];
-      } else {
-        safeUnlink(filePath);
-        return res
-          .status(400)
-          .json({ success: false, message: "Unsupported file type." });
-      }
-
+      const openai = getOpenAIClient();
       const response = await openai.chat.completions.create({
         model: "gpt-4o",
         temperature: 0.1,
@@ -669,17 +731,20 @@ STRICT RULES:
         ],
       });
 
-      safeUnlink(filePath);
-      res.json(JSON.parse(response.choices[0].message.content));
+      res.json(parseStrictJsonResponse(response));
     } catch (error) {
       console.error(
         `CIDCO 12.5% Marathi Autofill Error | User: ${userLabel} |`,
         error.message,
       );
+      const status = error.statusCode || 500;
+      const message =
+        status === 500 ? `Backend error: ${error.message}` : error.message;
+      res.status(status).json({ success: false, message });
+    } finally {
       safeUnlink(filePath);
-      res
-        .status(500)
-        .json({ success: false, message: `Backend error: ${error.message}` });
     }
   },
 );
+
+module.exports = router;
