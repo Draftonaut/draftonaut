@@ -318,6 +318,12 @@ function Navbar({ currentUser, onMyWorkClick, sidebarOpen, onOpenSidebar }) {
             >
               Pricing
             </button>
+            <button
+              onClick={() => navigate("/contact-us")}
+              className="whitespace-nowrap shrink-0 text-[#0169FE] hover:text-[#0153CB] transition-colors tracking-widest uppercase cursor-pointer"
+            >
+              Contact Us
+            </button>
           </div>
 
           {/* Desktop Auth */}
@@ -427,6 +433,15 @@ function Navbar({ currentUser, onMyWorkClick, sidebarOpen, onOpenSidebar }) {
           >
             Pricing
           </button>
+          <button
+            onClick={() => {
+              navigate("/contact-us");
+              setMobileMenuOpen(false);
+            }}
+            className="p-4 border-b border-[#0169FE]/10 text-left font-normal text-sm tracking-wider text-[#111111] hover:bg-[#0169FE]/5 transition-colors"
+          >
+            Contact Us
+          </button>
           {userEmail ? (
             <button
               onClick={handleLogout}
@@ -506,7 +521,7 @@ function Dashboard() {
 
   // Hero Typewriter Effect State
   const [typewriterText, setTypewriterText] = useState("");
-  const fullText = "Draft CIDCO Docs with AI + Automation.";
+  const fullText = "Draft CIDCO Documents in 30 Secs.";
 
   const activeSession = sessions.find((s) => s.id === activeSessionId) || null;
 
@@ -1207,29 +1222,6 @@ function Dashboard() {
 
               <button
                 onClick={() => {
-                  if (isMobile) setSidebarOpen(false);
-                  handleProtectedAction(() => setShowPopup(true));
-                }}
-                className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-normal text-[#111111] hover:bg-slate-100 transition-colors cursor-pointer text-left"
-              >
-                <svg
-                  className="w-4 h-4 text-slate-600 shrink-0"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  strokeWidth="1.75"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"
-                  />
-                </svg>
-                <span>My Work</span>
-              </button>
-
-              <button
-                onClick={() => {
                   navigate("/client-payments");
                   if (isMobile) setSidebarOpen(false);
                 }}
@@ -1250,29 +1242,6 @@ function Dashboard() {
                   />
                 </svg>
                 <span>Client Payments</span>
-              </button>
-
-              <button
-                onClick={() => {
-                  navigate("/pricing");
-                  if (isMobile) setSidebarOpen(false);
-                }}
-                className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-normal text-[#111111] hover:bg-slate-100 transition-colors cursor-pointer text-left"
-              >
-                <svg
-                  className="w-4 h-4 text-slate-600 shrink-0"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  strokeWidth="1.75"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M12 3l8 4v6c0 5-3.5 7.5-8 9-4.5-1.5-8-4-8-9V7l8-4z"
-                  />
-                </svg>
-                <span>Pricing</span>
               </button>
             </div>
 
@@ -1404,6 +1373,17 @@ function Dashboard() {
                       {copiedPhone ? "Copied" : "Copy"}
                     </button>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowHelpContact(false);
+                      if (isMobile) setSidebarOpen(false);
+                      navigate("/contact-us");
+                    }}
+                    className="mt-2.5 w-full py-1.5 rounded-md bg-[#0169FE] text-white text-xs font-medium uppercase tracking-wider hover:bg-[#0153CB] transition-colors cursor-pointer"
+                  >
+                    Open Contact Page
+                  </button>
                 </div>
               )}
 
