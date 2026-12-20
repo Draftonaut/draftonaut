@@ -2,9 +2,11 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 
 import bgImage from "../assets/pcbg.png";
-import logo from "../assets/logo.png";
+import whiteLogo from "../assets/wlogo.png";
 
-// Utility: Date Formatter
+// =========================================================================
+// DATE & NUMBER FORMATTERS
+// =========================================================================
 const formatLegalDate = (dateString) => {
   if (!dateString) return "";
   const parts = dateString.split("-");
@@ -118,6 +120,9 @@ const convertNumberToWords = (amount) => {
   return word.trim() + " Only";
 };
 
+// =========================================================================
+// REUSABLE FORM PRIMITIVES
+// =========================================================================
 const InputField = ({
   label,
   type = "text",
@@ -130,44 +135,68 @@ const InputField = ({
   isLegalDate = false,
   isPaymentDate = false,
 }) => {
-  const [isFocused, setIsFocused] = useState(false);
-  const actualType = type === "date" ? (isFocused ? "date" : "text") : type;
+  if (type === "date" && (isLegalDate || isPaymentDate)) {
+    const displayValue = value
+      ? isPaymentDate
+        ? formatPaymentDate(value)
+        : formatLegalDate(value)
+      : "";
 
-  let displayValue = value || "";
-  if (type === "date" && !isFocused && value) {
-    if (isPaymentDate) displayValue = formatPaymentDate(value);
-    else if (isLegalDate) displayValue = formatLegalDate(value);
+    return (
+      <div className={className}>
+        <label className="block text-[11px] text-slate-600 uppercase tracking-wider mb-1">
+          {label}
+        </label>
+        <div className="relative">
+          <input
+            type="text"
+            value={displayValue}
+            readOnly
+            placeholder={placeholder || "Select a date..."}
+            className="font-questrial w-full bg-white border border-slate-200/90 pl-3 pr-9 py-2 rounded-lg text-[13.5px] text-[#0F172A] outline-none placeholder:text-slate-400 cursor-pointer focus:border-[#0B1221] focus:ring-2 focus:ring-[#0B1221]/10 transition-all"
+          />
+          <svg
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={1.6}
+              d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+            />
+          </svg>
+          <input
+            type="date"
+            name={name}
+            value={value || ""}
+            onChange={onChange}
+            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+          />
+        </div>
+      </div>
+    );
   }
 
   return (
     <div className={className}>
-      <label className="block mb-1.5 text-[10px] font-poppins font-medium text-slate-500 uppercase tracking-wider">
+      <label className="block text-[11px] text-slate-600 uppercase tracking-wider mb-1">
         {label}
       </label>
       <input
-        type={actualType}
+        type={type}
         name={name}
-        value={displayValue}
+        value={value || ""}
         onChange={onChange}
-        onFocus={() => setIsFocused(true)}
-        onBlur={() => setIsFocused(false)}
-        onClick={(e) => {
-          if (
-            actualType === "date" &&
-            typeof e.target.showPicker === "function"
-          ) {
-            try {
-              e.target.showPicker();
-            } catch (err) {}
-          }
-        }}
-        placeholder={type === "date" ? "Select a day" : placeholder}
+        placeholder={placeholder}
         readOnly={readOnly}
-        className={`font-poppins w-full h-11 px-4 text-sm border-[0.5px] text-slate-800 outline-none rounded-none transition-all duration-200 shadow-sm ${
+        className={`font-questrial w-full px-3 py-2 rounded-lg text-[13.5px] border outline-none transition-all placeholder:text-slate-400 ${
           readOnly
-            ? "bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed font-medium"
-            : "bg-white border-slate-200 focus:border-[#8D81F2] hover:border-slate-300"
-        } ${type === "date" ? "cursor-pointer" : ""}`}
+            ? "bg-slate-100/80 border-slate-200 text-slate-500 cursor-not-allowed"
+            : "bg-white border-slate-200/90 text-[#0F172A] focus:border-[#0B1221] focus:ring-2 focus:ring-[#0B1221]/10"
+        }`}
       />
     </div>
   );
@@ -182,14 +211,20 @@ const SelectField = ({
   className = "",
 }) => (
   <div className={className}>
-    <label className="block mb-1.5 text-[10px] font-poppins font-medium text-slate-500 uppercase tracking-wider">
+    <label className="block text-[11px] text-slate-600 uppercase tracking-wider mb-1">
       {label}
     </label>
     <select
       name={name}
       value={value}
       onChange={onChange}
-      className="font-poppins w-full h-11 px-4 text-sm border-[0.5px] border-slate-200 bg-white text-slate-800 outline-none rounded-none transition-all duration-200 focus:border-[#8D81F2] hover:border-slate-300 cursor-pointer shadow-sm"
+      className="font-questrial w-full bg-white border border-slate-200/90 pl-3 pr-8 py-2 rounded-lg text-[13.5px] text-[#0F172A] outline-none focus:border-[#0B1221] focus:ring-2 focus:ring-[#0B1221]/10 transition-all cursor-pointer appearance-none"
+      style={{
+        backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E")`,
+        backgroundRepeat: "no-repeat",
+        backgroundPosition: "right 0.65rem center",
+        backgroundSize: "1em 1em",
+      }}
     >
       <option value="" disabled>
         Select {label.replace(" Mode", "").replace(" Type", "")}
@@ -203,24 +238,34 @@ const SelectField = ({
   </div>
 );
 
-const SectionHeader = ({ number, title }) => (
-  <div className="flex items-center mb-5 animate-on-scroll">
-    <div className="w-6 h-6 bg-[#8D81F2] text-white flex items-center justify-center font-medium rounded-none mr-3 text-xs">
+const SectionHeader = ({ id, number, title }) => (
+  <div id={id} className="scroll-mt-4 flex items-center gap-2.5 mb-2.5">
+    <span className="w-5 h-5 rounded-full bg-[#0B1221] text-white text-[11px] flex items-center justify-center shrink-0">
       {number}
-    </div>
-    <h2 className="text-xl sm:text-2xl font-pp-agrandir font-medium text-slate-900 tracking-tight">
-      {title}
-    </h2>
+    </span>
+    <h2 className="text-[16px] text-[#0F172A] tracking-tight">{title}</h2>
   </div>
 );
 
+const SECTIONS = [
+  { id: "sec-execution", number: "1", label: "Execution Details" },
+  { id: "sec-sellers", number: "2", label: "Transferor (Seller)" },
+  { id: "sec-purchasers", number: "3", label: "Transferee (Purchaser)" },
+  { id: "sec-property", number: "4", label: "Property & Society" },
+  { id: "sec-financials", number: "5", label: "Financials & Tranches" },
+  { id: "sec-stamps", number: "6", label: "Prev. Deed & Stamps" },
+];
+
+// =========================================================================
+// MAIN COMPONENT
+// =========================================================================
 function RishiVohraSaleDeed() {
   const navigate = useNavigate();
   const scrollRef = useRef(null);
   const fileInputRef = useRef(null);
   const [isExtracting, setIsExtracting] = useState(false);
   const [extractionStatus, setExtractionStatus] = useState(
-    "UPLOAD DOCUMENT TO AUTO-FILL",
+    "Upload to Auto-Fill",
   );
 
   const [sellers, setSellers] = useState([
@@ -314,36 +359,10 @@ function RishiVohraSaleDeed() {
     "Turbhe, Navi Mumbai",
   ];
 
-  const gradientStyle = {
-    backgroundColor: "#8D81F2",
-    backgroundImage:
-      "linear-gradient(311deg, rgba(141, 129, 242, 1) 0%, rgba(255, 255, 255, 1) 100%)",
+  const scrollToSection = (id) => {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { root: scrollRef.current, rootMargin: "50px", threshold: 0.1 },
-    );
-    document
-      .querySelectorAll(".animate-on-scroll:not(.is-visible)")
-      .forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, [
-    sellers.length,
-    purchasers.length,
-    partPayments.length,
-    showToken,
-    showLoan,
-    isTdsApplicable,
-  ]);
 
   // Auto-calculate 6% Stamp Duty & 1% TDS (if Consideration >= 50,00,000)
   useEffect(() => {
@@ -376,17 +395,16 @@ function RishiVohraSaleDeed() {
     if (!file) return;
     setIsExtracting(true);
 
-    // Determine file type to route to the correct backend endpoint
     const fileExtension = file.name.split(".").pop().toLowerCase();
     const isPDF = fileExtension === "pdf";
     const isWord = fileExtension === "doc" || fileExtension === "docx";
 
     if (isPDF) {
-      setExtractionStatus("Extracting via Azure Document Intelligence...");
+      setExtractionStatus("Extracting PDF...");
     } else if (isWord) {
-      setExtractionStatus("Extracting via GPT...");
+      setExtractionStatus("Extracting DOCX...");
     } else {
-      setExtractionStatus("Extracting Document Data...");
+      setExtractionStatus("Extracting...");
     }
 
     try {
@@ -407,7 +425,6 @@ function RishiVohraSaleDeed() {
 
       const data = await response.json();
 
-      // 1. Execution Details (Nested)
       if (data.execution) {
         setExecution((prev) => ({
           place: data.execution.place || prev.place,
@@ -415,7 +432,6 @@ function RishiVohraSaleDeed() {
         }));
       }
 
-      // 2. Transferors & Transferees
       if (data.sellers && data.sellers.length > 0) {
         setSellers(
           data.sellers.map((s) => ({
@@ -441,7 +457,6 @@ function RishiVohraSaleDeed() {
       if (data.sellerAddress) setSellerAddress(data.sellerAddress);
       if (data.purchaserAddress) setTransfereeAddress(data.purchaserAddress);
 
-      // 3. Property Details (Nested)
       if (data.property) {
         setProperty((prev) => ({
           ...prev,
@@ -464,7 +479,6 @@ function RishiVohraSaleDeed() {
         }));
       }
 
-      // 4. Financials (Nested)
       if (data.financials) {
         if (data.financials.totalConsideration) {
           const clean = data.financials.totalConsideration
@@ -494,7 +508,6 @@ function RishiVohraSaleDeed() {
         }
       }
 
-      // 5. Part Payments Array
       if (
         data.partPayments &&
         Array.isArray(data.partPayments) &&
@@ -523,7 +536,7 @@ function RishiVohraSaleDeed() {
       );
     } finally {
       setIsExtracting(false);
-      setExtractionStatus("UPLOAD DOCUMENT TO AUTO-FILL");
+      setExtractionStatus("Upload to Auto-Fill");
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
@@ -583,6 +596,7 @@ function RishiVohraSaleDeed() {
         date: "",
       },
     ]);
+
   const removePartPayment = (index) =>
     setPartPayments(partPayments.filter((_, i) => i !== index));
 
@@ -608,6 +622,7 @@ function RishiVohraSaleDeed() {
 
   const addField = (state, setState, defaultObj) =>
     setState([...state, defaultObj]);
+
   const removeField = (index, state, setState) =>
     setState(state.filter((_, i) => i !== index));
 
@@ -684,9 +699,76 @@ function RishiVohraSaleDeed() {
 
   return (
     <>
-      <style>{`@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap'); .font-futura { font-family: "Futura PT", system-ui, sans-serif; } .font-poppins { font-family: 'Poppins', sans-serif; } .font-pp-agrandir { font-family: 'PP Agrandir', "Futura PT", system-ui, sans-serif; } .custom-slim-scroll::-webkit-scrollbar { width: 6px; } .custom-slim-scroll::-webkit-scrollbar-track { background: transparent; } .custom-slim-scroll::-webkit-scrollbar-thumb { background-color: rgba(203, 213, 225, 0.8); border-radius: 0px; } .animate-on-scroll { opacity: 0; transform: translateY(40px); transition: opacity 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); } .animate-on-scroll.is-visible { opacity: 1; transform: translateY(0); } `}</style>
+      <style>
+        {`
+          @import url('https://fonts.googleapis.com/css2?family=Questrial&display=swap');
 
-      <div className="fixed inset-0 w-full overflow-hidden font-futura flex bg-slate-50">
+          .font-questrial {
+            font-family: "Questrial", system-ui, -apple-system, sans-serif;
+            font-weight: 400;
+          }
+          * {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+          }
+          .custom-slim-scroll::-webkit-scrollbar { width: 5px; }
+          .custom-slim-scroll::-webkit-scrollbar-track { background: transparent; }
+          .custom-slim-scroll::-webkit-scrollbar-thumb { background-color: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+          .custom-slim-scroll::-webkit-scrollbar-thumb:hover { background-color: rgba(100, 116, 139, 0.7); }
+          .hide-scrollbar::-webkit-scrollbar { display: none; }
+          .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+          @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+          }
+          .animate-enter {
+            animation: fadeSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+          }
+
+          .btn-premium {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(180deg, #162238 0%, #0b1221 100%);
+            box-shadow:
+              inset 0 1px 0 rgba(255, 255, 255, 0.14),
+              0 1px 2px rgba(0, 0, 0, 0.18),
+              0 6px 16px -4px rgba(11, 18, 33, 0.28);
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                        box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+                        background 0.25s ease;
+          }
+          .btn-premium::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+              110deg,
+              transparent 25%,
+              rgba(255, 255, 255, 0.12) 50%,
+              transparent 75%
+            );
+            transform: translateX(-120%);
+            transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+          }
+          .btn-premium:hover {
+            background: linear-gradient(180deg, #1d2d4a 0%, #0f1a2e 100%);
+            box-shadow:
+              inset 0 1px 0 rgba(255, 255, 255, 0.18),
+              0 10px 22px -6px rgba(11, 18, 33, 0.42);
+            transform: translateY(-1px);
+          }
+          .btn-premium:hover::after {
+            transform: translateX(120%);
+          }
+          .btn-premium:active {
+            transform: translateY(0) scale(0.98);
+          }
+        `}
+      </style>
+
+      <div className="fixed inset-0 w-full h-dvh overflow-hidden font-questrial flex bg-black">
+        {/* Background Image */}
         <div
           className="absolute inset-0 z-0"
           style={{
@@ -696,130 +778,283 @@ function RishiVohraSaleDeed() {
             backgroundRepeat: "no-repeat",
           }}
         />
-
-        <div className="hidden lg:flex absolute left-0 top-0 h-full w-1/2 z-10 flex-col justify-center px-16 xl:px-24">
-          <img
-            src={logo}
-            alt="Logo"
-            className="absolute top-12 left-22 h-14 object-contain cursor-pointer"
-            onClick={() => navigate("/")}
-          />
-          <div className="flex flex-col items-start text-[#0169fe] text-[3rem] sm:text-[3.5rem] md:text-[6rem] lg:text-[7.5rem] xl:text-[7.5rem] leading-[0.85] tracking-normal font-barlow-condensed font-light uppercase">
-            <span className="block">DRAFT</span>
-            <span className="block">IN</span>
-            <span className="block">SECONDS</span>
-          </div>
-          <p className="font-poppins text-[0.75rem] md:text-[1.1rem] lg:text-[1.1rem] leading-snug font-light mt-4 md:mt-5 text-[#0169fe] opacity-90 tracking-wide max-w-sm md:max-w-md lg:max-w-lg whitespace-normal drop-shadow-sm">
-            Say goodbye to manual paperwork. Generate flawless & Accurate,
-            customized Sale Deeds instantly.
-          </p>
-        </div>
-
         <div
-          ref={scrollRef}
-          className="absolute right-0 top-0 h-full w-full lg:w-1/2 z-20 flex flex-col bg-white/95 backdrop-blur-md shadow-2xl overflow-y-auto custom-slim-scroll border-l border-slate-200/50"
-        >
-          <div
-            className="w-full flex justify-center lg:hidden py-2 shadow-sm shrink-0"
-            style={gradientStyle}
-          >
-            <img
-              src={logo}
-              alt="Logo"
-              className="h-14 object-contain brightness-0 invert cursor-pointer"
+          className="absolute inset-0 z-0 pointer-events-none"
+          style={{
+            background:
+              "radial-gradient(circle at 25% 40%, rgba(255,255,255,0.02) 0%, rgba(0,0,0,0.32) 100%)",
+          }}
+        />
+
+        {/* ========================================================= */}
+        {/* LEFT NAVIGATION & LIVE DUTY SUMMARY RAIL (DESKTOP)        */}
+        {/* ========================================================= */}
+        <aside className="hidden lg:flex relative z-10 w-[30%] xl:w-[28%] h-full flex-col px-8 xl:px-10 py-6">
+          <div className="shrink-0 mb-6 animate-enter">
+            <button
+              type="button"
               onClick={() => navigate("/")}
-            />
+              title="Back to Dashboard"
+              className="cursor-pointer hover:opacity-85 transition-opacity"
+            >
+              <img
+                src={whiteLogo}
+                alt="Draftonaut"
+                className="h-11 xl:h-12 w-auto max-w-50 object-contain object-left select-none"
+              />
+            </button>
           </div>
 
-          <div className="w-full flex flex-col px-5 sm:px-10 lg:px-12 max-w-5xl mx-auto lg:pt-10 pb-20 space-y-10">
-            <div className="pt-6 lg:pt-0 animate-on-scroll">
-              <h1 className="font-pp-agrandir text-2xl lg:text-3xl font-medium text-slate-900 mb-2 tracking-tight">
-                Generate Sale Deed
+          <div
+            className="flex-1 overflow-y-auto hide-scrollbar space-y-6 pr-1 animate-enter"
+            style={{ animationDelay: "0.06s" }}
+          >
+            <div>
+              <h1 className="text-white text-2xl xl:text-[28px] leading-snug tracking-tight">
+                Sale Deed
               </h1>
-              <hr className="border-slate-100 mb-6 mt-4" />
-
-              <input
-                type="file"
-                accept=".pdf,.doc,.docx"
-                ref={fileInputRef}
-                className="hidden"
-                onChange={handleFileUpload}
-              />
-              <button
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isExtracting}
-                className={`w-full flex items-center justify-center gap-3 bg-[#f8f9fb] border border-slate-200 text-slate-600 font-poppins text-xs font-semibold tracking-widest uppercase py-5 rounded-none transition-colors shadow-sm ${
-                  isExtracting
-                    ? "opacity-70 cursor-not-allowed"
-                    : "hover:bg-slate-100"
-                }`}
-              >
-                {extractionStatus}
-              </button>
+              <p className="text-white/70 text-[13px] mt-1.5 leading-relaxed">
+                Auto-fill from a PDF/DOCX or enter details with live 6% stamp
+                duty and 1% TDS calculation.
+              </p>
             </div>
 
-            {/* SECTION 1 */}
-            <section className="animate-on-scroll">
-              <SectionHeader number="1" title="Execution Details" />
-              <div className="grid md:grid-cols-2 gap-4 md:gap-5 p-5 bg-white border-[0.5px] border-slate-200 shadow-sm rounded-none">
-                <InputField
-                  isLegalDate={true}
-                  label="Execution Date"
-                  name="date"
-                  onChange={(e) =>
-                    setExecution({ ...execution, date: e.target.value })
-                  }
-                  type="date"
-                  value={execution.date}
-                />
-                <SelectField
-                  label="Place of Execution"
-                  name="place"
-                  onChange={(e) =>
-                    setExecution({ ...execution, place: e.target.value })
-                  }
-                  value={execution.place}
-                  options={executionPlaceOptions}
-                />
-              </div>
-            </section>
-            <hr className="border-slate-100 animate-on-scroll" />
+            <nav className="space-y-1">
+              {SECTIONS.map((sec) => (
+                <button
+                  key={sec.id}
+                  type="button"
+                  onClick={() => scrollToSection(sec.id)}
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-[13.5px] text-white/85 hover:text-white hover:bg-white/8 transition-colors cursor-pointer"
+                >
+                  <span className="w-5 h-5 rounded-full border border-white/30 text-white/90 text-[11px] flex items-center justify-center shrink-0">
+                    {sec.number}
+                  </span>
+                  <span>{sec.label}</span>
+                </button>
+              ))}
+            </nav>
 
-            {/* SECTION 2: SELLERS */}
-            <section className="animate-on-scroll">
-              <SectionHeader number="2" title="Transferor (Seller) Details" />
-              <div className="p-5 mb-5 bg-[#fcfdff] border-[0.5px] border-slate-200 shadow-sm rounded-none">
-                <InputField
-                  label="Common Address for All Transferors"
-                  name="sellerAddress"
-                  onChange={(e) => setSellerAddress(e.target.value)}
-                  value={sellerAddress}
-                  placeholder="e.g. Room No. 101, XYZ Building..."
-                />
+            {/* Live Financial & Duty Summary */}
+            <div className="pt-4 border-t border-white/15 space-y-2">
+              <p className="text-[10.5px] uppercase tracking-widest text-white/55">
+                Duty &amp; Value Summary
+              </p>
+              <div className="bg-white/[0.07] border border-white/12 rounded-xl p-3.5 space-y-2 text-xs">
+                <div className="flex justify-between text-white/80">
+                  <span>Consideration</span>
+                  <span className="text-white">
+                    {financials.totalConsideration
+                      ? `₹${financials.totalConsideration}`
+                      : "₹0"}
+                  </span>
+                </div>
+                <div className="flex justify-between text-white/80">
+                  <span>Stamp Duty (6%)</span>
+                  <span className="text-white">
+                    {financials.stampDuty ? `₹${financials.stampDuty}` : "₹0"}
+                  </span>
+                </div>
+                <div className="flex justify-between text-white/80">
+                  <span>Reg. Fee</span>
+                  <span className="text-white">
+                    ₹{property.registrationFee || "0"}
+                  </span>
+                </div>
+                {isTdsApplicable && financials.tdsAmount && (
+                  <div className="pt-2 border-t border-white/10 flex justify-between text-amber-200">
+                    <span>TDS (1%)</span>
+                    <span>₹{financials.tdsAmount}</span>
+                  </div>
+                )}
               </div>
-              <div className="space-y-4">
-                {sellers.map((seller, index) => (
-                  <div
-                    key={`seller-${index}`}
-                    className="relative p-5 bg-white border-[0.5px] border-slate-200 shadow-sm transition rounded-none animate-on-scroll"
+            </div>
+          </div>
+
+          <div className="shrink-0 pt-4 mt-2 border-t border-white/10">
+            <button
+              type="button"
+              onClick={() => navigate("/all-documents")}
+              className="group inline-flex items-center gap-2 text-xs text-white/85 hover:text-white bg-white/8 hover:bg-white/16 border border-white/15 px-4 py-2 rounded-xl transition-all cursor-pointer"
+            >
+              <svg
+                className="w-3.5 h-3.5 transition-transform duration-200 group-hover:-translate-x-0.5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                strokeWidth="2"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M19 12H5M11 6l-6 6 6 6"
+                />
+              </svg>
+              <span>Change Templates</span>
+            </button>
+          </div>
+        </aside>
+
+        {/* ========================================================= */}
+        {/* RIGHT FORM WORKSPACE                                      */}
+        {/* ========================================================= */}
+        <div className="relative z-20 w-full lg:w-[70%] xl:w-[72%] h-full flex flex-col bg-white lg:rounded-l-2xl shadow-2xl overflow-hidden">
+          {/* Mobile Header */}
+          <div className="lg:hidden w-full bg-[#061229] px-4 py-3 flex items-center justify-between shrink-0">
+            <button
+              type="button"
+              onClick={() => navigate("/")}
+              className="cursor-pointer"
+            >
+              <img
+                src={whiteLogo}
+                alt="Draftonaut"
+                className="h-8 w-auto object-contain object-left"
+              />
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/all-documents")}
+              className="text-xs text-white/90 bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+            >
+              Templates
+            </button>
+          </div>
+
+          {/* Scrollable Form Body */}
+          <div
+            ref={scrollRef}
+            className="flex-1 overflow-y-auto custom-slim-scroll px-4 sm:px-6 lg:px-8 py-5"
+          >
+            <div className="w-full space-y-5 pb-4">
+              {/* Top Heading + Compact Auto-Fill Upload */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 animate-enter">
+                <div>
+                  <h1 className="text-xl sm:text-2xl text-[#0F172A] tracking-tight">
+                    Generate Sale Deed
+                  </h1>
+                  <p className="text-xs sm:text-[13px] text-slate-500 mt-0.5">
+                    Upload a PDF/DOCX to auto-fill or enter details manually.
+                  </p>
+                </div>
+
+                <div className="shrink-0">
+                  <input
+                    type="file"
+                    accept=".pdf,.doc,.docx"
+                    ref={fileInputRef}
+                    className="hidden"
+                    onChange={handleFileUpload}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isExtracting}
+                    className={`inline-flex items-center gap-2 px-4 py-2 bg-slate-50 hover:bg-slate-100 text-[#0B1221] border border-slate-200/90 hover:border-slate-300 rounded-xl text-xs sm:text-[13px] cursor-pointer transition-all ${
+                      isExtracting ? "opacity-60 cursor-not-allowed" : ""
+                    }`}
                   >
-                    <div className="flex justify-between items-center mb-4">
-                      <h3 className="font-poppins text-[#8D81F2] font-medium text-[10px] tracking-widest uppercase border-[0.5px] border-[#8D81F2] px-2 py-1 bg-[#f8f7ff]">
-                        Transferor #{index + 1}
-                      </h3>
-                      {sellers.length > 1 && (
-                        <button
-                          onClick={() =>
-                            removeField(index, sellers, setSellers)
-                          }
-                          className="font-poppins text-red-400 text-[10px] font-medium uppercase tracking-widest"
+                    {isExtracting ? (
+                      <>
+                        <span className="w-3.5 h-3.5 border-2 border-[#0B1221] border-t-transparent rounded-full animate-spin" />
+                        <span>{extractionStatus}</span>
+                      </>
+                    ) : (
+                      <>
+                        <svg
+                          className="w-4 h-4 text-slate-600"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                          strokeWidth="1.8"
                         >
-                          Remove
-                        </button>
-                      )}
-                    </div>
-                    <div className="grid md:grid-cols-2 gap-4">
-                      <div className="flex gap-3">
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+                          />
+                        </svg>
+                        <span>{extractionStatus}</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* ================= SECTION 1: EXECUTION ================= */}
+              <section
+                className="animate-enter"
+                style={{ animationDelay: "0.04s" }}
+              >
+                <SectionHeader
+                  id="sec-execution"
+                  number="1"
+                  title="Execution Details"
+                />
+                <div className="bg-slate-50/70 border border-slate-200/80 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <InputField
+                    isLegalDate={true}
+                    label="Execution Date"
+                    name="date"
+                    onChange={(e) =>
+                      setExecution({ ...execution, date: e.target.value })
+                    }
+                    type="date"
+                    value={execution.date}
+                  />
+                  <SelectField
+                    label="Place of Execution"
+                    name="place"
+                    onChange={(e) =>
+                      setExecution({ ...execution, place: e.target.value })
+                    }
+                    value={execution.place}
+                    options={executionPlaceOptions}
+                  />
+                </div>
+              </section>
+
+              {/* ================= SECTION 2: SELLERS ================= */}
+              <section
+                className="animate-enter"
+                style={{ animationDelay: "0.08s" }}
+              >
+                <SectionHeader
+                  id="sec-sellers"
+                  number="2"
+                  title="Transferor (Seller) Details"
+                />
+                <div className="bg-slate-50/70 border border-slate-200/80 rounded-xl p-4 space-y-3">
+                  <InputField
+                    label="Common Address for All Transferors"
+                    name="sellerAddress"
+                    onChange={(e) => setSellerAddress(e.target.value)}
+                    value={sellerAddress}
+                    placeholder="e.g. Room No. 101, XYZ Building..."
+                  />
+
+                  {sellers.map((seller, index) => (
+                    <div
+                      key={`seller-${index}`}
+                      className="bg-white border border-slate-200/80 rounded-lg p-3.5 animate-enter"
+                    >
+                      <div className="flex justify-between items-center mb-2.5">
+                        <span className="text-[11px] text-[#0B1221] bg-slate-100 border border-slate-200/70 px-2.5 py-0.5 rounded-md">
+                          Transferor #{index + 1}
+                        </span>
+                        {sellers.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              removeField(index, sellers, setSellers)
+                            }
+                            className="text-xs text-slate-400 hover:text-red-500 transition-colors cursor-pointer"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                         <SelectField
                           label="Title"
                           name="title"
@@ -828,7 +1063,7 @@ function RishiVohraSaleDeed() {
                           }
                           value={seller.title}
                           options={["Shri", "Smt.", "Mr.", "Mrs.", "Ms."]}
-                          className="w-[35%]"
+                          className="sm:col-span-2"
                         />
                         <InputField
                           label="Full Legal Name"
@@ -837,10 +1072,9 @@ function RishiVohraSaleDeed() {
                             handleArrayChange(index, e, sellers, setSellers)
                           }
                           value={seller.fullName}
-                          className="w-[65%]"
+                          placeholder="e.g. Rajesh Sharma"
+                          className="sm:col-span-5"
                         />
-                      </div>
-                      <div className="flex gap-3">
                         <InputField
                           label="Age"
                           name="age"
@@ -849,7 +1083,8 @@ function RishiVohraSaleDeed() {
                           }
                           type="number"
                           value={seller.age}
-                          className="w-[35%]"
+                          placeholder="Years"
+                          className="sm:col-span-2"
                         />
                         <InputField
                           label="PAN Card No."
@@ -858,67 +1093,72 @@ function RishiVohraSaleDeed() {
                             handleArrayChange(index, e, sellers, setSellers)
                           }
                           value={seller.panCard}
-                          className="w-[65%] uppercase"
+                          placeholder="ABCDE1234F"
+                          className="sm:col-span-3 uppercase"
                         />
                       </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-              <button
-                onClick={() =>
-                  addField(sellers, setSellers, {
-                    title: "",
-                    fullName: "",
-                    age: "",
-                    panCard: "",
-                  })
-                }
-                className="font-poppins flex items-center justify-center gap-2 border-[0.5px] border-[#8D81F2] bg-[#f8f7ff] text-[#8D81F2] text-xs font-medium px-4 py-3 rounded-none hover:bg-[#8D81F2] hover:text-white transition-all mt-6 w-full sm:w-auto"
-              >
-                + ADD ANOTHER TRANSFEROR
-              </button>
-            </section>
-            <hr className="border-slate-100 animate-on-scroll" />
+                  ))}
 
-            {/* SECTION 3: PURCHASERS */}
-            <section className="animate-on-scroll">
-              <SectionHeader
-                number="3"
-                title="Transferee (Purchaser) Details"
-              />
-              <div className="p-5 mb-5 bg-[#fcfdff] border-[0.5px] border-slate-200 shadow-sm rounded-none">
-                <InputField
-                  label="Common Address for All Transferees"
-                  name="transfereeAddress"
-                  onChange={(e) => setTransfereeAddress(e.target.value)}
-                  value={transfereeAddress}
-                  placeholder="e.g. Flat No. 5, ABC Apartments..."
-                />
-              </div>
-              <div className="space-y-4">
-                {purchasers.map((purchaser, index) => (
-                  <div
-                    key={`purchaser-${index}`}
-                    className="relative p-5 bg-white border-[0.5px] border-slate-200 shadow-sm transition rounded-none animate-on-scroll"
+                  <button
+                    type="button"
+                    onClick={() =>
+                      addField(sellers, setSellers, {
+                        title: "",
+                        fullName: "",
+                        age: "",
+                        panCard: "",
+                      })
+                    }
+                    className="inline-flex items-center gap-1.5 text-xs text-[#0B1221] bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 px-3.5 py-1.5 rounded-lg transition-all cursor-pointer"
                   >
-                    <div className="flex justify-between items-center mb-4">
-                      <h3 className="font-poppins text-[#8D81F2] font-medium text-[10px] tracking-widest uppercase border-[0.5px] border-[#8D81F2] px-2 py-1 bg-[#f8f7ff]">
-                        Transferee #{index + 1}
-                      </h3>
-                      {purchasers.length > 1 && (
-                        <button
-                          onClick={() =>
-                            removeField(index, purchasers, setPurchasers)
-                          }
-                          className="font-poppins text-red-400 text-[10px] font-medium uppercase tracking-widest"
-                        >
-                          Remove
-                        </button>
-                      )}
-                    </div>
-                    <div className="grid md:grid-cols-2 gap-4">
-                      <div className="flex gap-3">
+                    <span>+</span>
+                    <span>Add Transferor</span>
+                  </button>
+                </div>
+              </section>
+
+              {/* ================= SECTION 3: PURCHASERS ================= */}
+              <section
+                className="animate-enter"
+                style={{ animationDelay: "0.12s" }}
+              >
+                <SectionHeader
+                  id="sec-purchasers"
+                  number="3"
+                  title="Transferee (Purchaser) Details"
+                />
+                <div className="bg-slate-50/70 border border-slate-200/80 rounded-xl p-4 space-y-3">
+                  <InputField
+                    label="Common Address for All Transferees"
+                    name="transfereeAddress"
+                    onChange={(e) => setTransfereeAddress(e.target.value)}
+                    value={transfereeAddress}
+                    placeholder="e.g. Flat No. 5, ABC Apartments..."
+                  />
+
+                  {purchasers.map((purchaser, index) => (
+                    <div
+                      key={`purchaser-${index}`}
+                      className="bg-white border border-slate-200/80 rounded-lg p-3.5 animate-enter"
+                    >
+                      <div className="flex justify-between items-center mb-2.5">
+                        <span className="text-[11px] text-[#0B1221] bg-slate-100 border border-slate-200/70 px-2.5 py-0.5 rounded-md">
+                          Transferee #{index + 1}
+                        </span>
+                        {purchasers.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              removeField(index, purchasers, setPurchasers)
+                            }
+                            className="text-xs text-slate-400 hover:text-red-500 transition-colors cursor-pointer"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                         <SelectField
                           label="Title"
                           name="title"
@@ -932,7 +1172,7 @@ function RishiVohraSaleDeed() {
                           }
                           value={purchaser.title}
                           options={["Shri", "Smt.", "Mr.", "Mrs.", "Ms."]}
-                          className="w-[35%]"
+                          className="sm:col-span-2"
                         />
                         <InputField
                           label="Full Legal Name"
@@ -946,10 +1186,9 @@ function RishiVohraSaleDeed() {
                             )
                           }
                           value={purchaser.fullName}
-                          className="w-[65%]"
+                          placeholder="e.g. Amit Patil"
+                          className="sm:col-span-5"
                         />
-                      </div>
-                      <div className="flex gap-3">
                         <InputField
                           label="Age"
                           name="age"
@@ -963,7 +1202,8 @@ function RishiVohraSaleDeed() {
                           }
                           type="number"
                           value={purchaser.age}
-                          className="w-[35%]"
+                          placeholder="Years"
+                          className="sm:col-span-2"
                         />
                         <InputField
                           label="PAN Card No."
@@ -977,459 +1217,509 @@ function RishiVohraSaleDeed() {
                             )
                           }
                           value={purchaser.panCard}
-                          className="w-[65%] uppercase"
+                          placeholder="ABCDE1234F"
+                          className="sm:col-span-3 uppercase"
                         />
                       </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-              <button
-                onClick={() =>
-                  addField(purchasers, setPurchasers, {
-                    title: "",
-                    fullName: "",
-                    age: "",
-                    panCard: "",
-                  })
-                }
-                className="font-poppins flex items-center justify-center gap-2 border-[0.5px] border-[#8D81F2] bg-[#f8f7ff] text-[#8D81F2] text-xs font-medium px-4 py-3 rounded-none hover:bg-[#8D81F2] hover:text-white transition-all mt-6 w-full sm:w-auto"
-              >
-                + ADD ANOTHER TRANSFEREE
-              </button>
-            </section>
-            <hr className="border-slate-100 animate-on-scroll" />
+                  ))}
 
-            {/* SECTION 4: PROPERTY DETAILS */}
-            <section className="animate-on-scroll">
-              <SectionHeader number="4" title="Property & Society Details" />
-              <div className="grid md:grid-cols-2 gap-4 p-5 bg-white border-[0.5px] border-slate-200 shadow-sm rounded-none">
-                <InputField
-                  className="md:col-span-2"
-                  label="Full Property Address (Schedule-I)"
-                  name="fullPropertyAddress"
-                  onChange={(e) => handleObjectChange(e, property, setProperty)}
-                  value={property.fullPropertyAddress}
-                  placeholder="FLAT No. 103, on the 1ST FLOOR..."
-                />
-                <InputField
-                  className="md:col-span-2"
-                  label="Society Name"
-                  name="societyName"
-                  onChange={(e) => handleObjectChange(e, property, setProperty)}
-                  value={property.societyName}
-                  placeholder="KOPARKHAIRANE, NISARG Co-op. Housing Society Ltd."
-                />
-                <InputField
-                  label="Society Reg. No."
-                  name="societyRegNo"
-                  onChange={(e) => handleObjectChange(e, property, setProperty)}
-                  value={property.societyRegNo}
-                  placeholder="N.B.O.M/CIDCO/..."
-                />
-                <InputField
-                  isLegalDate={true}
-                  label="Society Reg. Date"
-                  name="societyRegDate"
-                  onChange={(e) => handleObjectChange(e, property, setProperty)}
-                  type="date"
-                  value={property.societyRegDate}
-                />
-                <InputField
-                  label="Share Certificate Number"
-                  name="shareCertificateNo"
-                  onChange={(e) => handleObjectChange(e, property, setProperty)}
-                  value={property.shareCertificateNo}
-                />
-                <div className="flex gap-4 w-full">
-                  <InputField
-                    className="w-1/2"
-                    label="Distinctive From"
-                    name="distinctiveFrom"
-                    onChange={(e) =>
-                      handleObjectChange(e, property, setProperty)
+                  <button
+                    type="button"
+                    onClick={() =>
+                      addField(purchasers, setPurchasers, {
+                        title: "",
+                        fullName: "",
+                        age: "",
+                        panCard: "",
+                      })
                     }
-                    value={property.distinctiveFrom}
-                  />
-                  <InputField
-                    className="w-1/2"
-                    label="Distinctive To"
-                    name="distinctiveTo"
-                    onChange={(e) =>
-                      handleObjectChange(e, property, setProperty)
-                    }
-                    value={property.distinctiveTo}
-                  />
-                </div>
-              </div>
-            </section>
-            <hr className="border-slate-100 animate-on-scroll" />
-
-            {/* SECTION 5: FINANCIAL OVERVIEW */}
-            <section className="animate-on-scroll">
-              <SectionHeader
-                number="5"
-                title="Financial Overview & Payment Tranches"
-              />
-              <div className="space-y-4">
-                <div className="grid md:grid-cols-2 gap-4 p-5 bg-[#fcfdff] border-[0.5px] border-slate-200 shadow-sm rounded-none">
-                  <InputField
-                    label="Total Consideration Amount (Rs.)"
-                    name="totalConsideration"
-                    value={financials.totalConsideration}
-                    onChange={handleFinancialsChange}
-                    placeholder="e.g. 55,00,000"
-                  />
-                  <InputField
-                    label="Total Consideration (In Words)"
-                    name="totalConsiderationWords"
-                    value={financials.totalConsiderationWords}
-                    readOnly
-                  />
-                </div>
-
-                {/* AUTOMATIC 1% TDS SECTION (Shows when Total Consideration >= 50,00,000) */}
-                {isTdsApplicable && (
-                  <div className="p-5 bg-[#f8f7ff] border-[0.5px] border-[#8D81F2] shadow-sm rounded-none animate-on-scroll">
-                    <div className="flex items-center justify-between mb-4">
-                      <h3 className="font-poppins text-[#8D81F2] font-semibold text-[10px] uppercase tracking-widest border-[0.5px] border-[#8D81F2] px-2.5 py-1 bg-white">
-                        1% TDS Deduction (Applicable on Rs. 50 Lakhs & Above)
-                      </h3>
-                    </div>
-                    <div className="grid md:grid-cols-2 gap-4 mb-4">
-                      <InputField
-                        label="1% TDS Amount (Rs.)"
-                        name="tdsAmount"
-                        value={financials.tdsAmount}
-                        onChange={handleFinancialsChange}
-                      />
-                      <InputField
-                        label="TDS Amount in Words"
-                        name="tdsAmountWords"
-                        value={financials.tdsAmountWords}
-                        readOnly
-                      />
-                    </div>
-                    <div className="grid md:grid-cols-2 gap-4">
-                      <InputField
-                        label="Form 26QB / Challan / Ref No. (Optional)"
-                        name="tdsRefNo"
-                        value={financials.tdsRefNo}
-                        onChange={handleFinancialsChange}
-                        placeholder="e.g. Challan No. 12345"
-                      />
-                      <InputField
-                        label="TDS Payment / Deduction Date (Optional)"
-                        type="date"
-                        name="tdsDate"
-                        value={financials.tdsDate}
-                        onChange={handleFinancialsChange}
-                        isPaymentDate={true}
-                      />
-                    </div>
-                  </div>
-                )}
-
-                <div className="pt-2">
-                  <p className="font-poppins text-[10px] font-medium text-slate-500 uppercase tracking-widest mb-4">
-                    Add Payment Tranches
-                  </p>
-                  <div className="flex flex-wrap gap-3">
-                    {!showToken && (
-                      <button
-                        type="button"
-                        onClick={() => setShowToken(true)}
-                        className="font-poppins px-4 py-2 bg-white border-[0.5px] border-[#8D81F2] text-[#8D81F2] text-[10px] font-medium uppercase tracking-widest"
-                      >
-                        + Token
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={addPartPayment}
-                      className="font-poppins px-4 py-2 bg-white border-[0.5px] border-[#8D81F2] text-[#8D81F2] text-[10px] font-medium uppercase tracking-widest"
-                    >
-                      + Part or Full Payment
-                    </button>
-                    {!showLoan && (
-                      <button
-                        type="button"
-                        onClick={() => setShowLoan(true)}
-                        className="font-poppins px-4 py-2 bg-white border-[0.5px] border-[#8D81F2] text-[#8D81F2] text-[10px] font-medium uppercase tracking-widest"
-                      >
-                        + Bank Loan Tranche
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* TOKEN */}
-                {showToken && (
-                  <div className="p-5 bg-white border-[0.5px] border-slate-200 shadow-sm rounded-none relative mt-6">
-                    <button
-                      type="button"
-                      onClick={() => setShowToken(false)}
-                      className="font-poppins absolute -top-3 right-0 text-red-500 text-[10px] uppercase bg-red-50 px-3 py-1.5 border-[0.5px] border-red-100"
-                    >
-                      Remove
-                    </button>
-                    <h3 className="font-poppins text-[#8D81F2] font-medium text-[10px] uppercase border-[0.5px] border-[#8D81F2] px-2 py-1 bg-[#f8f7ff] inline-block mb-4">
-                      Token Amount
-                    </h3>
-                    <div className="grid md:grid-cols-2 gap-4 mb-4">
-                      <InputField
-                        label="Amount (Rs.)"
-                        name="tokenAmount"
-                        value={financials.tokenAmount}
-                        onChange={handleFinancialsChange}
-                      />
-                      <InputField
-                        label="Amount in Words"
-                        name="tokenAmountWords"
-                        value={financials.tokenAmountWords}
-                        readOnly
-                      />
-                    </div>
-                    <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
-                      <SelectField
-                        label="Payment Mode"
-                        name="tokenMode"
-                        value={financials.tokenMode}
-                        onChange={handleFinancialsChange}
-                        options={paymentModeOptions}
-                      />
-                      <InputField
-                        label="Date"
-                        type="date"
-                        name="chequeDate"
-                        value={financials.chequeDate}
-                        onChange={handleFinancialsChange}
-                        isPaymentDate={true}
-                      />
-                      <InputField
-                        label="Ref / Cheque No."
-                        name="chequeNo"
-                        value={financials.chequeNo}
-                        onChange={handleFinancialsChange}
-                      />
-                      <InputField
-                        label="Bank Name"
-                        name="bankName"
-                        value={financials.bankName}
-                        onChange={handleFinancialsChange}
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {/* PART / FULL PAYMENTS */}
-                {partPayments.map((payment, index) => (
-                  <div
-                    key={index}
-                    className="relative bg-white p-5 border-[0.5px] border-slate-200 shadow-sm mb-4 rounded-none"
+                    className="inline-flex items-center gap-1.5 text-xs text-[#0B1221] bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 px-3.5 py-1.5 rounded-lg transition-all cursor-pointer"
                   >
-                    <button
-                      type="button"
-                      onClick={() => removePartPayment(index)}
-                      className="font-poppins absolute -top-3 right-0 text-red-500 text-[10px] uppercase bg-red-50 px-3 py-1.5 border-[0.5px] border-red-100"
-                    >
-                      Remove
-                    </button>
-                    <div className="grid md:grid-cols-3 gap-4 mb-4">
-                      <SelectField
-                        label="Payment Type"
-                        name="paymentType"
-                        value={payment.paymentType}
-                        onChange={(e) => handlePartPaymentChange(index, e)}
-                        options={["Part Payment", "Full & Final Payment"]}
-                      />
-                      <InputField
-                        label="Amount (Rs.)"
-                        name="amount"
-                        value={payment.amount}
-                        onChange={(e) => handlePartPaymentChange(index, e)}
-                      />
-                      <InputField
-                        label="Amount in Words"
-                        name="amountWords"
-                        value={payment.amountWords}
-                        readOnly
-                      />
-                    </div>
-                    <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
-                      <SelectField
-                        label="Payment Mode"
-                        name="mode"
-                        value={payment.mode}
-                        onChange={(e) => handlePartPaymentChange(index, e)}
-                        options={paymentModeOptions}
-                      />
-                      <InputField
-                        label="Date"
-                        type="date"
-                        name="date"
-                        value={payment.date}
-                        onChange={(e) => handlePartPaymentChange(index, e)}
-                        isPaymentDate={true}
-                      />
-                      <InputField
-                        label="Ref / UTR No."
-                        name="refNo"
-                        value={payment.refNo}
-                        onChange={(e) => handlePartPaymentChange(index, e)}
-                      />
-                      <InputField
-                        label="Bank Name & Branch"
-                        name="bank"
-                        value={payment.bank}
-                        onChange={(e) => handlePartPaymentChange(index, e)}
-                        placeholder="e.g. GP PARSIK BANK, BHANDUP"
-                      />
-                    </div>
-                  </div>
-                ))}
+                    <span>+</span>
+                    <span>Add Transferee</span>
+                  </button>
+                </div>
+              </section>
 
-                {/* BANK LOAN TRANCHE */}
-                {showLoan && (
-                  <div className="p-5 bg-white border-[0.5px] border-slate-200 shadow-sm rounded-none relative mt-6">
-                    <button
-                      type="button"
-                      onClick={() => setShowLoan(false)}
-                      className="font-poppins absolute -top-3 right-0 text-red-500 text-[10px] uppercase bg-red-50 px-3 py-1.5 border-[0.5px] border-red-100"
-                    >
-                      Remove
-                    </button>
-                    <h3 className="font-poppins text-[#8D81F2] font-medium text-[10px] uppercase border-[0.5px] border-[#8D81F2] px-2 py-1 bg-[#f8f7ff] inline-block mb-4">
-                      Bank Loan Tranche
-                    </h3>
-                    <div className="grid md:grid-cols-2 gap-4 mb-4">
-                      <InputField
-                        label="Loan Amount (Rs.)"
-                        name="loanBalanceAmount"
-                        value={financials.loanBalanceAmount}
-                        onChange={handleFinancialsChange}
-                      />
-                      <InputField
-                        label="Loan Amount in Words"
-                        name="loanBalanceAmountWords"
-                        value={financials.loanBalanceAmountWords}
-                        readOnly
-                      />
-                    </div>
-                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
-                      <SelectField
-                        label="Bank / Institution Name (Optional)"
-                        name="loanBankName"
-                        value={financials.loanBankName}
-                        onChange={handleFinancialsChange}
-                        options={loanBankOptions}
-                      />
-                      <InputField
-                        label="Branch & City"
-                        name="loanBranch"
-                        value={financials.loanBranch}
-                        onChange={handleFinancialsChange}
-                        placeholder="Br. BHANDUP (WEST), MUMBAI"
-                      />
-                      <InputField
-                        label="Timeframe (Days)"
-                        name="loanTimeframeDays"
-                        value={financials.loanTimeframeDays}
-                        onChange={handleFinancialsChange}
-                        placeholder="e.g. 30"
-                      />
-                    </div>
-                    <div className="grid md:grid-cols-2 gap-4">
-                      <InputField
-                        label="Ref / UTR No."
-                        name="loanRefNo"
-                        value={financials.loanRefNo}
-                        onChange={handleFinancialsChange}
-                        placeholder="PJSBR32026082"
-                      />
-                      <InputField
-                        label="Date"
-                        type="date"
-                        name="loanDate"
-                        value={financials.loanDate}
-                        onChange={handleFinancialsChange}
-                        isPaymentDate={true}
-                      />
-                    </div>
-                  </div>
-                )}
-              </div>
-            </section>
-            <hr className="border-slate-100 animate-on-scroll" />
-
-            {/* SECTION 6: PREVIOUS AGREEMENT & STAMPS */}
-            <section className="animate-on-scroll">
-              <SectionHeader
-                number="6"
-                title="Previous Agreement, Stamp Duty & Registration"
-              />
-              <div className="grid md:grid-cols-2 gap-4 p-5 bg-white border-[0.5px] border-slate-200 shadow-sm rounded-none mb-4">
-                <InputField
-                  isLegalDate={true}
-                  label="Date of Agreement for Sale"
-                  name="previousAgreementDate"
-                  onChange={(e) => handleObjectChange(e, property, setProperty)}
-                  type="date"
-                  value={property.previousAgreementDate}
-                />
-                <InputField
-                  label="Sub-Registrar Office"
-                  name="subRegistrarOffice"
-                  onChange={(e) => handleObjectChange(e, property, setProperty)}
-                  value={property.subRegistrarOffice}
-                  placeholder="THANE-8"
-                />
-                <InputField
-                  className="md:col-span-2"
-                  label="Document Registration No."
-                  name="previousRegistrationNo"
-                  onChange={(e) => handleObjectChange(e, property, setProperty)}
-                  value={property.previousRegistrationNo}
-                  placeholder="TNN8-14562-2026"
-                />
-              </div>
-              <div className="grid md:grid-cols-2 gap-4 p-5 bg-[#fcfdff] border-[0.5px] border-slate-200 shadow-sm rounded-none">
-                <InputField
-                  label="Stamp Duty Amount (Rs.) (Auto 6%)"
-                  name="stampDuty"
-                  value={financials.stampDuty}
-                  onChange={handleFinancialsChange}
-                  placeholder="Auto-calculated"
-                />
-                <InputField
-                  label="Registration Fee (Rs.)"
-                  name="registrationFee"
-                  value={property.registrationFee}
-                  onChange={handlePropertyChange}
-                  placeholder="30,000"
-                />
-              </div>
-            </section>
-
-            {/* FOOTER */}
-            <div className="flex justify-between mt-10 pt-6 border-t border-slate-100">
-              <button
-                onClick={handleContinue}
-                style={gradientStyle}
-                className="font-pp-agrandir w-full text-white px-8 py-4 text-sm font-medium shadow-lg hover:opacity-95 transition-all rounded-none uppercase tracking-wide flex justify-center items-center gap-2"
+              {/* ================= SECTION 4: PROPERTY & SOCIETY ================= */}
+              <section
+                className="animate-enter"
+                style={{ animationDelay: "0.16s" }}
               >
-                GENERATE SALE DEED{" "}
+                <SectionHeader
+                  id="sec-property"
+                  number="4"
+                  title="Property & Society Details"
+                />
+                <div className="bg-slate-50/70 border border-slate-200/80 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <InputField
+                    className="sm:col-span-2"
+                    label="Full Property Address (Schedule-I)"
+                    name="fullPropertyAddress"
+                    onChange={(e) =>
+                      handleObjectChange(e, property, setProperty)
+                    }
+                    value={property.fullPropertyAddress}
+                    placeholder="FLAT No. 103, on the 1ST FLOOR..."
+                  />
+                  <InputField
+                    className="sm:col-span-2"
+                    label="Society Name"
+                    name="societyName"
+                    onChange={(e) =>
+                      handleObjectChange(e, property, setProperty)
+                    }
+                    value={property.societyName}
+                    placeholder="KOPARKHAIRANE, NISARG Co-op. Housing Society Ltd."
+                  />
+                  <InputField
+                    label="Society Reg. No."
+                    name="societyRegNo"
+                    onChange={(e) =>
+                      handleObjectChange(e, property, setProperty)
+                    }
+                    value={property.societyRegNo}
+                    placeholder="N.B.O.M/CIDCO/..."
+                  />
+                  <InputField
+                    isLegalDate={true}
+                    label="Society Reg. Date"
+                    name="societyRegDate"
+                    onChange={(e) =>
+                      handleObjectChange(e, property, setProperty)
+                    }
+                    type="date"
+                    value={property.societyRegDate}
+                  />
+                  <InputField
+                    label="Share Certificate Number"
+                    name="shareCertificateNo"
+                    onChange={(e) =>
+                      handleObjectChange(e, property, setProperty)
+                    }
+                    value={property.shareCertificateNo}
+                  />
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <InputField
+                      label="Distinctive From"
+                      name="distinctiveFrom"
+                      onChange={(e) =>
+                        handleObjectChange(e, property, setProperty)
+                      }
+                      value={property.distinctiveFrom}
+                    />
+                    <InputField
+                      label="Distinctive To"
+                      name="distinctiveTo"
+                      onChange={(e) =>
+                        handleObjectChange(e, property, setProperty)
+                      }
+                      value={property.distinctiveTo}
+                    />
+                  </div>
+                </div>
+              </section>
+
+              {/* ================= SECTION 5: FINANCIAL OVERVIEW ================= */}
+              <section
+                className="animate-enter"
+                style={{ animationDelay: "0.2s" }}
+              >
+                <SectionHeader
+                  id="sec-financials"
+                  number="5"
+                  title="Financial Overview & Payment Tranches"
+                />
+                <div className="bg-slate-50/70 border border-slate-200/80 rounded-xl p-4 space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <InputField
+                      label="Total Consideration Amount (Rs.)"
+                      name="totalConsideration"
+                      value={financials.totalConsideration}
+                      onChange={handleFinancialsChange}
+                      placeholder="e.g. 55,00,000"
+                    />
+                    <InputField
+                      label="Total Consideration (In Words)"
+                      name="totalConsiderationWords"
+                      value={financials.totalConsiderationWords}
+                      readOnly
+                    />
+                  </div>
+
+                  {/* AUTOMATIC 1% TDS SECTION */}
+                  {isTdsApplicable && (
+                    <div className="p-3.5 bg-amber-50/90 border border-amber-200 rounded-lg space-y-3 animate-enter">
+                      <p className="text-[11px] text-amber-800 uppercase tracking-wider">
+                        1% TDS Deduction (Applicable on Rs. 50 Lakhs &amp;
+                        Above)
+                      </p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <InputField
+                          label="1% TDS Amount (Rs.)"
+                          name="tdsAmount"
+                          value={financials.tdsAmount}
+                          onChange={handleFinancialsChange}
+                        />
+                        <InputField
+                          label="TDS Amount in Words"
+                          name="tdsAmountWords"
+                          value={financials.tdsAmountWords}
+                          readOnly
+                        />
+                        <InputField
+                          label="Form 26QB / Challan / Ref No. (Optional)"
+                          name="tdsRefNo"
+                          value={financials.tdsRefNo}
+                          onChange={handleFinancialsChange}
+                          placeholder="e.g. Challan No. 12345"
+                        />
+                        <InputField
+                          label="TDS Payment / Deduction Date (Optional)"
+                          type="date"
+                          name="tdsDate"
+                          value={financials.tdsDate}
+                          onChange={handleFinancialsChange}
+                          isPaymentDate={true}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Add Payment Tranche Buttons */}
+                  <div className="pt-3 border-t border-slate-200/70">
+                    <p className="text-[11px] text-slate-600 uppercase tracking-wider mb-2">
+                      Add Payment Tranches
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {!showToken && (
+                        <button
+                          type="button"
+                          onClick={() => setShowToken(true)}
+                          className="px-3 py-1.5 bg-white border border-slate-200 hover:border-[#0B1221] text-[#0B1221] text-xs rounded-lg transition-colors cursor-pointer"
+                        >
+                          + Token
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={addPartPayment}
+                        className="px-3 py-1.5 bg-white border border-slate-200 hover:border-[#0B1221] text-[#0B1221] text-xs rounded-lg transition-colors cursor-pointer"
+                      >
+                        + Part or Full Payment
+                      </button>
+                      {!showLoan && (
+                        <button
+                          type="button"
+                          onClick={() => setShowLoan(true)}
+                          className="px-3 py-1.5 bg-white border border-slate-200 hover:border-[#0B1221] text-[#0B1221] text-xs rounded-lg transition-colors cursor-pointer"
+                        >
+                          + Bank Loan Tranche
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* TOKEN */}
+                  {showToken && (
+                    <div className="bg-white border border-slate-200/80 rounded-lg p-3.5 space-y-3 animate-enter">
+                      <div className="flex justify-between items-center">
+                        <span className="text-[11px] text-[#0B1221] bg-slate-100 border border-slate-200/70 px-2.5 py-0.5 rounded-md">
+                          Token Amount
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setShowToken(false)}
+                          className="text-xs text-slate-400 hover:text-red-500 transition-colors cursor-pointer"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <InputField
+                          label="Amount (Rs.)"
+                          name="tokenAmount"
+                          value={financials.tokenAmount}
+                          onChange={handleFinancialsChange}
+                        />
+                        <InputField
+                          label="Amount in Words"
+                          name="tokenAmountWords"
+                          value={financials.tokenAmountWords}
+                          readOnly
+                        />
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-100">
+                        <SelectField
+                          label="Payment Mode"
+                          name="tokenMode"
+                          value={financials.tokenMode}
+                          onChange={handleFinancialsChange}
+                          options={paymentModeOptions}
+                        />
+                        <InputField
+                          label="Date"
+                          type="date"
+                          name="chequeDate"
+                          value={financials.chequeDate}
+                          onChange={handleFinancialsChange}
+                          isPaymentDate={true}
+                        />
+                        <InputField
+                          label="Ref / Cheque No."
+                          name="chequeNo"
+                          value={financials.chequeNo}
+                          onChange={handleFinancialsChange}
+                        />
+                        <InputField
+                          label="Bank Name"
+                          name="bankName"
+                          value={financials.bankName}
+                          onChange={handleFinancialsChange}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* PART / FULL PAYMENTS */}
+                  {partPayments.map((payment, index) => (
+                    <div
+                      key={index}
+                      className="bg-white border border-slate-200/80 rounded-lg p-3.5 space-y-3 animate-enter"
+                    >
+                      <div className="flex justify-between items-center">
+                        <span className="text-[11px] text-[#0B1221] bg-slate-100 border border-slate-200/70 px-2.5 py-0.5 rounded-md">
+                          Payment Tranche #{index + 1}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => removePartPayment(index)}
+                          className="text-xs text-slate-400 hover:text-red-500 transition-colors cursor-pointer"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <SelectField
+                          label="Payment Type"
+                          name="paymentType"
+                          value={payment.paymentType}
+                          onChange={(e) => handlePartPaymentChange(index, e)}
+                          options={["Part Payment", "Full & Final Payment"]}
+                        />
+                        <InputField
+                          label="Amount (Rs.)"
+                          name="amount"
+                          value={payment.amount}
+                          onChange={(e) => handlePartPaymentChange(index, e)}
+                        />
+                        <InputField
+                          label="Amount in Words"
+                          name="amountWords"
+                          value={payment.amountWords}
+                          readOnly
+                        />
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-100">
+                        <SelectField
+                          label="Payment Mode"
+                          name="mode"
+                          value={payment.mode}
+                          onChange={(e) => handlePartPaymentChange(index, e)}
+                          options={paymentModeOptions}
+                        />
+                        <InputField
+                          label="Date"
+                          type="date"
+                          name="date"
+                          value={payment.date}
+                          onChange={(e) => handlePartPaymentChange(index, e)}
+                          isPaymentDate={true}
+                        />
+                        <InputField
+                          label="Ref / UTR No."
+                          name="refNo"
+                          value={payment.refNo}
+                          onChange={(e) => handlePartPaymentChange(index, e)}
+                        />
+                        <InputField
+                          label="Bank Name & Branch"
+                          name="bank"
+                          value={payment.bank}
+                          onChange={(e) => handlePartPaymentChange(index, e)}
+                          placeholder="e.g. GP PARSIK BANK, BHANDUP"
+                        />
+                      </div>
+                    </div>
+                  ))}
+
+                  {/* BANK LOAN TRANCHE */}
+                  {showLoan && (
+                    <div className="bg-white border border-slate-200/80 rounded-lg p-3.5 space-y-3 animate-enter">
+                      <div className="flex justify-between items-center">
+                        <span className="text-[11px] text-[#0B1221] bg-slate-100 border border-slate-200/70 px-2.5 py-0.5 rounded-md">
+                          Bank Loan Tranche
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setShowLoan(false)}
+                          className="text-xs text-slate-400 hover:text-red-500 transition-colors cursor-pointer"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <InputField
+                          label="Loan Amount (Rs.)"
+                          name="loanBalanceAmount"
+                          value={financials.loanBalanceAmount}
+                          onChange={handleFinancialsChange}
+                        />
+                        <InputField
+                          label="Loan Amount in Words"
+                          name="loanBalanceAmountWords"
+                          value={financials.loanBalanceAmountWords}
+                          readOnly
+                        />
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
+                        <SelectField
+                          label="Bank / Institution (Optional)"
+                          name="loanBankName"
+                          value={financials.loanBankName}
+                          onChange={handleFinancialsChange}
+                          options={loanBankOptions}
+                        />
+                        <InputField
+                          label="Branch & City"
+                          name="loanBranch"
+                          value={financials.loanBranch}
+                          onChange={handleFinancialsChange}
+                          placeholder="Br. BHANDUP (WEST), MUMBAI"
+                        />
+                        <InputField
+                          label="Timeframe (Days)"
+                          name="loanTimeframeDays"
+                          value={financials.loanTimeframeDays}
+                          onChange={handleFinancialsChange}
+                          placeholder="e.g. 30"
+                        />
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <InputField
+                          label="Ref / UTR No."
+                          name="loanRefNo"
+                          value={financials.loanRefNo}
+                          onChange={handleFinancialsChange}
+                          placeholder="PJSBR32026082"
+                        />
+                        <InputField
+                          label="Date"
+                          type="date"
+                          name="loanDate"
+                          value={financials.loanDate}
+                          onChange={handleFinancialsChange}
+                          isPaymentDate={true}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </section>
+
+              {/* ================= SECTION 6: PREVIOUS AGREEMENT & STAMPS ================= */}
+              <section
+                className="animate-enter"
+                style={{ animationDelay: "0.24s" }}
+              >
+                <SectionHeader
+                  id="sec-stamps"
+                  number="6"
+                  title="Previous Agreement, Stamp Duty & Registration"
+                />
+                <div className="bg-slate-50/70 border border-slate-200/80 rounded-xl p-4 space-y-3.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <InputField
+                      isLegalDate={true}
+                      label="Date of Agreement for Sale"
+                      name="previousAgreementDate"
+                      onChange={(e) =>
+                        handleObjectChange(e, property, setProperty)
+                      }
+                      type="date"
+                      value={property.previousAgreementDate}
+                    />
+                    <InputField
+                      label="Sub-Registrar Office"
+                      name="subRegistrarOffice"
+                      onChange={(e) =>
+                        handleObjectChange(e, property, setProperty)
+                      }
+                      value={property.subRegistrarOffice}
+                      placeholder="THANE-8"
+                    />
+                    <InputField
+                      className="sm:col-span-2"
+                      label="Document Registration No."
+                      name="previousRegistrationNo"
+                      onChange={(e) =>
+                        handleObjectChange(e, property, setProperty)
+                      }
+                      value={property.previousRegistrationNo}
+                      placeholder="TNN8-14562-2026"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-slate-200/70">
+                    <InputField
+                      label="Stamp Duty Amount (Rs.) (Auto 6%)"
+                      name="stampDuty"
+                      value={financials.stampDuty}
+                      onChange={handleFinancialsChange}
+                      placeholder="Auto-calculated"
+                    />
+                    <InputField
+                      label="Registration Fee (Rs.)"
+                      name="registrationFee"
+                      value={property.registrationFee}
+                      onChange={handlePropertyChange}
+                      placeholder="30,000"
+                    />
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          {/* Sticky Bottom Action Bar */}
+          <div className="px-4 sm:px-6 lg:px-8 py-3 border-t border-slate-200/80 bg-white shrink-0">
+            <div className="w-full flex items-center justify-between gap-3">
+              <div className="hidden sm:flex flex-col">
+                <span className="text-[10px] text-slate-400 uppercase tracking-widest">
+                  Step 1 of 2
+                </span>
+                <span className="text-xs text-[#0F172A]">
+                  Review &amp; Generate
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleContinue}
+                className="btn-premium group w-full sm:w-auto px-6 py-2.5 rounded-xl border border-slate-800/80 text-[13.5px] text-white tracking-wide flex items-center justify-center gap-2.5 cursor-pointer select-none"
+              >
+                <span className="relative z-10">Generate Sale Deed</span>
                 <svg
-                  className="w-4 h-4"
+                  className="relative z-10 w-4 h-4 text-white/80 transition-transform duration-300 ease-out group-hover:translate-x-1 group-hover:text-white"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
+                  strokeWidth="1.9"
                 >
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M14 5l7 7m0 0l-7 7m7-7H3"
+                    d="M5 12h14M13 6l6 6-6 6"
                   />
                 </svg>
               </button>

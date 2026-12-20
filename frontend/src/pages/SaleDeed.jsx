@@ -1,8 +1,8 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 
 import bgImage from "../assets/pcbg.png";
-import logo from "../assets/logo.png";
+import whiteLogo from "../assets/wlogo.png";
 
 const formatLegalDate = (dateString) => {
   if (!dateString) return "";
@@ -30,6 +30,11 @@ const formatLegalDate = (dateString) => {
   return `${dayNum}${getOrdinalSuffix(dayNum)} day of ${monthName}, ${yearNum}`;
 };
 
+const formatINR = (num) => {
+  if (!num && num !== 0) return "₹0";
+  return `₹${Number(num).toLocaleString("en-IN")}`;
+};
+
 const InputField = ({
   label,
   type = "text",
@@ -44,7 +49,7 @@ const InputField = ({
   if (type === "date" && isLegalDate) {
     return (
       <div className={className}>
-        <label className="block mb-1.5 text-[10px] font-poppins font-medium text-slate-500 uppercase tracking-wider">
+        <label className="block text-[11px] text-slate-600 uppercase tracking-wider mb-1">
           {label}
         </label>
         <div className="relative">
@@ -53,10 +58,10 @@ const InputField = ({
             value={formatLegalDate(value) || ""}
             readOnly
             placeholder="Select a date..."
-            className="font-poppins w-full h-11 px-4 text-sm border-[0.5px] border-slate-200 bg-white text-slate-800 outline-none rounded-none cursor-pointer focus:border-[#8D81F2] transition-all duration-200 shadow-sm"
+            className="font-questrial w-full bg-white border border-slate-200/90 pl-3 pr-9 py-2 rounded-lg text-[13.5px] text-[#0F172A] outline-none placeholder:text-slate-400 cursor-pointer focus:border-[#0B1221] focus:ring-2 focus:ring-[#0B1221]/10 transition-all"
           />
           <svg
-            className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#8D81F2] pointer-events-none"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -64,14 +69,14 @@ const InputField = ({
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
-              strokeWidth={1.5}
+              strokeWidth={1.6}
               d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
             />
           </svg>
           <input
             type="date"
             name={name}
-            value={value}
+            value={value || ""}
             onChange={onChange}
             className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
           />
@@ -82,20 +87,20 @@ const InputField = ({
 
   return (
     <div className={className}>
-      <label className="block mb-1.5 text-[10px] font-poppins font-medium text-slate-500 uppercase tracking-wider">
+      <label className="block text-[11px] text-slate-600 uppercase tracking-wider mb-1">
         {label}
       </label>
       <input
         type={type}
         name={name}
-        value={value}
+        value={value || ""}
         onChange={onChange}
         placeholder={placeholder}
         readOnly={readOnly}
-        className={`font-poppins w-full h-11 px-4 text-sm border-[0.5px] text-slate-800 outline-none rounded-none transition-all duration-200 shadow-sm ${
+        className={`font-questrial w-full px-3 py-2 rounded-lg text-[13.5px] border outline-none transition-all placeholder:text-slate-400 ${
           readOnly
-            ? "bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed font-medium"
-            : "bg-white border-slate-200 focus:border-[#8D81F2] hover:border-slate-300"
+            ? "bg-slate-100/80 border-slate-200 text-slate-500 cursor-not-allowed"
+            : "bg-white border-slate-200/90 text-[#0F172A] focus:border-[#0B1221] focus:ring-2 focus:ring-[#0B1221]/10"
         }`}
       />
     </div>
@@ -111,20 +116,19 @@ const SelectField = ({
   className = "",
 }) => (
   <div className={className}>
-    <label className="block mb-1.5 text-[10px] font-poppins font-medium text-slate-500 uppercase tracking-wider">
+    <label className="block text-[11px] text-slate-600 uppercase tracking-wider mb-1">
       {label}
     </label>
     <select
       name={name}
       value={value}
       onChange={onChange}
-      className="font-poppins w-full h-11 px-4 text-sm border-[0.5px] border-slate-200 bg-white text-slate-800 outline-none rounded-none transition-all duration-200 focus:border-[#8D81F2] hover:border-slate-300 cursor-pointer appearance-none shadow-sm"
+      className="font-questrial w-full bg-white border border-slate-200/90 pl-3 pr-8 py-2 rounded-lg text-[13.5px] text-[#0F172A] outline-none focus:border-[#0B1221] focus:ring-2 focus:ring-[#0B1221]/10 transition-all cursor-pointer appearance-none"
       style={{
-        backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E")`,
+        backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E")`,
         backgroundRepeat: "no-repeat",
-        backgroundPosition: "right 1rem center",
-        backgroundSize: "1.2em 1.2em",
-        paddingRight: "2.5rem",
+        backgroundPosition: "right 0.65rem center",
+        backgroundSize: "1em 1em",
       }}
     >
       <option value="" disabled>
@@ -139,16 +143,21 @@ const SelectField = ({
   </div>
 );
 
-const SectionHeader = ({ number, title }) => (
-  <div className="flex items-center mb-5 animate-on-scroll">
-    <div className="w-6 h-6 bg-[#8D81F2] text-white flex items-center justify-center font-medium rounded-none mr-3 text-xs">
+const SectionHeader = ({ id, number, title }) => (
+  <div id={id} className="scroll-mt-4 flex items-center gap-2.5 mb-2.5">
+    <span className="w-5 h-5 rounded-full bg-[#0B1221] text-white text-[11px] flex items-center justify-center shrink-0">
       {number}
-    </div>
-    <h2 className="text-xl sm:text-2xl font-pp-agrandir font-medium text-slate-900 tracking-tight">
-      {title}
-    </h2>
+    </span>
+    <h2 className="text-[16px] text-[#0F172A] tracking-tight">{title}</h2>
   </div>
 );
+
+const SECTIONS = [
+  { id: "sec-sellers", number: "1", label: "Seller (Vendor) Details" },
+  { id: "sec-purchasers", number: "2", label: "Purchaser Details" },
+  { id: "sec-property", number: "3", label: "Property & Society Details" },
+  { id: "sec-payments", number: "4", label: "Payment History" },
+];
 
 function SaleDeed() {
   const navigate = useNavigate();
@@ -187,12 +196,6 @@ function SaleDeed() {
     considerationAmount: "",
   });
 
-  const gradientStyle = {
-    backgroundColor: "#8D81F2",
-    backgroundImage:
-      "linear-gradient(311deg, rgba(141, 129, 242, 1) 0%, rgba(255, 255, 255, 1) 100%)",
-  };
-
   const paymentModeOptions = ["Cash", "UPI", "RTGS", "NEFT", "Cheque", "Draft"];
 
   const executionPlaceOptions = [
@@ -211,24 +214,18 @@ function SaleDeed() {
     "Turbhe, Navi Mumbai",
   ];
 
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { root: scrollRef.current, rootMargin: "50px", threshold: 0.1 },
-    );
+  // Live Summary Calculations
+  const totalConsiderationNum = Number(property.considerationAmount) || 0;
+  const totalPaidNum = payments.reduce(
+    (sum, p) => sum + (Number(p.amount) || 0),
+    0,
+  );
+  const balanceNum = totalConsiderationNum - totalPaidNum;
 
-    document
-      .querySelectorAll(".animate-on-scroll:not(.is-visible)")
-      .forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, [sellers.length, purchasers.length, payments.length]);
+  const scrollToSection = (id) => {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const handleFileUpload = async (e) => {
     const file = e.target.files[0];
@@ -240,9 +237,7 @@ function SaleDeed() {
       formData.append("document", file);
 
       const API_URL =
-        import.meta.env.VITE_API_URL ||
-        process.env.REACT_APP_API_URL ||
-        "https://draftonaut.onrender.com";
+        import.meta.env?.VITE_API_URL || "https://draftonaut.onrender.com";
 
       const response = await fetch(`${API_URL}/api/extract`, {
         method: "POST",
@@ -304,7 +299,7 @@ function SaleDeed() {
         shareCertFrom: extractedData.shareDistinctiveFrom || prev.shareCertFrom,
         shareCertTo: extractedData.shareDistinctiveTo || prev.shareCertTo,
         considerationAmount: extractedData.totalConsideration
-          ? extractedData.totalConsideration.replace(/[^0-9]/g, "")
+          ? String(extractedData.totalConsideration).replace(/[^0-9]/g, "")
           : prev.considerationAmount,
       }));
     } catch (error) {
@@ -329,6 +324,7 @@ function SaleDeed() {
 
   const addField = (state, setState, defaultObject) =>
     setState([...state, defaultObject]);
+
   const removeField = (index, state, setState) =>
     setState(state.filter((_, i) => i !== index));
 
@@ -353,21 +349,74 @@ function SaleDeed() {
     <>
       <style>
         {`
-          @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap');
-          .font-futura { font-family: "Futura PT", system-ui, sans-serif; }
-          .font-poppins { font-family: 'Poppins', sans-serif; }
-          .font-pp-agrandir { font-family: 'PP Agrandir', "Futura PT", system-ui, sans-serif; }
-          .custom-slim-scroll::-webkit-scrollbar { width: 6px; }
+          @import url('https://fonts.googleapis.com/css2?family=Questrial&display=swap');
+
+          .font-questrial {
+            font-family: "Questrial", system-ui, -apple-system, sans-serif;
+            font-weight: 400;
+          }
+          * {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+          }
+          .custom-slim-scroll::-webkit-scrollbar { width: 5px; }
           .custom-slim-scroll::-webkit-scrollbar-track { background: transparent; }
-          .custom-slim-scroll::-webkit-scrollbar-thumb { background-color: rgba(203, 213, 225, 0.8); border-radius: 0px; }
-          .animate-pulse-slow { animation: pulseSlow 2s infinite; }
-          @keyframes pulseSlow { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
-          .animate-on-scroll { opacity: 0; transform: translateY(40px); transition: opacity 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
-          .animate-on-scroll.is-visible { opacity: 1; transform: translateY(0); }
+          .custom-slim-scroll::-webkit-scrollbar-thumb { background-color: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+          .custom-slim-scroll::-webkit-scrollbar-thumb:hover { background-color: rgba(100, 116, 139, 0.7); }
+          .hide-scrollbar::-webkit-scrollbar { display: none; }
+          .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+          @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+          }
+          .animate-enter {
+            animation: fadeSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+          }
+
+          .btn-premium {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(180deg, #162238 0%, #0b1221 100%);
+            box-shadow:
+              inset 0 1px 0 rgba(255, 255, 255, 0.14),
+              0 1px 2px rgba(0, 0, 0, 0.18),
+              0 6px 16px -4px rgba(11, 18, 33, 0.28);
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                        box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+                        background 0.25s ease;
+          }
+          .btn-premium::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+              110deg,
+              transparent 25%,
+              rgba(255, 255, 255, 0.12) 50%,
+              transparent 75%
+            );
+            transform: translateX(-120%);
+            transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+          }
+          .btn-premium:hover {
+            background: linear-gradient(180deg, #1d2d4a 0%, #0f1a2e 100%);
+            box-shadow:
+              inset 0 1px 0 rgba(255, 255, 255, 0.18),
+              0 10px 22px -6px rgba(11, 18, 33, 0.42);
+            transform: translateY(-1px);
+          }
+          .btn-premium:hover::after {
+            transform: translateX(120%);
+          }
+          .btn-premium:active {
+            transform: translateY(0) scale(0.98);
+          }
         `}
       </style>
 
-      <div className="fixed inset-0 w-full overflow-hidden font-futura flex bg-slate-50">
+      <div className="fixed inset-0 w-full h-dvh overflow-hidden font-questrial flex bg-black">
+        {/* Background Image */}
         <div
           className="absolute inset-0 z-0"
           style={{
@@ -377,150 +426,242 @@ function SaleDeed() {
             backgroundRepeat: "no-repeat",
           }}
         />
-
-        <div className="hidden lg:flex absolute left-0 top-0 h-full w-1/2 z-10 flex-col justify-center px-16 xl:px-24">
-          <img
-            src={logo}
-            alt="Logo"
-            className="absolute top-12 left-22 h-14 object-contain cursor-pointer"
-            onClick={() => navigate("/")}
-          />
-          <div className="flex flex-col items-start text-[#0169fe] text-[3rem] sm:text-[3.5rem] md:text-[6rem] lg:text-[7.5rem] xl:text-[7.5rem] leading-[0.85] tracking-normal font-barlow-condensed font-light uppercase">
-            <span>DRAFT</span>
-            <span>IN</span>
-            <span>SECONDS</span>
-          </div>
-          <p className="font-poppins text-[0.75rem] md:text-[1.1rem] lg:text-[1.1rem] leading-snug font-light mt-4 md:mt-5 text-[#0169fe] opacity-90 tracking-wide max-w-sm md:max-w-md lg:max-w-lg whitespace-normal drop-shadow-sm">
-            Say goodbye to manual paperwork. Generate flawless & Accurate,
-            customized sale deeds instantly.
-          </p>
-        </div>
-
         <div
-          ref={scrollRef}
-          className="absolute right-0 top-0 h-full w-full lg:w-1/2 z-20 flex flex-col bg-white/95 backdrop-blur-md shadow-2xl overflow-y-auto custom-slim-scroll border-l border-slate-200/50"
-        >
-          <div
-            className="w-full flex justify-center lg:hidden py-2 shadow-sm shrink-0"
-            style={gradientStyle}
-          >
-            <img
-              src={logo}
-              alt="Logo"
-              className="h-14 object-contain brightness-0 invert cursor-pointer"
+          className="absolute inset-0 z-0 pointer-events-none"
+          style={{
+            background:
+              "radial-gradient(circle at 25% 40%, rgba(255,255,255,0.02) 0%, rgba(0,0,0,0.32) 100%)",
+          }}
+        />
+
+        {/* ========================================================= */}
+        {/* LEFT NAVIGATION & LIVE SUMMARY RAIL (DESKTOP)             */}
+        {/* ========================================================= */}
+        <aside className="hidden lg:flex relative z-10 w-[30%] xl:w-[28%] h-full flex-col px-8 xl:px-10 py-6">
+          <div className="shrink-0 mb-6 animate-enter">
+            <button
+              type="button"
               onClick={() => navigate("/")}
-            />
+              title="Back to Dashboard"
+              className="cursor-pointer hover:opacity-85 transition-opacity"
+            >
+              <img
+                src={whiteLogo}
+                alt="Draftonaut"
+                className="h-11 xl:h-12 w-auto max-w-50 object-contain object-left select-none"
+              />
+            </button>
           </div>
 
-          <div className="w-full flex flex-col px-5 sm:px-10 lg:px-12 max-w-5xl mx-auto lg:pt-10 pb-20 space-y-10">
-            <div
-              className="pt-6 lg:pt-0 animate-on-scroll"
-              style={{ transitionDelay: "0.1s" }}
-            >
-              <div className="inline-block font-poppins bg-[#f8f7ff] text-[#8D81F2] font-medium text-[10px] px-3 py-1.5 mb-3 rounded-none tracking-widest uppercase border-[0.5px] border-[#efedff]">
-                AI Powered Sale Deed
-              </div>
-              <h1 className="font-pp-agrandir text-2xl lg:text-3xl font-medium text-slate-900 mb-2 tracking-tight">
-                Generate Sale Deed
+          <div
+            className="flex-1 overflow-y-auto hide-scrollbar space-y-6 pr-1 animate-enter"
+            style={{ animationDelay: "0.06s" }}
+          >
+            <div>
+              <h1 className="text-white text-2xl xl:text-[28px] leading-snug tracking-tight">
+                Sale Deed
               </h1>
-              <p className="font-poppins text-slate-500 text-sm font-light mb-6">
-                Fill in the details below to draft your legal document
-                instantly.
+              <p className="text-white/70 text-[13px] mt-1.5 leading-relaxed">
+                Upload a previous agreement to auto-fill, or complete vendor,
+                purchaser, and payment details below.
               </p>
-
-              <hr className="border-slate-100 mb-6" />
-
-              <input
-                type="file"
-                accept=".pdf,.doc,.docx"
-                ref={fileInputRef}
-                className="hidden"
-                onChange={handleFileUpload}
-              />
-              <button
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isExtracting}
-                className={`w-full flex items-center justify-center gap-3 bg-[#f8f9fb] border border-slate-200 text-slate-600 font-poppins text-xs font-semibold tracking-widest uppercase py-5 rounded-none transition-colors shadow-sm ${isExtracting ? "opacity-70 cursor-not-allowed" : "hover:bg-slate-100"}`}
-              >
-                {isExtracting ? (
-                  <span className="flex items-center gap-2 animate-pulse-slow">
-                    <svg
-                      className="animate-spin w-5 h-5"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                    >
-                      <circle
-                        className="opacity-25"
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                      ></circle>
-                      <path
-                        className="opacity-75"
-                        fill="currentColor"
-                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                      ></path>
-                    </svg>
-                    Extracting Info...
-                  </span>
-                ) : (
-                  <>
-                    <svg
-                      className="w-5 h-5 text-slate-400"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="1.5"
-                        d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
-                      />
-                    </svg>
-                    UPLOAD PREVIOUS DOCUMENT TO AUTO-FILL
-                  </>
-                )}
-              </button>
             </div>
 
-            {/* SELLERS */}
-            <section className="animate-on-scroll">
-              <SectionHeader number="1" title="Seller (Vendor) Details" />
-              <div className="p-5 mb-5 bg-[#fcfdff] border-[0.5px] border-slate-200 rounded-none shadow-sm">
-                <InputField
-                  label="Common Address for All Sellers"
-                  name="sellerAddress"
-                  value={sellerAddress}
-                  onChange={(e) => setSellerAddress(e.target.value)}
-                  placeholder="Enter the shared residential address here..."
-                />
-              </div>
-              <div className="space-y-4">
-                {sellers.map((seller, index) => (
-                  <div
-                    key={`seller-${index}`}
-                    className="relative p-5 md:p-6 bg-white border-[0.5px] border-slate-200 shadow-sm transition hover:border-[#8D81F2]/40 rounded-none animate-on-scroll"
+            <nav className="space-y-1">
+              {SECTIONS.map((sec) => (
+                <button
+                  key={sec.id}
+                  type="button"
+                  onClick={() => scrollToSection(sec.id)}
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-[13.5px] text-white/85 hover:text-white hover:bg-white/8 transition-colors cursor-pointer"
+                >
+                  <span className="w-5 h-5 rounded-full border border-white/30 text-white/90 text-[11px] flex items-center justify-center shrink-0">
+                    {sec.number}
+                  </span>
+                  <span>{sec.label}</span>
+                </button>
+              ))}
+            </nav>
+
+            {/* Live Financial Summary */}
+            <div className="pt-4 border-t border-white/15 space-y-2">
+              <p className="text-[10.5px] uppercase tracking-widest text-white/55">
+                Live Summary
+              </p>
+              <div className="bg-white/[0.07] border border-white/12 rounded-xl p-3.5 space-y-2 text-xs">
+                <div className="flex justify-between text-white/80">
+                  <span>Consideration</span>
+                  <span className="text-white">
+                    {formatINR(totalConsiderationNum)}
+                  </span>
+                </div>
+                <div className="flex justify-between text-white/80">
+                  <span>Total Paid</span>
+                  <span className="text-white">{formatINR(totalPaidNum)}</span>
+                </div>
+                <div className="pt-2 border-t border-white/10 flex justify-between text-white">
+                  <span>Balance</span>
+                  <span
+                    className={balanceNum < 0 ? "text-red-300" : "text-sky-300"}
                   >
-                    <div className="flex justify-between items-center mb-4">
-                      <h3 className="font-poppins text-[#8D81F2] font-medium text-[10px] tracking-widest uppercase border-[0.5px] border-[#8D81F2] px-2 py-1 bg-[#f8f7ff]">
-                        Seller #{index + 1}
-                      </h3>
-                      {sellers.length > 1 && (
-                        <button
-                          onClick={() =>
-                            removeField(index, sellers, setSellers)
-                          }
-                          className="font-poppins text-red-400 hover:text-red-600 text-[10px] font-medium uppercase tracking-widest transition-colors"
+                    {formatINR(balanceNum)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="shrink-0 pt-4 mt-2 border-t border-white/10">
+            <button
+              type="button"
+              onClick={() => navigate("/all-documents")}
+              className="group inline-flex items-center gap-2 text-xs text-white/85 hover:text-white bg-white/8 hover:bg-white/16 border border-white/15 px-4 py-2 rounded-xl transition-all cursor-pointer"
+            >
+              <svg
+                className="w-3.5 h-3.5 transition-transform duration-200 group-hover:-translate-x-0.5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                strokeWidth="2"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M19 12H5M11 6l-6 6 6 6"
+                />
+              </svg>
+              <span>Change Templates</span>
+            </button>
+          </div>
+        </aside>
+
+        {/* ========================================================= */}
+        {/* RIGHT FORM WORKSPACE                                      */}
+        {/* ========================================================= */}
+        <div className="relative z-20 w-full lg:w-[70%] xl:w-[72%] h-full flex flex-col bg-white lg:rounded-l-2xl shadow-2xl overflow-hidden">
+          {/* Mobile Header */}
+          <div className="lg:hidden w-full bg-[#061229] px-4 py-3 flex items-center justify-between shrink-0">
+            <button
+              type="button"
+              onClick={() => navigate("/")}
+              className="cursor-pointer"
+            >
+              <img
+                src={whiteLogo}
+                alt="Draftonaut"
+                className="h-8 w-auto object-contain object-left"
+              />
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/all-documents")}
+              className="text-xs text-white/90 bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+            >
+              Templates
+            </button>
+          </div>
+
+          {/* Scrollable Form Body */}
+          <div
+            ref={scrollRef}
+            className="flex-1 overflow-y-auto custom-slim-scroll px-4 sm:px-6 lg:px-8 py-5"
+          >
+            <div className="w-full space-y-5 pb-4">
+              {/* Top Heading + Compact Upload Trigger */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 animate-enter">
+                <div>
+                  <h1 className="text-xl sm:text-2xl text-[#0F172A] tracking-tight">
+                    Generate Sale Deed
+                  </h1>
+                  <p className="text-xs sm:text-[13px] text-slate-500 mt-0.5">
+                    Auto-fill from a previous PDF/DOCX or enter details below.
+                  </p>
+                </div>
+
+                <div className="shrink-0">
+                  <input
+                    type="file"
+                    accept=".pdf,.doc,.docx"
+                    ref={fileInputRef}
+                    className="hidden"
+                    onChange={handleFileUpload}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isExtracting}
+                    className={`inline-flex items-center gap-2 px-4 py-2 bg-slate-50 hover:bg-slate-100 text-[#0B1221] border border-slate-200/90 hover:border-slate-300 rounded-xl text-xs sm:text-[13px] cursor-pointer transition-all ${
+                      isExtracting ? "opacity-60 cursor-not-allowed" : ""
+                    }`}
+                  >
+                    {isExtracting ? (
+                      <>
+                        <span className="w-3.5 h-3.5 border-2 border-[#0B1221] border-t-transparent rounded-full animate-spin" />
+                        <span>Extracting...</span>
+                      </>
+                    ) : (
+                      <>
+                        <svg
+                          className="w-4 h-4 text-slate-600"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                          strokeWidth="1.8"
                         >
-                          Remove
-                        </button>
-                      )}
-                    </div>
-                    <div className="grid md:grid-cols-2 gap-4 md:gap-5">
-                      <div className="flex gap-3">
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+                          />
+                        </svg>
+                        <span>Upload to Auto-Fill</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* ================= SECTION 1: SELLERS ================= */}
+              <section
+                className="animate-enter"
+                style={{ animationDelay: "0.05s" }}
+              >
+                <SectionHeader
+                  id="sec-sellers"
+                  number="1"
+                  title="Seller (Vendor) Details"
+                />
+                <div className="bg-slate-50/70 border border-slate-200/80 rounded-xl p-4 space-y-3">
+                  <InputField
+                    label="Common Address for All Sellers"
+                    name="sellerAddress"
+                    value={sellerAddress}
+                    onChange={(e) => setSellerAddress(e.target.value)}
+                    placeholder="Enter shared residential address..."
+                  />
+
+                  {sellers.map((seller, index) => (
+                    <div
+                      key={`seller-${index}`}
+                      className="bg-white border border-slate-200/80 rounded-lg p-3.5 animate-enter"
+                    >
+                      <div className="flex justify-between items-center mb-2.5">
+                        <span className="text-[11px] text-[#0B1221] bg-slate-100 border border-slate-200/70 px-2.5 py-0.5 rounded-md">
+                          Seller #{index + 1}
+                        </span>
+                        {sellers.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              removeField(index, sellers, setSellers)
+                            }
+                            className="text-xs text-slate-400 hover:text-red-500 transition-colors cursor-pointer"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                         <SelectField
                           label="Title"
                           name="title"
@@ -536,7 +677,7 @@ function SaleDeed() {
                             "Ms.",
                             "M/s.",
                           ]}
-                          className="w-[35%]"
+                          className="sm:col-span-2"
                         />
                         <InputField
                           label="Full Legal Name"
@@ -545,11 +686,9 @@ function SaleDeed() {
                           onChange={(e) =>
                             handleArrayChange(index, e, sellers, setSellers)
                           }
-                          placeholder="e.g. John Doe"
-                          className="w-[65%]"
+                          placeholder="e.g. Rajesh Sharma"
+                          className="sm:col-span-5"
                         />
-                      </div>
-                      <div className="flex gap-3">
                         <InputField
                           label="Age"
                           name="age"
@@ -559,7 +698,7 @@ function SaleDeed() {
                             handleArrayChange(index, e, sellers, setSellers)
                           }
                           placeholder="Years"
-                          className="w-[35%]"
+                          className="sm:col-span-2"
                         />
                         <InputField
                           label="PAN Card No."
@@ -569,65 +708,71 @@ function SaleDeed() {
                             handleArrayChange(index, e, sellers, setSellers)
                           }
                           placeholder="ABCDE1234F"
-                          className="w-[65%] uppercase"
+                          className="sm:col-span-3 uppercase"
                         />
                       </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-              <button
-                onClick={() =>
-                  addField(sellers, setSellers, {
-                    title: "",
-                    fullName: "",
-                    age: "",
-                    panCard: "",
-                  })
-                }
-                className="font-poppins flex items-center justify-center gap-2 border-[0.5px] border-[#8D81F2] bg-[#f8f7ff] text-[#8D81F2] text-xs font-medium px-4 py-3 rounded-none hover:bg-[#8D81F2] hover:text-white transition-all mt-6 w-full sm:w-auto"
-              >
-                <span className="text-lg leading-none font-light">+</span> ADD
-                ANOTHER SELLER
-              </button>
-            </section>
-            <hr className="border-slate-100 animate-on-scroll" />
+                  ))}
 
-            {/* PURCHASERS */}
-            <section className="animate-on-scroll">
-              <SectionHeader number="2" title="Purchaser Details" />
-              <div className="p-5 mb-5 bg-[#fcfdff] border-[0.5px] border-slate-200 rounded-none shadow-sm">
-                <InputField
-                  label="Common Address for All Purchasers"
-                  name="purchaserAddress"
-                  value={purchaserAddress}
-                  onChange={(e) => setPurchaserAddress(e.target.value)}
-                  placeholder="Enter the shared residential address here..."
-                />
-              </div>
-              <div className="space-y-4">
-                {purchasers.map((purchaser, index) => (
-                  <div
-                    key={`purchaser-${index}`}
-                    className="relative p-5 md:p-6 bg-white border-[0.5px] border-slate-200 shadow-sm transition hover:border-[#8D81F2]/40 rounded-none animate-on-scroll"
+                  <button
+                    type="button"
+                    onClick={() =>
+                      addField(sellers, setSellers, {
+                        title: "",
+                        fullName: "",
+                        age: "",
+                        panCard: "",
+                      })
+                    }
+                    className="inline-flex items-center gap-1.5 text-xs text-[#0B1221] bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 px-3.5 py-1.5 rounded-lg transition-all cursor-pointer"
                   >
-                    <div className="flex justify-between items-center mb-4">
-                      <h3 className="font-poppins text-[#8D81F2] font-medium text-[10px] tracking-widest uppercase border-[0.5px] border-[#8D81F2] px-2 py-1 bg-[#f8f7ff]">
-                        Purchaser #{index + 1}
-                      </h3>
-                      {purchasers.length > 1 && (
-                        <button
-                          onClick={() =>
-                            removeField(index, purchasers, setPurchasers)
-                          }
-                          className="font-poppins text-red-400 hover:text-red-600 text-[10px] font-medium uppercase tracking-widest transition-colors"
-                        >
-                          Remove
-                        </button>
-                      )}
-                    </div>
-                    <div className="grid md:grid-cols-2 gap-4 md:gap-5">
-                      <div className="flex gap-3">
+                    <span>+</span>
+                    <span>Add Seller</span>
+                  </button>
+                </div>
+              </section>
+
+              {/* ================= SECTION 2: PURCHASERS ================= */}
+              <section
+                className="animate-enter"
+                style={{ animationDelay: "0.1s" }}
+              >
+                <SectionHeader
+                  id="sec-purchasers"
+                  number="2"
+                  title="Purchaser Details"
+                />
+                <div className="bg-slate-50/70 border border-slate-200/80 rounded-xl p-4 space-y-3">
+                  <InputField
+                    label="Common Address for All Purchasers"
+                    name="purchaserAddress"
+                    value={purchaserAddress}
+                    onChange={(e) => setPurchaserAddress(e.target.value)}
+                    placeholder="Enter shared residential address..."
+                  />
+
+                  {purchasers.map((purchaser, index) => (
+                    <div
+                      key={`purchaser-${index}`}
+                      className="bg-white border border-slate-200/80 rounded-lg p-3.5 animate-enter"
+                    >
+                      <div className="flex justify-between items-center mb-2.5">
+                        <span className="text-[11px] text-[#0B1221] bg-slate-100 border border-slate-200/70 px-2.5 py-0.5 rounded-md">
+                          Purchaser #{index + 1}
+                        </span>
+                        {purchasers.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              removeField(index, purchasers, setPurchasers)
+                            }
+                            className="text-xs text-slate-400 hover:text-red-500 transition-colors cursor-pointer"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                         <SelectField
                           label="Title"
                           name="title"
@@ -648,7 +793,7 @@ function SaleDeed() {
                             "Ms.",
                             "M/s.",
                           ]}
-                          className="w-[35%]"
+                          className="sm:col-span-2"
                         />
                         <InputField
                           label="Full Legal Name"
@@ -662,11 +807,9 @@ function SaleDeed() {
                               setPurchasers,
                             )
                           }
-                          placeholder="e.g. Jane Doe"
-                          className="w-[65%]"
+                          placeholder="e.g. Amit Patil"
+                          className="sm:col-span-5"
                         />
-                      </div>
-                      <div className="flex gap-3">
                         <InputField
                           label="Age"
                           name="age"
@@ -681,7 +824,7 @@ function SaleDeed() {
                             )
                           }
                           placeholder="Years"
-                          className="w-[35%]"
+                          className="sm:col-span-2"
                         />
                         <InputField
                           label="PAN Card No."
@@ -696,235 +839,255 @@ function SaleDeed() {
                             )
                           }
                           placeholder="ABCDE1234F"
-                          className="w-[65%] uppercase"
+                          className="sm:col-span-3 uppercase"
                         />
                       </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-              <button
-                onClick={() =>
-                  addField(purchasers, setPurchasers, {
-                    title: "",
-                    fullName: "",
-                    age: "",
-                    panCard: "",
-                  })
-                }
-                className="font-poppins flex items-center justify-center gap-2 border-[0.5px] border-[#8D81F2] bg-[#f8f7ff] text-[#8D81F2] text-xs font-medium px-4 py-3 rounded-none hover:bg-[#8D81F2] hover:text-white transition-all mt-6 w-full sm:w-auto"
-              >
-                <span className="text-lg leading-none font-light">+</span> ADD
-                ANOTHER PURCHASER
-              </button>
-            </section>
-            <hr className="border-slate-100 animate-on-scroll" />
+                  ))}
 
-            {/* PROPERTY */}
-            <section className="animate-on-scroll">
-              <SectionHeader number="3" title="Property & Society Details" />
-              <div className="grid md:grid-cols-2 gap-4 md:gap-5 p-5 md:p-6 bg-white border-[0.5px] border-slate-200 shadow-sm mb-6 rounded-none">
-                <SelectField
-                  label="Place of Execution"
-                  name="placeOfExecution"
-                  value={property.placeOfExecution}
-                  onChange={handlePropertyChange}
-                  options={executionPlaceOptions}
-                />
-                <InputField
-                  label="Date of Execution"
-                  type="date"
-                  name="dateOfExecution"
-                  value={property.dateOfExecution}
-                  onChange={handlePropertyChange}
-                  isLegalDate={true}
-                />
-                <InputField
-                  label="Full Property Address"
-                  name="propertyAddress"
-                  value={property.propertyAddress}
-                  onChange={handlePropertyChange}
-                  placeholder="Detailed address of the flat/property..."
-                  className="md:col-span-2"
-                />
-                <InputField
-                  label="Society Name"
-                  name="societyName"
-                  value={property.societyName}
-                  onChange={handlePropertyChange}
-                  placeholder="e.g. Sunshine Co-operative Housing Society Ltd."
-                  className="md:col-span-2"
-                />
-
-                <div className="md:col-span-2 mt-4 md:mt-6 border-b border-slate-100 pb-2 mb-2">
-                  <h3 className="font-poppins text-xs font-medium text-slate-800 uppercase tracking-wide">
-                    Share Certificate Details
-                  </h3>
-                </div>
-
-                <InputField
-                  label="Share Certificate Number"
-                  name="shareCertificateNumber"
-                  value={property.shareCertificateNumber}
-                  onChange={handlePropertyChange}
-                  placeholder="e.g. 1"
-                  className="md:col-span-2"
-                />
-                <InputField
-                  label="Distinctive Number From"
-                  name="shareCertFrom"
-                  value={property.shareCertFrom}
-                  onChange={handlePropertyChange}
-                  placeholder="e.g. 001"
-                />
-                <InputField
-                  label="Distinctive Number To"
-                  name="shareCertTo"
-                  value={property.shareCertTo}
-                  onChange={handlePropertyChange}
-                  placeholder="e.g. 005"
-                />
-
-                <div className="md:col-span-2 mt-4 md:mt-6">
-                  <h3 className="font-poppins text-xs font-medium text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2 mb-4">
-                    Consideration Details
-                  </h3>
-                </div>
-                <InputField
-                  label="Total Consideration Amount (₹)"
-                  type="number"
-                  name="considerationAmount"
-                  value={property.considerationAmount}
-                  onChange={handlePropertyChange}
-                  placeholder="₹ 0.00"
-                  className="md:col-span-2"
-                />
-              </div>
-            </section>
-            <hr className="border-slate-100 animate-on-scroll" />
-
-            {/* PAYMENTS */}
-            <section className="animate-on-scroll">
-              <SectionHeader number="4" title="Payment History" />
-              <div className="space-y-5">
-                {payments.map((payment, index) => (
-                  <div
-                    key={`payment-${index}`}
-                    className="relative p-5 md:p-6 bg-white border-[0.5px] border-slate-200 shadow-sm transition hover:border-[#8D81F2]/40 rounded-none animate-on-scroll"
+                  <button
+                    type="button"
+                    onClick={() =>
+                      addField(purchasers, setPurchasers, {
+                        title: "",
+                        fullName: "",
+                        age: "",
+                        panCard: "",
+                      })
+                    }
+                    className="inline-flex items-center gap-1.5 text-xs text-[#0B1221] bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 px-3.5 py-1.5 rounded-lg transition-all cursor-pointer"
                   >
-                    <div className="flex justify-between items-center mb-5">
-                      <h3 className="font-poppins text-[#8D81F2] font-medium text-[10px] tracking-widest uppercase border-[0.5px] border-[#8D81F2] px-2 py-1 bg-[#f8f7ff]">
-                        Transaction #{index + 1}
-                      </h3>
-                      {payments.length > 1 && (
-                        <button
-                          onClick={() =>
-                            removeField(index, payments, setPayments)
-                          }
-                          className="font-poppins text-red-400 hover:text-red-600 text-[10px] font-medium uppercase tracking-widest transition-colors"
-                        >
-                          Remove
-                        </button>
-                      )}
-                    </div>
-                    <div className="grid md:grid-cols-2 gap-4 md:gap-5">
+                    <span>+</span>
+                    <span>Add Purchaser</span>
+                  </button>
+                </div>
+              </section>
+
+              {/* ================= SECTION 3: PROPERTY & SOCIETY ================= */}
+              <section
+                className="animate-enter"
+                style={{ animationDelay: "0.15s" }}
+              >
+                <SectionHeader
+                  id="sec-property"
+                  number="3"
+                  title="Property & Society Details"
+                />
+                <div className="bg-slate-50/70 border border-slate-200/80 rounded-xl p-4 space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <SelectField
+                      label="Place of Execution"
+                      name="placeOfExecution"
+                      value={property.placeOfExecution}
+                      onChange={handlePropertyChange}
+                      options={executionPlaceOptions}
+                    />
+                    <InputField
+                      label="Date of Execution"
+                      type="date"
+                      name="dateOfExecution"
+                      value={property.dateOfExecution}
+                      onChange={handlePropertyChange}
+                      isLegalDate={true}
+                    />
+                    <InputField
+                      label="Full Property Address"
+                      name="propertyAddress"
+                      value={property.propertyAddress}
+                      onChange={handlePropertyChange}
+                      placeholder="Detailed address of the flat/property..."
+                      className="sm:col-span-2"
+                    />
+                    <InputField
+                      label="Society Name"
+                      name="societyName"
+                      value={property.societyName}
+                      onChange={handlePropertyChange}
+                      placeholder="e.g. Sunshine Co-operative Housing Society Ltd."
+                      className="sm:col-span-2"
+                    />
+                  </div>
+
+                  {/* Share Certificate */}
+                  <div className="pt-3 border-t border-slate-200/70">
+                    <p className="text-[11px] text-slate-600 uppercase tracking-wider mb-2.5">
+                      Share Certificate Details
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <InputField
-                        label="Amount Paid"
-                        type="number"
-                        name="amount"
-                        value={payment.amount}
-                        onChange={(e) =>
-                          handleArrayChange(index, e, payments, setPayments)
-                        }
-                        placeholder="₹ 0.00"
-                      />
-                      <SelectField
-                        label="Payment Mode"
-                        name="mode"
-                        value={payment.mode}
-                        onChange={(e) =>
-                          handleArrayChange(index, e, payments, setPayments)
-                        }
-                        options={paymentModeOptions}
+                        label="Share Certificate No."
+                        name="shareCertificateNumber"
+                        value={property.shareCertificateNumber}
+                        onChange={handlePropertyChange}
+                        placeholder="e.g. 1"
                       />
                       <InputField
-                        label="Date of Payment"
-                        type="date"
-                        name="date"
-                        value={payment.date}
-                        onChange={(e) =>
-                          handleArrayChange(index, e, payments, setPayments)
-                        }
-                        isLegalDate={true}
+                        label="Distinctive From"
+                        name="shareCertFrom"
+                        value={property.shareCertFrom}
+                        onChange={handlePropertyChange}
+                        placeholder="e.g. 001"
                       />
                       <InputField
-                        label="Bank Name"
-                        name="bankName"
-                        value={payment.bankName}
-                        onChange={(e) =>
-                          handleArrayChange(index, e, payments, setPayments)
-                        }
-                        placeholder="e.g. HDFC Bank"
-                      />
-                      <InputField
-                        label="Transaction / Cheque Details"
-                        name="transactionDetails"
-                        value={payment.transactionDetails}
-                        onChange={(e) =>
-                          handleArrayChange(index, e, payments, setPayments)
-                        }
-                        placeholder="Ref No. / Cheque No."
-                        className="md:col-span-2"
+                        label="Distinctive To"
+                        name="shareCertTo"
+                        value={property.shareCertTo}
+                        onChange={handlePropertyChange}
+                        placeholder="e.g. 005"
                       />
                     </div>
                   </div>
-                ))}
-              </div>
-              <button
-                onClick={() =>
-                  addField(payments, setPayments, {
-                    paymentType: "",
-                    amount: "",
-                    date: "",
-                    mode: "",
-                    bankName: "",
-                    transactionDetails: "",
-                  })
-                }
-                className="font-poppins flex items-center justify-center gap-2 border-[0.5px] border-[#8D81F2] bg-[#f8f7ff] text-[#8D81F2] text-xs font-medium px-4 py-3 rounded-none hover:bg-[#8D81F2] hover:text-white transition-all mt-6 w-full sm:w-auto"
-              >
-                <span className="text-lg leading-none font-light">+</span> ADD
-                ANOTHER TRANSACTION
-              </button>
-            </section>
 
-            {/* FOOTER */}
-            <div className="flex flex-col sm:flex-row items-center justify-between mt-10 pt-6 border-t border-slate-100 gap-4 animate-on-scroll">
-              <div className="flex-col w-full sm:w-auto text-center sm:text-left hidden sm:flex">
-                <span className="font-poppins text-[10px] text-slate-400 font-medium uppercase tracking-widest">
+                  {/* Consideration */}
+                  <div className="pt-3 border-t border-slate-200/70">
+                    <InputField
+                      label="Total Consideration Amount (₹)"
+                      type="number"
+                      name="considerationAmount"
+                      value={property.considerationAmount}
+                      onChange={handlePropertyChange}
+                      placeholder="₹ 0"
+                    />
+                  </div>
+                </div>
+              </section>
+
+              {/* ================= SECTION 4: PAYMENTS ================= */}
+              <section
+                className="animate-enter"
+                style={{ animationDelay: "0.2s" }}
+              >
+                <SectionHeader
+                  id="sec-payments"
+                  number="4"
+                  title="Payment History"
+                />
+                <div className="bg-slate-50/70 border border-slate-200/80 rounded-xl p-4 space-y-3">
+                  {payments.map((payment, index) => (
+                    <div
+                      key={`payment-${index}`}
+                      className="bg-white border border-slate-200/80 rounded-lg p-3.5 space-y-3 animate-enter"
+                    >
+                      <div className="flex justify-between items-center">
+                        <span className="text-[11px] text-[#0B1221] bg-slate-100 border border-slate-200/70 px-2.5 py-0.5 rounded-md">
+                          Transaction #{index + 1}
+                        </span>
+                        {payments.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              removeField(index, payments, setPayments)
+                            }
+                            className="text-xs text-slate-400 hover:text-red-500 transition-colors cursor-pointer"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        <InputField
+                          label="Amount Paid (₹)"
+                          type="number"
+                          name="amount"
+                          value={payment.amount}
+                          onChange={(e) =>
+                            handleArrayChange(index, e, payments, setPayments)
+                          }
+                          placeholder="₹ 0"
+                        />
+                        <SelectField
+                          label="Payment Mode"
+                          name="mode"
+                          value={payment.mode}
+                          onChange={(e) =>
+                            handleArrayChange(index, e, payments, setPayments)
+                          }
+                          options={paymentModeOptions}
+                        />
+                        <InputField
+                          label="Date of Payment"
+                          type="date"
+                          name="date"
+                          value={payment.date}
+                          onChange={(e) =>
+                            handleArrayChange(index, e, payments, setPayments)
+                          }
+                          isLegalDate={true}
+                        />
+                        <InputField
+                          label="Bank Name"
+                          name="bankName"
+                          value={payment.bankName}
+                          onChange={(e) =>
+                            handleArrayChange(index, e, payments, setPayments)
+                          }
+                          placeholder="e.g. HDFC Bank"
+                        />
+                        <InputField
+                          label="Transaction / Cheque Details"
+                          name="transactionDetails"
+                          value={payment.transactionDetails}
+                          onChange={(e) =>
+                            handleArrayChange(index, e, payments, setPayments)
+                          }
+                          placeholder="Ref No. / Cheque No."
+                          className="sm:col-span-2"
+                        />
+                      </div>
+                    </div>
+                  ))}
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      addField(payments, setPayments, {
+                        paymentType: "",
+                        amount: "",
+                        date: "",
+                        mode: "",
+                        bankName: "",
+                        transactionDetails: "",
+                      })
+                    }
+                    className="inline-flex items-center gap-1.5 text-xs text-[#0B1221] bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 px-3.5 py-1.5 rounded-lg transition-all cursor-pointer"
+                  >
+                    <span>+</span>
+                    <span>Add Transaction</span>
+                  </button>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          {/* Sticky Bottom Action Bar */}
+          <div className="px-4 sm:px-6 lg:px-8 py-3 border-t border-slate-200/80 bg-white shrink-0">
+            <div className="w-full flex items-center justify-between gap-3">
+              <div className="hidden sm:flex flex-col">
+                <span className="text-[10px] text-slate-400 uppercase tracking-widest">
                   Step 1 of 2
                 </span>
-                <span className="font-poppins text-xs font-medium text-slate-800 uppercase tracking-wide">
-                  Review & Continue
+                <span className="text-xs text-[#0F172A]">
+                  Review &amp; Continue
                 </span>
               </div>
               <button
+                type="button"
                 onClick={handleContinue}
-                style={gradientStyle}
-                className="font-pp-agrandir w-full sm:w-auto text-white px-8 py-3 md:py-4 text-sm font-medium shadow-lg hover:shadow-xl hover:shadow-[#8D81F2]/20 hover:opacity-95 active:scale-[0.98] transition-all rounded-none uppercase tracking-wide flex justify-center items-center gap-2"
+                className="btn-premium group w-full sm:w-auto px-6 py-2.5 rounded-xl border border-slate-800/80 text-[13.5px] text-white tracking-wide flex items-center justify-center gap-2.5 cursor-pointer select-none"
               >
-                UPLOAD DOCUMENTS{" "}
+                <span className="relative z-10">Upload Documents</span>
                 <svg
-                  className="w-4 h-4"
+                  className="relative z-10 w-4 h-4 text-white/80 transition-transform duration-300 ease-out group-hover:translate-x-1 group-hover:text-white"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
+                  strokeWidth="1.9"
                 >
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M14 5l7 7m0 0l-7 7m7-7H3"
+                    d="M5 12h14M13 6l6 6-6 6"
                   />
                 </svg>
               </button>

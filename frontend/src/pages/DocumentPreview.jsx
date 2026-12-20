@@ -5,7 +5,7 @@ import html2pdf from "html2pdf.js";
 import axios from "axios";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "../firebase";
-import logo from "../assets/logoblue.png";
+import blueLogo from "../assets/logoblue.png";
 
 function DocumentPreview() {
   const navigate = useNavigate();
@@ -25,7 +25,7 @@ function DocumentPreview() {
         ...doc,
         html: doc.html || doc.content || doc.text || doc.agreementHtml || "",
       }));
-    } catch (e) {
+    } catch {
       return [];
     }
   });
@@ -38,6 +38,9 @@ function DocumentPreview() {
   const [isDownloadMenuOpen, setIsDownloadMenuOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
+  // Editor ref for wired Undo / Redo
+  const editorRef = useRef(null);
+
   // Auto-Save Status: "idle" | "saving" | "saved" | "error" | "logged_out"
   const [autoSaveState, setAutoSaveState] = useState("idle");
 
@@ -45,7 +48,6 @@ function DocumentPreview() {
   const initialSaveRanRef = useRef(false);
   const editSaveTimerRef = useRef(null);
 
-  // Listen to Firebase Auth state reliably (handles page refresh)
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setCurrentUser(user || null);
@@ -76,7 +78,6 @@ function DocumentPreview() {
       try {
         const updatedDocs = await Promise.all(
           docs.map(async (doc) => {
-            // Skip if already has a database ID
             if (doc._id || doc.id) return doc;
 
             const payload = {
@@ -104,7 +105,6 @@ function DocumentPreview() {
         setDocs(updatedDocs);
         localStorage.setItem("generatedDocuments", JSON.stringify(updatedDocs));
 
-        // Keep selectedDoc synced with its new _id
         setSelectedDoc((prev) => {
           if (!prev) return updatedDocs[0] || null;
           return (
@@ -115,7 +115,7 @@ function DocumentPreview() {
         setAutoSaveState("saved");
       } catch (error) {
         console.error("Auto-save failed:", error);
-        initialSaveRanRef.current = false; // Allow retry if needed
+        initialSaveRanRef.current = false;
         setAutoSaveState("error");
       }
     };
@@ -123,23 +123,12 @@ function DocumentPreview() {
     autoSaveInitialDocs();
   }, [currentUser, docs]);
 
-  // Cleanup debounce timer on unmount
   useEffect(() => {
     return () => {
       if (editSaveTimerRef.current) clearTimeout(editSaveTimerRef.current);
     };
   }, []);
 
-  // =========================================================================
-  // USER CUSTOM GRADIENT STYLE
-  // =========================================================================
-  const gradientStyle = {
-    backgroundColor: "#8D81F2",
-    backgroundImage:
-      "linear-gradient(311deg, rgba(141, 129, 242, 1) 0%, rgba(255, 255, 255, 1) 100%)",
-  };
-
-  // Sync editor content whenever a new document is selected
   useEffect(() => {
     if (selectedDoc) {
       setEditorContent(
@@ -148,7 +137,6 @@ function DocumentPreview() {
     }
   }, [selectedDoc?.title]);
 
-  // Close dropdown on outside click
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (
@@ -289,45 +277,38 @@ function DocumentPreview() {
     if (autoSaveState === "saving") return "Saving to My Work...";
     if (autoSaveState === "saved") return "Saved to My Work";
     if (autoSaveState === "error") return "Auto-save failed";
-    if (autoSaveState === "logged_out") return "Login to auto-save";
+    if (autoSaveState === "logged_out") return "Sign in to auto-save";
     return "All changes saved";
   };
 
-  // SVGs for UI
   const Icons = {
     doc: (
       <svg
-        className="w-5 h-5"
+        className="w-4 h-4 shrink-0"
         fill="none"
         stroke="currentColor"
         viewBox="0 0 24 24"
+        strokeWidth="1.7"
       >
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
-          strokeWidth="2"
           d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"
-        ></path>
+        />
       </svg>
     ),
-    checkCircle: (
-      <svg
-        className={`w-4 h-4 shrink-0 ${
+    statusDot: (
+      <span
+        className={`w-2 h-2 rounded-full shrink-0 ${
           autoSaveState === "saving"
-            ? "text-amber-500 animate-spin"
+            ? "bg-amber-500 animate-pulse"
             : autoSaveState === "error"
-              ? "text-red-500"
-              : "text-green-500"
+              ? "bg-red-500"
+              : autoSaveState === "logged_out"
+                ? "bg-slate-400"
+                : "bg-emerald-500"
         }`}
-        fill="currentColor"
-        viewBox="0 0 20 20"
-      >
-        <path
-          fillRule="evenodd"
-          d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-          clipRule="evenodd"
-        ></path>
-      </svg>
+      />
     ),
     undo: (
       <svg
@@ -335,13 +316,13 @@ function DocumentPreview() {
         fill="none"
         stroke="currentColor"
         viewBox="0 0 24 24"
+        strokeWidth="1.8"
       >
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
-          strokeWidth="2"
           d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"
-        ></path>
+        />
       </svg>
     ),
     redo: (
@@ -350,13 +331,13 @@ function DocumentPreview() {
         fill="none"
         stroke="currentColor"
         viewBox="0 0 24 24"
+        strokeWidth="1.8"
       >
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
-          strokeWidth="2"
           d="M21 10h-10a8 8 0 00-8 8v2M21 10l-6 6m6-6l-6-6"
-        ></path>
+        />
       </svg>
     ),
     download: (
@@ -365,13 +346,13 @@ function DocumentPreview() {
         fill="none"
         stroke="currentColor"
         viewBox="0 0 24 24"
+        strokeWidth="1.8"
       >
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
-          strokeWidth="2"
           d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-        ></path>
+        />
       </svg>
     ),
     chevronDown: (
@@ -380,43 +361,39 @@ function DocumentPreview() {
         fill="none"
         stroke="currentColor"
         viewBox="0 0 24 24"
+        strokeWidth="1.8"
       >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="2"
-          d="M19 9l-7 7-7-7"
-        ></path>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
       </svg>
     ),
     menu: (
       <svg
-        className="w-6 h-6 shrink-0"
+        className="w-5 h-5 shrink-0"
         fill="none"
         stroke="currentColor"
         viewBox="0 0 24 24"
+        strokeWidth="1.8"
       >
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
-          strokeWidth="2"
           d="M4 6h16M4 12h16M4 18h16"
-        ></path>
+        />
       </svg>
     ),
     close: (
       <svg
-        className="w-6 h-6 shrink-0"
+        className="w-5 h-5 shrink-0"
         fill="none"
         stroke="currentColor"
         viewBox="0 0 24 24"
+        strokeWidth="1.8"
       >
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
-          strokeWidth="2"
           d="M6 18L18 6M6 6l12 12"
-        ></path>
+        />
       </svg>
     ),
   };
@@ -425,62 +402,114 @@ function DocumentPreview() {
     <>
       <style>
         {`
-          .font-futura {
-            font-family: "Futura PT", system-ui, -apple-system, sans-serif;
+          @import url('https://fonts.googleapis.com/css2?family=Questrial&display=swap');
+
+          .font-questrial {
+            font-family: "Questrial", system-ui, -apple-system, sans-serif;
+            font-weight: 400;
           }
-          .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+          * {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+          }
+          .custom-scrollbar::-webkit-scrollbar { width: 5px; height: 5px; }
           .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-          .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 0px; }
-          .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-          
-          .hide-scrollbar::-webkit-scrollbar { display: none; }
-          .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+          .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+          .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.7); }
+
+          .btn-premium {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(180deg, #162238 0%, #0b1221 100%);
+            box-shadow:
+              inset 0 1px 0 rgba(255, 255, 255, 0.14),
+              0 1px 2px rgba(0, 0, 0, 0.18),
+              0 6px 16px -4px rgba(11, 18, 33, 0.28);
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                        box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+                        background 0.25s ease;
+          }
+          .btn-premium::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+              110deg,
+              transparent 25%,
+              rgba(255, 255, 255, 0.12) 50%,
+              transparent 75%
+            );
+            transform: translateX(-120%);
+            transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+          }
+          .btn-premium:hover {
+            background: linear-gradient(180deg, #1d2d4a 0%, #0f1a2e 100%);
+            box-shadow:
+              inset 0 1px 0 rgba(255, 255, 255, 0.18),
+              0 10px 22px -6px rgba(11, 18, 33, 0.42);
+            transform: translateY(-1px);
+          }
+          .btn-premium:hover::after {
+            transform: translateX(120%);
+          }
+          .btn-premium:active {
+            transform: translateY(0) scale(0.98);
+          }
         `}
       </style>
 
-      <div className="h-screen w-screen flex bg-[#f4f5f7] font-futura text-slate-800 overflow-hidden relative">
+      <div className="h-dvh w-screen flex bg-[#EEF1F6] font-questrial text-[#0F172A] overflow-hidden relative">
         {/* ================= MOBILE HEADER ================= */}
-        <div className="md:hidden absolute top-0 left-0 right-0 h-16 bg-white shadow-sm flex items-center justify-between px-4 border-b border-slate-200 z-30 rounded-none">
+        <div className="md:hidden absolute top-0 left-0 right-0 h-14 bg-white border-b border-slate-200/80 flex items-center justify-between px-4 z-30">
           <button
-            className="text-slate-600 hover:text-slate-900 focus:outline-none rounded-none"
+            type="button"
+            aria-label="Open documents"
+            className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-[#0B1221] transition-colors cursor-pointer"
             onClick={() => setIsSidebarOpen(true)}
           >
             {Icons.menu}
           </button>
           <img
-            src={logo}
+            src={blueLogo}
             alt="Draftonaut"
-            className="h-16 object-contain cursor-pointer"
+            className="h-8 w-auto object-contain cursor-pointer"
             onClick={() => navigate("/")}
           />
-          <div className="w-6"></div>
+          <button
+            type="button"
+            onClick={() => navigate("/")}
+            className="text-xs text-slate-600 hover:text-[#0B1221] px-2.5 py-1 rounded-lg bg-slate-100 cursor-pointer"
+          >
+            Exit
+          </button>
         </div>
 
         {/* ================= MOBILE SIDEBAR OVERLAY ================= */}
         {isSidebarOpen && (
           <div
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-40 md:hidden rounded-none"
+            className="fixed inset-0 bg-black/50 backdrop-blur-xs z-40 md:hidden"
             onClick={() => setIsSidebarOpen(false)}
           />
         )}
 
         {/* ================= LEFT SIDEBAR ================= */}
-        <div
-          className={`
-          fixed md:relative inset-y-0 left-0 w-70 md:w-65 bg-white border-r border-slate-200 flex flex-col shrink-0 z-50 transform transition-transform duration-300 ease-in-out rounded-none
-          ${isSidebarOpen ? "translate-x-0" : "-translate-x-full"} md:translate-x-0
-        `}
+        <aside
+          className={`fixed md:relative inset-y-0 left-0 w-72 md:w-64 bg-white border-r border-slate-200/80 flex flex-col shrink-0 z-50 transform transition-transform duration-300 ease-in-out ${
+            isSidebarOpen ? "translate-x-0" : "-translate-x-full"
+          } md:translate-x-0`}
         >
           {/* LOGO & MOBILE CLOSE */}
-          <div className="px-6 py-5 md:py-6 border-b border-slate-200 flex justify-between md:justify-center items-center rounded-none">
+          <div className="h-16 px-5 border-b border-slate-100 flex justify-between items-center shrink-0">
             <img
-              src={logo}
+              src={blueLogo}
               alt="Draftonaut"
-              className="h-10 md:h-16 object-contain cursor-pointer"
+              className="h-9 w-auto object-contain cursor-pointer hover:opacity-85 transition-opacity"
               onClick={() => navigate("/")}
             />
             <button
-              className="md:hidden text-slate-500 hover:text-slate-800 focus:outline-none rounded-none"
+              type="button"
+              aria-label="Close sidebar"
+              className="md:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
               onClick={() => setIsSidebarOpen(false)}
             >
               {Icons.close}
@@ -488,25 +517,28 @@ function DocumentPreview() {
           </div>
 
           {/* NAVIGATION WRAPPER */}
-          <div className="flex-1 overflow-y-auto px-3 py-4 flex flex-col gap-1 custom-scrollbar rounded-none">
-            <h3 className="px-3 text-xs font-bold text-slate-400 mb-2 mt-2 tracking-wider">
-              DOCUMENTS
-            </h3>
+          <div className="flex-1 overflow-y-auto px-3 py-4 flex flex-col gap-1 custom-scrollbar">
+            <div className="flex items-center justify-between px-3 mb-2">
+              <span className="text-[10.5px] uppercase tracking-widest text-slate-400">
+                Documents ({docs.length})
+              </span>
+            </div>
 
-            {/* Dynamic Generated Docs */}
             {docs.map((doc) => {
               const isActive = selectedDoc?.title === doc.title;
               return (
                 <button
                   key={doc.title}
+                  type="button"
                   onClick={() => {
                     setSelectedDoc(doc);
                     setIsSidebarOpen(false);
                   }}
-                  style={isActive ? gradientStyle : {}}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-none text-sm transition-colors text-left font-medium
-                    ${isActive ? "text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}
-                  `}
+                  className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition-all text-left cursor-pointer ${
+                    isActive
+                      ? "bg-[#0B1221] text-white shadow-sm"
+                      : "text-slate-600 hover:bg-slate-100 hover:text-[#0F172A]"
+                  }`}
                 >
                   {Icons.doc}
                   <span className="truncate">{doc.title}</span>
@@ -515,52 +547,48 @@ function DocumentPreview() {
             })}
           </div>
 
-          {/* USER PROFILE STUB */}
-          <div className="p-4 border-t border-slate-200 flex items-center gap-3 hover:bg-slate-50 cursor-pointer transition-colors rounded-none">
-            <div
-              className="w-9 h-9 rounded-full text-white flex items-center justify-center font-bold text-sm shrink-0"
-              style={gradientStyle}
+          {/* BACK TO WORKSPACE + USER PROFILE */}
+          <div className="p-3 border-t border-slate-100 space-y-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => navigate("/")}
+              className="w-full py-2 px-3 rounded-xl text-xs text-slate-600 hover:text-[#0B1221] bg-slate-50 hover:bg-slate-100 border border-slate-200/70 transition-colors cursor-pointer text-left"
             >
-              {currentUser?.email
-                ? currentUser.email.substring(0, 2).toUpperCase()
-                : "OP"}
+              ← Back to Dashboard
+            </button>
+
+            <div className="p-2.5 rounded-xl flex items-center gap-3 hover:bg-slate-50 transition-colors">
+              <div className="w-9 h-9 rounded-full bg-[#0B1221] text-white flex items-center justify-center text-xs shrink-0">
+                {currentUser?.email
+                  ? currentUser.email.substring(0, 2).toUpperCase()
+                  : "OP"}
+              </div>
+              <div className="flex flex-col flex-1 min-w-0">
+                <span className="text-xs text-[#0F172A] truncate">
+                  {currentUser?.email || "Guest User"}
+                </span>
+                <span className="text-[11px] text-slate-400">
+                  {currentUser ? "Cloud Sync Active" : "Local Preview"}
+                </span>
+              </div>
             </div>
-            <div className="flex flex-col flex-1 min-w-0">
-              <span className="text-sm font-bold text-slate-800 truncate">
-                {currentUser?.email || "User"}
-              </span>
-              <span className="text-xs text-slate-500">Free Plan</span>
-            </div>
-            <svg
-              className="w-4 h-4 text-slate-400 shrink-0"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M9 5l7 7-7 7"
-              ></path>
-            </svg>
           </div>
-        </div>
+        </aside>
 
         {/* ================= MAIN WORKSPACE ================= */}
-        <div className="flex-1 flex flex-col min-w-0 bg-[#f9fafc] pt-16 md:pt-0 h-full rounded-none">
+        <div className="flex-1 flex flex-col min-w-0 bg-[#EEF1F6] pt-14 md:pt-0 h-full">
           {/* TOP ACTION BAR */}
-          <div className="bg-white border-b border-slate-200 px-4 md:px-6 py-3 md:py-0 md:h-18 flex flex-col xl:flex-row items-start xl:items-center justify-between shrink-0 z-10 gap-4 xl:gap-0 rounded-none">
+          <header className="bg-white border-b border-slate-200/80 px-4 md:px-6 py-3 md:py-0 md:h-16 flex flex-col lg:flex-row items-start lg:items-center justify-between shrink-0 z-10 gap-3 lg:gap-0">
             {/* Left: Title & Live Auto-Save Status */}
-            <div className="flex flex-col w-full xl:w-auto">
-              <div className="flex items-start md:items-center gap-2">
-                <div className="mt-1 md:mt-0">{Icons.checkCircle}</div>
-                <h1 className="text-base md:text-lg font-bold text-slate-800 leading-tight pr-2">
+            <div className="flex flex-col w-full lg:w-auto min-w-0">
+              <div className="flex items-center gap-2">
+                {Icons.statusDot}
+                <h1 className="text-sm md:text-base text-[#0F172A] truncate pr-2">
                   {selectedDoc?.title || "Untitled Document"}
                 </h1>
               </div>
               <span
-                className={`text-[11px] md:text-xs ml-6 ${
+                className={`text-[11px] ml-4 ${
                   autoSaveState === "error"
                     ? "text-red-500"
                     : autoSaveState === "saving"
@@ -573,29 +601,39 @@ function DocumentPreview() {
             </div>
 
             {/* Right: Actions */}
-            <div className="flex items-center flex-wrap gap-2 md:gap-3 w-full xl:w-auto">
+            <div className="flex items-center flex-wrap gap-2 w-full lg:w-auto">
               <div className="flex items-center gap-1">
-                <button className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-none transition-colors">
+                <button
+                  type="button"
+                  title="Undo"
+                  onClick={() => editorRef.current?.execCommand("Undo")}
+                  className="p-2 text-slate-500 hover:text-[#0B1221] hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+                >
                   {Icons.undo}
                 </button>
-                <button className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-none transition-colors">
+                <button
+                  type="button"
+                  title="Redo"
+                  onClick={() => editorRef.current?.execCommand("Redo")}
+                  className="p-2 text-slate-500 hover:text-[#0B1221] hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+                >
                   {Icons.redo}
                 </button>
               </div>
 
-              <div className="w-px h-6 bg-slate-200 mx-1 hidden sm:block"></div>
+              <div className="w-px h-5 bg-slate-200 mx-0.5 hidden sm:block" />
 
               {/* Page Size Dropdown */}
               <div className="relative shrink-0 grow sm:grow-0">
                 <select
                   value={pageSize}
                   onChange={(e) => setPageSize(e.target.value)}
-                  className="w-full sm:w-auto appearance-none pl-3 md:pl-4 pr-8 py-2 md:py-2.5 border border-slate-200 rounded-none text-[13px] md:text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:border-[#8D81F2] cursor-pointer transition-colors"
+                  className="w-full sm:w-auto appearance-none pl-3.5 pr-8 py-2 border border-slate-200/90 rounded-xl text-xs sm:text-[13px] text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:border-[#0B1221] cursor-pointer transition-colors"
                 >
                   <option value="a4">A4 Size</option>
                   <option value="legal">Legal Size</option>
                 </select>
-                <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+                <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
                   {Icons.chevronDown}
                 </div>
               </div>
@@ -606,23 +644,30 @@ function DocumentPreview() {
                 ref={downloadMenuRef}
               >
                 <button
+                  type="button"
                   onClick={() => setIsDownloadMenuOpen(!isDownloadMenuOpen)}
-                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-3 md:px-4 py-2 md:py-2.5 border border-[#8D81F2] text-[#8D81F2] rounded-none text-[13px] md:text-sm font-bold bg-[#f8f7ff] hover:bg-[#efedff] transition-colors cursor-pointer"
+                  className="btn-premium w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 border border-slate-800/80 text-white rounded-xl text-xs sm:text-[13px] cursor-pointer select-none"
                 >
-                  {Icons.download} Download {Icons.chevronDown}
+                  <span className="relative z-10 flex items-center gap-2">
+                    {Icons.download}
+                    <span>Download</span>
+                    {Icons.chevronDown}
+                  </span>
                 </button>
 
                 {isDownloadMenuOpen && (
-                  <div className="absolute top-full right-0 left-0 sm:left-auto mt-2 w-full sm:w-48 bg-white border border-slate-200 shadow-xl rounded-none py-2 flex flex-col z-50">
+                  <div className="absolute top-full right-0 left-0 sm:left-auto mt-2 w-full sm:w-52 bg-white border border-slate-200/90 shadow-xl rounded-xl py-1.5 flex flex-col z-50">
                     <button
+                      type="button"
                       onClick={handleDownloadPDF}
-                      className="text-left px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-[#8D81F2] transition-colors rounded-none cursor-pointer"
+                      className="text-left px-4 py-2.5 text-xs sm:text-[13px] text-slate-700 hover:bg-slate-50 hover:text-[#0B1221] transition-colors cursor-pointer"
                     >
                       Download as PDF
                     </button>
                     <button
+                      type="button"
                       onClick={handleDownloadDOCX}
-                      className="text-left px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-[#8D81F2] transition-colors rounded-none cursor-pointer"
+                      className="text-left px-4 py-2.5 text-xs sm:text-[13px] text-slate-700 hover:bg-slate-50 hover:text-[#0B1221] transition-colors cursor-pointer"
                     >
                       Download as Word (.doc)
                     </button>
@@ -630,18 +675,21 @@ function DocumentPreview() {
                 )}
               </div>
             </div>
-          </div>
+          </header>
 
           {/* EDITOR AREA */}
-          <div className="flex-1 overflow-y-auto p-4 md:p-8 flex justify-center relative bg-[#f3f4f6] custom-scrollbar rounded-none">
+          <div className="flex-1 overflow-y-auto p-4 md:p-7 flex justify-center relative bg-[#EEF1F6] custom-scrollbar">
             {selectedDoc ? (
               <div
-                className="bg-white shadow-lg ring-1 ring-slate-900/5 transition-all duration-300 w-full mb-10 rounded-none"
+                className="bg-white shadow-xl border border-slate-200/80 rounded-2xl overflow-hidden transition-all duration-300 w-full mb-8"
                 style={{ maxWidth: pageSize === "legal" ? "816px" : "794px" }}
               >
                 <Editor
                   key={selectedDoc?.title || "editor"}
                   apiKey="xxn6qkavv3x208h2dmjgvoqsu3jb31b114sqz4mk7uq49xag"
+                  onInit={(_evt, editor) => {
+                    editorRef.current = editor;
+                  }}
                   value={editorContent}
                   onEditorChange={handleEditorChange}
                   init={{
@@ -691,10 +739,8 @@ function DocumentPreview() {
                 />
               </div>
             ) : (
-              <div className="flex flex-col items-center justify-center h-full text-slate-400 rounded-none">
-                <p className="text-lg font-medium">
-                  Select a document to preview
-                </p>
+              <div className="flex flex-col items-center justify-center h-full text-slate-400">
+                <p className="text-base">Select a document to preview</p>
               </div>
             )}
           </div>

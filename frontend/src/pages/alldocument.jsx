@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import bgImage from "../assets/pcbg.png";
-import logo from "../assets/logo.png";
+import whiteLogo from "../assets/wlogo.png";
 
 function AllDocuments() {
   const navigate = useNavigate();
@@ -231,7 +231,6 @@ function AllDocuments() {
     const isPinned = pinnedDocs.includes(doc.id);
 
     if (!query) {
-      // Show normal docs + any secret doc that the user has pinned
       return !doc.secretKeyword || isPinned;
     }
 
@@ -268,17 +267,11 @@ function AllDocuments() {
     .filter((doc) => doc.type === "cidco125")
     .map((doc) => doc.id);
 
-  const gradientStyle = {
-    backgroundColor: "#8D81F2",
-    backgroundImage:
-      "linear-gradient(311deg, rgba(141, 129, 242, 1) 0%, rgba(255, 255, 255, 1) 100%)",
-  };
-
   useEffect(() => {
     const observerOptions = {
       root: null,
       rootMargin: "50px",
-      threshold: 0.1,
+      threshold: 0.05,
     };
 
     const observer = new IntersectionObserver((entries) => {
@@ -418,36 +411,33 @@ function AllDocuments() {
 
   const renderDocumentCard = (doc, isSelected) => {
     const isPinned = pinnedDocs.includes(doc.id);
-    const cardStyle = isSelected
-      ? {
-          backgroundImage:
-            "linear-gradient(178deg, rgba(166, 133, 237, 1) 0%, rgba(255, 255, 255, 1) 100%)",
-        }
-      : {};
 
     return (
       <div
         onClick={() => handleChange(doc.id)}
-        style={cardStyle}
-        className={`relative cursor-pointer group flex flex-col transition-all duration-300 h-full p-4 sm:p-5 rounded-none border-[0.5px] ${
+        className={`relative cursor-pointer group flex flex-col transition-all duration-250 h-full p-4 sm:p-5 rounded-2xl border ${
           isSelected
-            ? "border-transparent shadow-xl shadow-[#a685ed]/40 scale-[0.98]"
+            ? "bg-linear-to-br from-[#162238] to-[#0B1221] border-slate-800 shadow-lg shadow-[#0B1221]/25 scale-[0.99]"
             : isPinned
-              ? "bg-white border-[#a685ed]/60 hover:border-[#8D81F2] hover:shadow-lg hover:-translate-y-0.5"
-              : "bg-white border-slate-200 hover:border-slate-300 hover:shadow-lg hover:-translate-y-0.5"
+              ? "bg-white border-[#0B1221]/35 hover:border-[#0B1221]/70 hover:shadow-md hover:-translate-y-0.5"
+              : "bg-white border-slate-200/80 hover:border-slate-300 hover:shadow-md hover:-translate-y-0.5"
         }`}
       >
         {/* Top Row: Doc Icon + Pin & Checkmark Controls */}
-        <div className="flex items-start justify-between mb-3 sm:mb-4">
+        <div className="flex items-start justify-between mb-3.5">
           <div
-            className={`${isSelected ? "text-white" : "text-slate-400 group-hover:text-[#a685ed]"}`}
+            className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors duration-250 ${
+              isSelected
+                ? "bg-white/15 text-white"
+                : "bg-slate-100/90 text-slate-600 group-hover:bg-slate-200/80 group-hover:text-[#0B1221]"
+            }`}
           >
             <svg
-              className="w-5 h-5 sm:w-6 sm:h-6 transition-colors duration-300"
+              className="w-4.5 h-4.5"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
-              strokeWidth="1.5"
+              strokeWidth="1.6"
             >
               <path
                 strokeLinecap="round"
@@ -463,18 +453,18 @@ function AllDocuments() {
               type="button"
               onClick={(e) => handleTogglePin(e, doc.id)}
               title={isPinned ? "Unpin template" : "Pin template to top"}
-              className={`p-1.5 transition-all duration-200 cursor-pointer ${
+              className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all duration-200 cursor-pointer ${
                 isSelected
                   ? isPinned
-                    ? "bg-white text-[#6253da] shadow-sm"
-                    : "text-white/80 hover:bg-white/20 hover:text-white"
+                    ? "bg-white text-[#0B1221] shadow-sm"
+                    : "text-white/75 hover:bg-white/15 hover:text-white"
                   : isPinned
-                    ? "bg-[#6253da]/10 text-[#6253da]"
-                    : "text-slate-300 hover:text-[#6253da] hover:bg-slate-100"
+                    ? "bg-slate-200/80 text-[#0B1221]"
+                    : "text-slate-300 hover:text-[#0B1221] hover:bg-slate-100"
               }`}
             >
               <svg
-                className="w-3.5 h-3.5 sm:w-4 sm:h-4"
+                className="w-3.5 h-3.5"
                 viewBox="0 0 24 24"
                 fill={isPinned ? "currentColor" : "none"}
                 stroke="currentColor"
@@ -489,9 +479,9 @@ function AllDocuments() {
 
             {/* Selected Checkmark */}
             {isSelected && (
-              <div className="bg-white text-[#a685ed] rounded-none p-1 shadow-md">
+              <div className="w-7 h-7 bg-white text-[#0B1221] rounded-full flex items-center justify-center shadow-sm">
                 <svg
-                  className="w-3.5 h-3.5 sm:w-4 sm:h-4"
+                  className="w-3.5 h-3.5"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -499,9 +489,9 @@ function AllDocuments() {
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    strokeWidth="3"
+                    strokeWidth="2.8"
                     d="M5 13l4 4L19 7"
-                  ></path>
+                  />
                 </svg>
               </div>
             )}
@@ -509,15 +499,15 @@ function AllDocuments() {
         </div>
 
         <h3
-          className={`font-['Barlow_Condensed',sans-serif] font-medium text-2xl sm:text-[1.7rem] leading-tight tracking-wide mb-1.5 sm:mb-2 transition-colors duration-300 ${
-            isSelected ? "text-white" : "text-slate-900"
+          className={`font-questrial text-base sm:text-lg leading-snug tracking-tight mb-1.5 transition-colors duration-250 ${
+            isSelected ? "text-white" : "text-[#0F172A]"
           }`}
         >
           {doc.title}
         </h3>
         <p
-          className={`font-poppins text-[10px] sm:text-[0.8rem] leading-relaxed transition-colors duration-300 ${
-            isSelected ? "text-slate-800 font-light" : "text-slate-500"
+          className={`font-questrial text-xs sm:text-[13px] leading-relaxed transition-colors duration-250 ${
+            isSelected ? "text-white/80" : "text-slate-500"
           }`}
         >
           {doc.description}
@@ -530,33 +520,90 @@ function AllDocuments() {
     <>
       <style>
         {`
-          @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap');
+          @import url('https://fonts.googleapis.com/css2?family=Questrial&display=swap');
 
-          .font-futura { font-family: "Futura PT", system-ui, -apple-system, sans-serif; }
-          .font-poppins { font-family: 'Poppins', sans-serif; }
-          .font-pp-agrandir { font-family: 'PP Agrandir', "Futura PT", system-ui, sans-serif; }
-          .custom-slim-scroll::-webkit-scrollbar { width: 6px; }
+          .font-questrial {
+            font-family: "Questrial", system-ui, -apple-system, sans-serif;
+            font-weight: 400;
+          }
+          * {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+          }
+          .custom-slim-scroll::-webkit-scrollbar { width: 5px; }
           .custom-slim-scroll::-webkit-scrollbar-track { background: transparent; }
-          .custom-slim-scroll::-webkit-scrollbar-thumb { background-color: rgba(203, 213, 225, 0.8); border-radius: 0px; }
-          .custom-slim-scroll::-webkit-scrollbar-thumb:hover { background-color: rgba(148, 163, 184, 0.9); }
-          @keyframes slide-in-top { 0% { transform: translateY(20px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
-          .animate-toast { animation: slide-in-top 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-          .animate-on-scroll { opacity: 0; transform: translateY(40px); transition: opacity 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
-          .animate-on-scroll.is-visible { opacity: 1; transform: translateY(0); }
-          @keyframes clipReveal { 0% { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); } 100% { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); } }
-          .clip-type { display: block; clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); white-space: normal; }
-          .type-1 { animation: clipReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.2s forwards; white-space: nowrap; }
-          .type-2 { animation: clipReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.5s forwards; white-space: nowrap; }
-          .type-3 { animation: clipReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.8s forwards; white-space: nowrap; }
-          .type-4 { animation: clipReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) 1.1s forwards; }
+          .custom-slim-scroll::-webkit-scrollbar-thumb { background-color: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+          .custom-slim-scroll::-webkit-scrollbar-thumb:hover { background-color: rgba(100, 116, 139, 0.7); }
+
+          @keyframes slide-in-top {
+            0% { transform: translateY(-16px); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+          }
+          .animate-toast { animation: slide-in-top 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+          .animate-on-scroll {
+            opacity: 0;
+            transform: translateY(16px);
+            transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1), transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+          }
+          .animate-on-scroll.is-visible {
+            opacity: 1;
+            transform: translateY(0);
+          }
+
+          @keyframes fadeInUp {
+            0% { opacity: 0; transform: translateY(12px); }
+            100% { opacity: 1; transform: translateY(0); }
+          }
+          .hero-reveal { animation: fadeInUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+          .btn-premium {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(180deg, #162238 0%, #0b1221 100%);
+            box-shadow:
+              inset 0 1px 0 rgba(255, 255, 255, 0.14),
+              0 1px 2px rgba(0, 0, 0, 0.18),
+              0 6px 16px -4px rgba(11, 18, 33, 0.28);
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                        box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+                        background 0.25s ease;
+          }
+          .btn-premium::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+              110deg,
+              transparent 25%,
+              rgba(255, 255, 255, 0.12) 50%,
+              transparent 75%
+            );
+            transform: translateX(-120%);
+            transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+          }
+          .btn-premium:hover {
+            background: linear-gradient(180deg, #1d2d4a 0%, #0f1a2e 100%);
+            box-shadow:
+              inset 0 1px 0 rgba(255, 255, 255, 0.18),
+              0 10px 22px -6px rgba(11, 18, 33, 0.42);
+            transform: translateY(-1px);
+          }
+          .btn-premium:hover::after {
+            transform: translateX(120%);
+          }
+          .btn-premium:active {
+            transform: translateY(0) scale(0.98);
+          }
         `}
       </style>
 
+      {/* Error Toast */}
       {showError && (
-        <div className="fixed top-8 left-1/2 -translate-x-1/2 z-100 animate-toast font-futura">
-          <div className="bg-red-500 text-white px-6 py-3.5 shadow-xl shadow-red-500/20 flex items-center gap-3 border border-red-400 rounded-none">
+        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 animate-toast font-questrial">
+          <div className="bg-red-600 text-white px-5 py-3 shadow-2xl shadow-red-600/30 flex items-center gap-2.5 border border-red-400/50 rounded-xl">
             <svg
-              className="w-5 h-5 shrink-0"
+              className="w-4.5 h-4.5 shrink-0"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -566,16 +613,18 @@ function AllDocuments() {
                 strokeLinejoin="round"
                 strokeWidth="2"
                 d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-              ></path>
+              />
             </svg>
-            <span className="font-poppins font-medium text-sm md:text-base">
+            <span className="text-sm">
               Please select at least one document.
             </span>
           </div>
         </div>
       )}
 
-      <div className="fixed inset-0 w-full overflow-hidden font-futura flex">
+      {/* Main Split Container */}
+      <div className="fixed inset-0 w-full h-dvh overflow-hidden font-questrial flex bg-black">
+        {/* Background Image */}
         <div
           className="absolute inset-0 z-0"
           style={{
@@ -586,132 +635,216 @@ function AllDocuments() {
           }}
         />
 
-        <div className="hidden lg:flex absolute left-0 top-0 h-full w-1/2 z-10 flex-col justify-center px-16 xl:px-24">
-          <img
-            src={logo}
-            alt="Logo"
-            className="absolute top-12 left-16 xl:left-22 h-12 lg:h-14 object-contain"
-          />
-          <div className="flex flex-col items-start text-[#0169fe] text-[3rem] sm:text-[3.5rem] md:text-[6rem] lg:text-[7.5rem] xl:text-[7.5rem] leading-[0.85] tracking-normal font-barlow-condensed font-light uppercase">
-            <span className="clip-type type-1">DRAFT</span>
-            <span className="clip-type type-2">IN</span>
-            <span className="clip-type type-3">SECONDS</span>
+        {/* Subtle Ambient Vignette */}
+        <div
+          className="absolute inset-0 z-0 pointer-events-none"
+          style={{
+            background:
+              "radial-gradient(circle at 30% 45%, rgba(255,255,255,0.03) 0%, rgba(0,0,0,0.28) 100%)",
+          }}
+        />
+
+        {/* ========================================================= */}
+        {/* LEFT HERO PANEL (DESKTOP)                                 */}
+        {/* ========================================================= */}
+        <div className="hidden lg:flex relative z-10 w-[44%] xl:w-[45%] h-full flex-col justify-between px-12 xl:px-16 py-6">
+          <div className="h-16 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => navigate("/")}
+              title="Back to Dashboard"
+              className="cursor-pointer group flex items-center"
+            >
+              <img
+                src={whiteLogo}
+                alt="Draftonaut"
+                className="block shrink-0 h-13 xl:h-15 w-auto max-w-60 object-contain object-left group-hover:opacity-85 transition-opacity select-none"
+              />
+            </button>
           </div>
-          <p className="font-poppins text-[0.75rem] md:text-[1.1rem] lg:text-[1.1rem] leading-snug font-light mt-4 md:mt-5 clip-type type-4 text-[#0169fe] opacity-90 tracking-wide max-w-sm md:max-w-md lg:max-w-lg whitespace-normal drop-shadow-sm">
-            Say goodbye to manual paperwork. Generate flawless &amp; accurate,
-            customized agreements instantly.
-          </p>
+
+          <div className="my-auto pr-4">
+            <h1 className="text-white text-5xl xl:text-[4.25rem] leading-[1.06] tracking-tight font-normal hero-reveal drop-shadow-[0_4px_24px_rgba(0,0,0,0.25)]">
+              Draft Legal
+              <br />
+              Templates in
+              <br />
+              Seconds.
+            </h1>
+            <p
+              className="text-white/80 text-base xl:text-[17px] leading-relaxed mt-5 max-w-md hero-reveal"
+              style={{ animationDelay: "0.12s" }}
+            >
+              Say goodbye to manual paperwork. Select standalone agreements or
+              combine CIDCO bundles to generate court-ready drafts instantly.
+            </p>
+          </div>
+
+          <div className="pb-2">
+            <button
+              type="button"
+              onClick={() => navigate("/")}
+              className="group inline-flex items-center gap-2 text-xs sm:text-sm text-white/85 hover:text-white bg-white/8 hover:bg-white/15 backdrop-blur-md border border-white/[0.14] px-4 py-2 rounded-xl transition-all cursor-pointer"
+            >
+              <svg
+                className="w-4 h-4 transition-transform duration-200 group-hover:-translate-x-0.5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                strokeWidth="1.8"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M19 12H5M11 6l-6 6 6 6"
+                />
+              </svg>
+              <span>Back to AI Workspace</span>
+            </button>
+          </div>
         </div>
 
-        <div className="absolute right-0 top-0 h-full w-full lg:w-1/2 z-20 flex flex-col bg-white/95 backdrop-blur-md shadow-2xl overflow-y-auto custom-slim-scroll border-l border-slate-200/50">
-          <div
-            className="w-full flex justify-center lg:hidden py-4 shadow-sm shrink-0"
-            style={gradientStyle}
-          >
-            <img
-              src={logo}
-              alt="Logo"
-              className="h-10 object-contain brightness-0 invert"
-            />
+        {/* ========================================================= */}
+        {/* RIGHT TEMPLATES WORKSPACE                                 */}
+        {/* ========================================================= */}
+        <div className="relative z-20 w-full lg:w-[56%] xl:w-[55%] h-full flex flex-col bg-white/97 backdrop-blur-2xl shadow-2xl lg:rounded-l-[1.75rem] overflow-hidden border-l border-white/40">
+          {/* Mobile Header */}
+          <div className="lg:hidden w-full bg-[#061229] px-5 py-3.5 flex items-center justify-between shrink-0">
+            <button
+              type="button"
+              onClick={() => navigate("/")}
+              className="flex items-center cursor-pointer"
+            >
+              <img
+                src={whiteLogo}
+                alt="Draftonaut"
+                className="h-9 w-auto object-contain object-left"
+              />
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/")}
+              className="text-xs text-white/90 bg-white/10 hover:bg-white/20 px-3.5 py-1.5 rounded-xl transition-colors cursor-pointer"
+            >
+              Back
+            </button>
           </div>
 
-          <div className="w-full flex flex-col px-5 sm:px-10 lg:px-12 max-w-5xl mx-auto pt-4 lg:pt-6 pb-12">
-            <div className="mb-3 flex items-center gap-2 animate-on-scroll">
-              <h1 className="font-pp-agrandir text-2xl sm:text-3xl font-medium text-slate-900 tracking-tight">
-                Select your Legal Templates
-              </h1>
+          {/* Sticky Top Header & Search Bar */}
+          <div className="px-5 sm:px-8 lg:px-10 pt-6 pb-4 border-b border-slate-100 bg-white/90 backdrop-blur-xl shrink-0">
+            <div className="flex items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 className="text-2xl sm:text-[1.7rem] text-[#0F172A] tracking-tight">
+                  Select Legal Templates
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+                  Pick a standalone deed or bundle multiple CIDCO forms
+                </p>
+              </div>
+              {selectedDocs.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedDocs([])}
+                  className="text-xs text-slate-600 hover:text-red-600 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-red-50 transition-colors cursor-pointer shrink-0"
+                >
+                  Clear ({selectedDocs.length})
+                </button>
+              )}
             </div>
 
-            <div className="relative mb-6 animate-on-scroll">
-              <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+            {/* Search Input */}
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
                 <svg
-                  className="w-5 h-5 text-slate-400"
+                  className="w-4.5 h-4.5 text-slate-400"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
+                  strokeWidth="1.8"
                 >
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    strokeWidth="2"
                     d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                  ></path>
+                  />
                 </svg>
               </div>
               <input
                 type="search"
-                className="font-pp-agrandir block w-full p-4 pl-10 text-sm text-slate-900 border-[0.5px] border-slate-200 rounded-none bg-white focus:ring-[#8D81F2] focus:border-[#8D81F2] outline-none transition-all shadow-sm placeholder-slate-400"
+                className="font-questrial block w-full h-11 pl-11 pr-10 text-sm sm:text-[15px] text-[#0F172A] border border-slate-200/90 rounded-xl bg-slate-50/70 focus:bg-white focus:border-[#0B1221] focus:ring-2 focus:ring-[#0B1221]/10 outline-none transition-all placeholder:text-slate-400"
                 placeholder="Search templates (e.g., MOU, Affidavit, CIDCO, प्रपत्र...)"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
               {searchQuery && (
                 <button
+                  type="button"
                   onClick={() => setSearchQuery("")}
-                  className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600"
+                  className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-700 cursor-pointer"
                 >
                   <svg
-                    className="w-5 h-5"
+                    className="w-4.5 h-4.5"
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
+                    strokeWidth="2"
                   >
                     <path
                       strokeLinecap="round"
                       strokeLinejoin="round"
-                      strokeWidth="2"
                       d="M6 18L18 6M6 6l12 12"
-                    ></path>
+                    />
                   </svg>
                 </button>
               )}
             </div>
+          </div>
 
-            {/* PINNED TEMPLATES SECTION (ALWAYS AT TOP) */}
+          {/* Scrollable Templates Grid */}
+          <div className="flex-1 overflow-y-auto custom-slim-scroll px-5 sm:px-8 lg:px-10 py-6 space-y-8">
+            {/* PINNED TEMPLATES SECTION */}
             {pinnedList.length > 0 && (
-              <>
-                <div className="mb-8">
-                  <div className="flex items-center justify-between mb-4 animate-on-scroll is-visible">
-                    <h2 className="font-pp-agrandir text-xs sm:text-sm font-semibold text-[#6253da] uppercase tracking-wider flex items-center gap-1.5">
-                      <svg
-                        className="w-3.5 h-3.5"
-                        viewBox="0 0 24 24"
-                        fill="currentColor"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                      >
-                        <path d="M12 17v5" />
-                        <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
-                      </svg>
-                      Pinned Templates ({pinnedList.length})
-                    </h2>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:gap-5">
-                    {pinnedList.map((doc) => (
-                      <div key={doc.id} className="relative h-full">
-                        {renderDocumentCard(doc, selectedDocs.includes(doc.id))}
-                      </div>
-                    ))}
-                  </div>
+              <div>
+                <div className="flex items-center justify-between mb-3.5">
+                  <h3 className="text-xs uppercase tracking-widest text-[#0B1221] flex items-center gap-1.5">
+                    <svg
+                      className="w-3.5 h-3.5"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                    >
+                      <path d="M12 17v5" />
+                      <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+                    </svg>
+                    Pinned Templates ({pinnedList.length})
+                  </h3>
                 </div>
-                <div className="w-full h-px bg-slate-200/60 mb-8"></div>
-              </>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  {pinnedList.map((doc) => (
+                    <div key={doc.id} className="relative h-full">
+                      {renderDocumentCard(doc, selectedDocs.includes(doc.id))}
+                    </div>
+                  ))}
+                </div>
+              </div>
             )}
 
+            {/* STANDALONE AGREEMENTS */}
             {unpinnedDocuments.filter((doc) => doc.type === "standalone")
               .length > 0 && (
-              <div className="mb-8">
-                <h2 className="font-pp-agrandir animate-on-scroll text-xs sm:text-sm font-medium text-[#6253da] uppercase tracking-wider mb-4">
+              <div>
+                <h3 className="text-xs uppercase tracking-widest text-slate-400 mb-3.5 animate-on-scroll">
                   Standalone Agreements
-                </h2>
-                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:gap-5">
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   {unpinnedDocuments
                     .filter((doc) => doc.type === "standalone")
                     .map((doc, index) => (
                       <div
                         key={doc.id}
                         className="animate-on-scroll relative h-full"
-                        style={{ transitionDelay: `${(index % 4) * 0.1}s` }}
+                        style={{ transitionDelay: `${(index % 4) * 0.05}s` }}
                       >
                         {renderDocumentCard(doc, selectedDocs.includes(doc.id))}
                       </div>
@@ -720,127 +853,108 @@ function AllDocuments() {
               </div>
             )}
 
+            {/* BUNDLE DOCUMENTS */}
             {unpinnedDocuments.filter((doc) => doc.type === "groupable")
               .length > 0 && (
-              <>
-                <div className="w-full h-px bg-slate-200/60 mb-8 animate-on-scroll"></div>
-                <div className="mb-6">
-                  <div className="flex justify-between items-end mb-4 animate-on-scroll">
-                    <h2 className="font-pp-agrandir text-xs sm:text-sm font-medium text-[#6253da] uppercase tracking-wider">
-                      Bundle Documents
-                    </h2>
-                    <label className="font-poppins flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#5a4dd6] cursor-pointer hover:text-[#4233bd] transition-colors">
-                      <input
-                        type="checkbox"
-                        className="w-4 h-4 accent-[#a685ed] cursor-pointer rounded-none border-slate-300"
-                        checked={
-                          groupableDocs.length > 0 &&
-                          groupableDocs.every((doc) =>
-                            selectedDocs.includes(doc),
-                          )
-                        }
-                        onChange={(e) => handleAllDocs(e.target.checked)}
-                      />
-                      Select All
-                    </label>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:gap-5">
-                    {unpinnedDocuments
-                      .filter((doc) => doc.type === "groupable")
-                      .map((doc, index) => (
-                        <div
-                          key={doc.id}
-                          className="animate-on-scroll relative h-full"
-                          style={{ transitionDelay: `${(index % 4) * 0.1}s` }}
-                        >
-                          {renderDocumentCard(
-                            doc,
-                            selectedDocs.includes(doc.id),
-                          )}
-                        </div>
-                      ))}
-                  </div>
+              <div className="pt-2 border-t border-slate-100">
+                <div className="flex justify-between items-center mb-3.5 animate-on-scroll">
+                  <h3 className="text-xs uppercase tracking-widest text-slate-400">
+                    Bundle Documents
+                  </h3>
+                  <label className="flex items-center gap-2 text-xs sm:text-sm text-[#0B1221] cursor-pointer hover:text-slate-700 transition-colors select-none">
+                    <input
+                      type="checkbox"
+                      className="w-4 h-4 accent-[#0B1221] cursor-pointer rounded"
+                      checked={
+                        groupableDocs.length > 0 &&
+                        groupableDocs.every((doc) => selectedDocs.includes(doc))
+                      }
+                      onChange={(e) => handleAllDocs(e.target.checked)}
+                    />
+                    Select All
+                  </label>
                 </div>
-              </>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  {unpinnedDocuments
+                    .filter((doc) => doc.type === "groupable")
+                    .map((doc, index) => (
+                      <div
+                        key={doc.id}
+                        className="animate-on-scroll relative h-full"
+                        style={{ transitionDelay: `${(index % 4) * 0.05}s` }}
+                      >
+                        {renderDocumentCard(doc, selectedDocs.includes(doc.id))}
+                      </div>
+                    ))}
+                </div>
+              </div>
             )}
 
-            {/* CIDCO 12.5% SCHEME MARATHI BUNDLE SECTION */}
+            {/* CIDCO 12.5% SCHEME MARATHI BUNDLE */}
             {unpinnedDocuments.filter((doc) => doc.type === "cidco125").length >
               0 && (
-              <>
-                <div className="w-full h-px bg-slate-200/60 mb-8 animate-on-scroll"></div>
-                <div className="mb-6">
-                  <div className="flex justify-between items-end mb-4 animate-on-scroll">
-                    <h2 className="font-pp-agrandir text-xs sm:text-sm font-medium text-[#6253da] uppercase tracking-wider">
-                      CIDCO 12.5% Scheme Bundle (Marathi)
-                    </h2>
-                    <label className="font-poppins flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#5a4dd6] cursor-pointer hover:text-[#4233bd] transition-colors">
-                      <input
-                        type="checkbox"
-                        className="w-4 h-4 accent-[#a685ed] cursor-pointer rounded-none border-slate-300"
-                        checked={
-                          cidco125Docs.length > 0 &&
-                          cidco125Docs.every((doc) =>
-                            selectedDocs.includes(doc),
-                          )
-                        }
-                        onChange={(e) => handleAllCidco125(e.target.checked)}
-                      />
-                      Select All
-                    </label>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:gap-5">
-                    {unpinnedDocuments
-                      .filter((doc) => doc.type === "cidco125")
-                      .map((doc, index) => (
-                        <div
-                          key={doc.id}
-                          className="animate-on-scroll relative h-full"
-                          style={{ transitionDelay: `${(index % 4) * 0.1}s` }}
-                        >
-                          {renderDocumentCard(
-                            doc,
-                            selectedDocs.includes(doc.id),
-                          )}
-                        </div>
-                      ))}
-                  </div>
+              <div className="pt-2 border-t border-slate-100">
+                <div className="flex justify-between items-center mb-3.5 animate-on-scroll">
+                  <h3 className="text-xs uppercase tracking-widest text-slate-400">
+                    CIDCO 12.5% Scheme Bundle (Marathi)
+                  </h3>
+                  <label className="flex items-center gap-2 text-xs sm:text-sm text-[#0B1221] cursor-pointer hover:text-slate-700 transition-colors select-none">
+                    <input
+                      type="checkbox"
+                      className="w-4 h-4 accent-[#0B1221] cursor-pointer rounded"
+                      checked={
+                        cidco125Docs.length > 0 &&
+                        cidco125Docs.every((doc) => selectedDocs.includes(doc))
+                      }
+                      onChange={(e) => handleAllCidco125(e.target.checked)}
+                    />
+                    Select All
+                  </label>
                 </div>
-              </>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  {unpinnedDocuments
+                    .filter((doc) => doc.type === "cidco125")
+                    .map((doc, index) => (
+                      <div
+                        key={doc.id}
+                        className="animate-on-scroll relative h-full"
+                        style={{ transitionDelay: `${(index % 4) * 0.05}s` }}
+                      >
+                        {renderDocumentCard(doc, selectedDocs.includes(doc.id))}
+                      </div>
+                    ))}
+                </div>
+              </div>
             )}
 
+            {/* GIFT DEED TEMPLATES */}
             {unpinnedDocuments.filter((doc) => doc.type === "giftDeed").length >
               0 && (
-              <>
-                <div className="w-full h-px bg-slate-200/60 mb-8 animate-on-scroll"></div>
-                <div className="mb-8">
-                  <h2 className="font-pp-agrandir animate-on-scroll text-xs sm:text-sm font-medium text-[#6253da] uppercase tracking-wider mb-4">
-                    Gift Deed Template
-                  </h2>
-                  <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:gap-5">
-                    {unpinnedDocuments
-                      .filter((doc) => doc.type === "giftDeed")
-                      .map((doc, index) => (
-                        <div
-                          key={doc.id}
-                          className="animate-on-scroll relative h-full"
-                          style={{ transitionDelay: `${(index % 4) * 0.1}s` }}
-                        >
-                          {renderDocumentCard(
-                            doc,
-                            selectedDocs.includes(doc.id),
-                          )}
-                        </div>
-                      ))}
-                  </div>
+              <div className="pt-2 border-t border-slate-100">
+                <h3 className="text-xs uppercase tracking-widest text-slate-400 mb-3.5 animate-on-scroll">
+                  Gift Deed Templates
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  {unpinnedDocuments
+                    .filter((doc) => doc.type === "giftDeed")
+                    .map((doc, index) => (
+                      <div
+                        key={doc.id}
+                        className="animate-on-scroll relative h-full"
+                        style={{ transitionDelay: `${(index % 4) * 0.05}s` }}
+                      >
+                        {renderDocumentCard(doc, selectedDocs.includes(doc.id))}
+                      </div>
+                    ))}
                 </div>
-              </>
+              </div>
             )}
 
+            {/* EMPTY SEARCH STATE */}
             {filteredDocuments.length === 0 && (
-              <div className="text-center py-10 text-slate-500 animate-on-scroll bg-slate-50 rounded-none border-[0.5px] border-slate-200 p-8">
+              <div className="text-center py-12 text-slate-500 bg-slate-50 rounded-2xl border border-slate-200/70 p-8">
                 <svg
-                  className="w-12 h-12 mx-auto mb-3 text-slate-300"
+                  className="w-10 h-10 mx-auto mb-3 text-slate-300"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -848,43 +962,46 @@ function AllDocuments() {
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    strokeWidth="2"
+                    strokeWidth="1.6"
                     d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                  ></path>
+                  />
                 </svg>
-                <p className="font-poppins">
+                <p className="text-sm sm:text-base">
                   No documents found matching "{searchQuery}"
                 </p>
               </div>
             )}
+          </div>
 
-            <div
-              className="mt-8 pt-6 border-t border-slate-200 animate-on-scroll"
-              style={{ transitionDelay: "0.2s" }}
+          {/* Sticky Bottom CTA Bar */}
+          <div className="px-5 sm:px-8 lg:px-10 py-4 border-t border-slate-100 bg-white/95 backdrop-blur-xl shrink-0">
+            <button
+              type="button"
+              onClick={handleContinue}
+              className={`group w-full py-3.5 sm:py-4 rounded-xl text-sm sm:text-base tracking-wide transition-all flex justify-center items-center gap-2.5 cursor-pointer select-none ${
+                selectedDocs.length > 0
+                  ? "btn-premium border border-slate-800/80 text-white"
+                  : "bg-slate-100 text-slate-400 border border-slate-200 hover:bg-slate-200/70"
+              }`}
             >
-              <button
-                type="button"
-                onClick={handleContinue}
-                style={gradientStyle}
-                className="font-pp-agrandir w-full text-white py-4 md:py-5 rounded-none text-sm sm:text-base md:text-lg font-medium transition-all shadow-lg hover:shadow-xl hover:shadow-[#8D81F2]/20 hover:opacity-95 active:scale-[0.98] flex justify-center items-center gap-2"
+              <span className="relative z-10">
+                Continue with {selectedDocs.length} Document
+                {selectedDocs.length !== 1 ? "s" : ""}
+              </span>
+              <svg
+                className="relative z-10 w-4.5 h-4.5 transition-transform duration-300 ease-out group-hover:translate-x-1"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                strokeWidth="2"
               >
-                CONTINUE WITH {selectedDocs.length} DOCUMENT
-                {selectedDocs.length !== 1 ? "S" : ""}
-                <svg
-                  className="w-5 h-5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M14 5l7 7m0 0l-7 7m7-7H3"
-                  ></path>
-                </svg>
-              </button>
-            </div>
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M5 12h14M13 6l6 6-6 6"
+                />
+              </svg>
+            </button>
           </div>
         </div>
       </div>

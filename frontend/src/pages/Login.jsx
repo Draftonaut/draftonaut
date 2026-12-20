@@ -2,8 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../firebase";
-import logo from "../assets/logo.png";
-import logoblue from "../assets/logoblue.png";
+import whiteLogo from "../assets/wlogo.png";
 import mobileBg from "../assets/mobilebg.jpg";
 import pcBg from "../assets/pcbg.png";
 
@@ -17,15 +16,17 @@ function Login() {
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
   const handleLogin = async (e) => {
     e.preventDefault();
+    setErrorMsg("");
     try {
       setLoading(true);
       await signInWithEmailAndPassword(auth, email, password);
       navigate(from, { replace: true });
     } catch (error) {
-      alert(error.message);
+      setErrorMsg(error.message || "Unable to sign in. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -34,42 +35,103 @@ function Login() {
   return (
     <>
       <style>{`
-        /* Import Barlow Condensed (weight 300) and Nunito (weight 300) */
-        @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300&family=Nunito:wght@300&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Questrial&display=swap');
 
-        /* --- GLOBALLY HIDE ALL SCROLLBARS --- */
+        .font-questrial {
+          font-family: "Questrial", system-ui, -apple-system, sans-serif;
+          font-weight: 400;
+        }
+        * {
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
         ::-webkit-scrollbar {
           display: none !important;
           width: 0 !important;
           height: 0 !important;
         }
-        * {
-          -ms-overflow-style: none !important;  /* IE and Edge */
-          scrollbar-width: none !important;  /* Firefox */
-        }
         html, body {
           overflow: hidden !important;
         }
-        /* ------------------------------------ */
 
-        /* Typewriter Clip-Path Animation - Expanded bounds to prevent text cut-off */
-        .clip-type { 
-          clip-path: inset(0 100% 0 0); 
+        @keyframes fadeSlideUp {
+          from { opacity: 0; transform: translateY(12px); }
+          to { opacity: 1; transform: translateY(0); }
         }
-        
-        .type-1 { animation: typeClip 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards; }
-        .type-2 { animation: typeClip 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.6s forwards; }
-        .type-3 { animation: typeClip 0.5s cubic-bezier(0.22, 1, 0.36, 1) 1.0s forwards; }
-        .type-4 { animation: typeClip 0.7s cubic-bezier(0.22, 1, 0.36, 1) 1.5s forwards; }
+        .animate-enter {
+          animation: fadeSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
 
-        @keyframes typeClip {
-          0% { clip-path: inset(0 100% 0 0); }
-          100% { clip-path: inset(-10% -10% -10% -10%); }
+        .glass-card {
+          background: linear-gradient(
+            145deg,
+            rgba(255, 255, 255, 0.16) 0%,
+            rgba(255, 255, 255, 0.06) 100%
+          );
+          backdrop-filter: blur(24px) saturate(150%);
+          -webkit-backdrop-filter: blur(24px) saturate(150%);
+          border: 1px solid rgba(255, 255, 255, 0.24);
+          box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.35),
+            0 24px 60px rgba(0, 0, 0, 0.38);
+        }
+
+        .glass-input {
+          background: rgba(255, 255, 255, 0.09);
+          border: 1px solid rgba(255, 255, 255, 0.2);
+          color: #ffffff;
+        }
+        .glass-input::placeholder {
+          color: rgba(255, 255, 255, 0.55);
+        }
+        .glass-input:focus {
+          background: rgba(255, 255, 255, 0.15);
+          border-color: rgba(255, 255, 255, 0.55);
+          box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.12);
+        }
+
+        .btn-premium {
+          position: relative;
+          overflow: hidden;
+          background: linear-gradient(180deg, #162238 0%, #0b1221 100%);
+          box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.18),
+            0 1px 2px rgba(0, 0, 0, 0.22),
+            0 8px 20px -4px rgba(0, 0, 0, 0.35);
+          transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                      box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+                      background 0.25s ease;
+        }
+        .btn-premium::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(
+            110deg,
+            transparent 25%,
+            rgba(255, 255, 255, 0.14) 50%,
+            transparent 75%
+          );
+          transform: translateX(-120%);
+          transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .btn-premium:hover:not(:disabled) {
+          background: linear-gradient(180deg, #1d2d4a 0%, #0f1a2e 100%);
+          box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.22),
+            0 12px 24px -6px rgba(0, 0, 0, 0.45);
+          transform: translateY(-1px);
+        }
+        .btn-premium:hover:not(:disabled)::after {
+          transform: translateX(120%);
+        }
+        .btn-premium:active:not(:disabled) {
+          transform: translateY(0) scale(0.98);
         }
       `}</style>
 
-      {/* Main Container - STRICTLY FIXED 100DVH */}
-      <div className="fixed inset-0 h-dvh w-full overflow-hidden font-['Nunito',sans-serif] font-light bg-white flex flex-col md:block">
+      {/* Main Container - Fixed 100dvh */}
+      <div className="fixed inset-0 h-dvh w-full overflow-hidden font-questrial bg-black flex flex-col md:block">
         {/* Background Images */}
         <img
           src={mobileBg}
@@ -81,87 +143,97 @@ function Login() {
           alt="Desktop Background"
           className="absolute inset-0 w-full h-full object-cover z-0 pointer-events-none hidden md:block"
         />
+        <div
+          className="absolute inset-0 z-0 pointer-events-none"
+          style={{
+            background:
+              "radial-gradient(circle at 70% 45%, rgba(255,255,255,0.03) 0%, rgba(0,0,0,0.34) 100%)",
+          }}
+        />
 
-        {/* --- ABSOLUTE LOGO --- */}
-        {/* Floats perfectly above everything. */}
-        <div className="absolute top-0 left-0 p-5 md:p-8 w-full z-30 flex justify-center md:justify-start pointer-events-none">
-          <img
-            src={logo}
-            alt="Draftnaut"
-            className="h-12 mt-1 object-contain block md:hidden"
-          />
-          <img
-            src={logo}
-            alt="Draftnaut"
-            className="h-10 lg:h-16 ml-20 object-contain hidden md:block"
-          />
+        {/* Top Logo Header */}
+        <div className="relative md:absolute top-0 left-0 px-5 py-4 md:p-8 w-full z-30 flex justify-between items-center pointer-events-none shrink-0">
+          <button
+            type="button"
+            onClick={() => navigate("/")}
+            className="pointer-events-auto cursor-pointer hover:opacity-85 transition-opacity"
+          >
+            <img
+              src={whiteLogo}
+              alt="Draftonaut"
+              className="h-10 sm:h-11 object-contain block md:hidden"
+            />
+            <img
+              src={whiteLogo}
+              alt="Draftonaut"
+              className="h-12 lg:h-14 md:ml-10 lg:ml-16 object-contain hidden md:block"
+            />
+          </button>
         </div>
 
-        {/* --- DYNAMIC TEXT CONTAINER --- */}
-        {/* Mobile: justify-end and pb-6 push it perfectly close to the card. Desktop: Absolute right center */}
-        <div className="flex-1 flex flex-col justify-end pt-[12vh] pb-6 px-7 z-10 pointer-events-none md:absolute md:top-1/2 md:-translate-y-1/2 md:justify-center md:pt-0 md:pb-0 md:px-0 md:right-[8%] lg:right-[12%] md:w-auto">
-          <div className="flex flex-col items-start md:items-end text-left md:text-right text-[#0169FE]">
-            <h1 className="text-[3rem] sm:text-[5.5rem] md:text-[8rem] lg:text-[9.5rem] leading-[0.85] tracking-normal font-['Barlow_Condensed',sans-serif] font-light clip-type type-1">
+        {/* Hero Copy (Right on Desktop, Stacked above Card on Mobile) */}
+        <div
+          className="flex-1 flex flex-col justify-end pb-6 px-6 z-10 pointer-events-none md:absolute md:top-1/2 md:-translate-y-1/2 md:justify-center md:pb-0 md:px-0 md:right-[7%] lg:right-[11%] md:w-auto animate-enter"
+          style={{ animationDelay: "0.08s" }}
+        >
+          <div className="flex flex-col items-start md:items-end text-left md:text-right text-white">
+            <h1 className="text-[2.6rem] sm:text-[4.5rem] md:text-[6.5rem] lg:text-[6rem] leading-[0.9] tracking-tight drop-shadow-[0_4px_24px_rgba(0,0,0,0.28)]">
               FAST.
             </h1>
-            <h1 className="text-[3rem] sm:text-[5.5rem] md:text-[8rem] lg:text-[9.5rem] leading-[0.85]  tracking-normal font-['Barlow_Condensed',sans-serif] font-light clip-type type-2 mt-0.5">
+            <h1 className="text-[2.6rem] sm:text-[4.5rem] md:text-[6.5rem] lg:text-[6rem] leading-[0.9] tracking-tight mt-1 drop-shadow-[0_4px_24px_rgba(0,0,0,0.28)]">
               RELIABLE.
             </h1>
-            <h1 className="text-[3rem] sm:text-[5.5rems] md:text-[8rem] lg:text-[9.5rem] leading-[0.85]  tracking-normal font-['Barlow_Condensed',sans-serif] font-light clip-type type-3 mt-0.5">
+            <h1 className="text-[2.6rem] sm:text-[4.5rem] md:text-[6.5rem] lg:text-[6rem] leading-[0.9] tracking-tight mt-1 drop-shadow-[0_4px_24px_rgba(0,0,0,0.28)]">
               ACCURATE.
             </h1>
 
-            {/* Subtext Paragraph */}
-            <p className="text-[0.95rem] md:text-[1.1rem] lg:text-[1.3rem] leading-snug font-light mt-3 md:mt-5 clip-type type-4 text-[#0169FE] tracking-wide max-w-65 md:max-w-105 lg:max-w-xl whitespace-normal">
+            <p className="text-xs sm:text-sm md:text-base lg:text-lg leading-relaxed mt-3.5 md:mt-5 text-white/85 max-w-xs md:max-w-md">
               Built for CIDCO. Drafted in seconds.
             </p>
           </div>
         </div>
-        {/* ------------------------------- */}
 
-        {/* --- COMPACT LOGIN CARD --- */}
-        {/* Mobile: Locked to bottom, shrink-0. Desktop: Absolute left center */}
-        <div className="shrink-0 w-full z-20 pointer-events-auto md:absolute md:top-1/2 md:-translate-y-1/2 md:left-[8%] lg:left-[12%] md:w-95 lg:w-105">
+        {/* Glass Login Card (Bottom Sheet on Mobile, Floating Card on Desktop) */}
+        <div
+          className="shrink-0 w-full z-20 pointer-events-auto md:absolute md:top-1/2 md:-translate-y-1/2 md:left-[7%] lg:left-[11%] md:w-96 lg:w-105 animate-enter"
+          style={{ animationDelay: "0.14s" }}
+        >
           <form
             onSubmit={handleLogin}
             className="
-              bg-white md:bg-white/10 
-              md:backdrop-blur-md 
-              px-6 py-6 pb-8 md:p-8 lg:p-10
-              shadow-[0_-20px_40px_rgba(0,0,0,0.08)] md:shadow-2xl 
-              rounded-t-4xl md:rounded-none 
-              flex flex-col
-              w-full
+              glass-card
+              px-6 py-6 pb-7 md:p-8 lg:p-10
+              rounded-t-3xl md:rounded-2xl
+              flex flex-col w-full
             "
           >
-            {/* Logo inside Form (Desktop Only, since mobile is pinned top) */}
-            <div className="hidden md:flex justify-start w-full mb-6">
-              <img src={logo} alt="Draftnaut" className="h-8 object-contain" />
+            <div className="mb-5">
+              <h2 className="text-xl md:text-2xl text-white tracking-tight">
+                Welcome back
+              </h2>
+              <p className="text-xs md:text-[13px] text-white/70 mt-0.5">
+                Sign in to access your drafts and client workspace.
+              </p>
             </div>
 
             {/* Email */}
-            <div className="mb-3 md:mb-4">
-              <label className="block md:hidden text-[11px] text-[#0169FE] mb-1 ml-1 font-light tracking-wide">
-                Email
+            <div className="mb-3.5">
+              <label className="block text-[11px] text-white/75 uppercase tracking-wider mb-1">
+                Email Address
               </label>
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="Email Address"
-                className="
-                  w-full px-4 outline-none transition h-11 md:h-12 bg-white border border-gray-200 md:border-[#0169FE]
-                  rounded-none text-[#0169FE] font-light text-[14px] md:text-[15px]
-                  placeholder:text-[#0169FE]/50 md:placeholder:text-[#0169FE]
-                  focus:border-[#0169FE] md:focus:border-white/50
-                "
+                placeholder="name@company.com"
+                className="glass-input w-full px-3.5 outline-none transition-all h-11 md:h-12 rounded-xl text-[14px] md:text-[15px]"
               />
             </div>
 
             {/* Password */}
-            <div className="mb-4 md:mb-5">
-              <label className="block md:hidden text-[11px] text-[#0169FE] mb-1 ml-1 font-light tracking-wide">
+            <div className="mb-4">
+              <label className="block text-[11px] text-white/75 uppercase tracking-wider mb-1">
                 Password
               </label>
               <input
@@ -169,31 +241,32 @@ function Login() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Password"
-                className="
-                  w-full px-4 outline-none transition h-11 md:h-12 bg-white border border-gray-200 md:border-[#0169FE]
-                  rounded-none text-[#0169FE] font-light text-[14px] md:text-[15px]
-                  placeholder:text-[#0169FE]/50 md:placeholder:text-[#0169FE]
-                  focus:border-[#0169FE] md:focus:border-white/50
-                "
+                placeholder="Enter your password"
+                className="glass-input w-full px-3.5 outline-none transition-all h-11 md:h-12 rounded-xl text-[14px] md:text-[15px]"
               />
             </div>
 
+            {errorMsg && (
+              <div className="mb-4 px-3.5 py-2.5 rounded-xl bg-red-500/20 border border-red-300/40 text-xs text-red-100 backdrop-blur-sm">
+                {errorMsg}
+              </div>
+            )}
+
             {/* Remember + Forgot */}
-            <div className="flex justify-between items-center text-[11px] md:text-[12px] text-gray-500 md:text-[#0169FE] mb-5 md:mb-6 px-1 md:px-0 font-light">
-              <label className="flex items-center gap-2 cursor-pointer">
+            <div className="flex justify-between items-center text-xs text-white/75 mb-5">
+              <label className="flex items-center gap-2 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={remember}
                   onChange={() => setRemember(!remember)}
-                  className="w-3.5 h-3.5 rounded-sm text-[#0169FE] border-gray-300 focus:ring-[#0169FE] focus:ring-1 md:focus:ring-0"
+                  className="w-3.5 h-3.5 rounded accent-white cursor-pointer"
                 />
-                Remember me
+                <span>Remember me</span>
               </label>
 
               <button
                 type="button"
-                className="text-[#0169FE] hover:underline md:hover:no-underline md:hover:text-white/80 transition tracking-wide"
+                className="text-white/90 hover:text-white hover:underline transition cursor-pointer"
               >
                 Forgot password?
               </button>
@@ -203,28 +276,42 @@ function Login() {
             <button
               type="submit"
               disabled={loading}
-              className="
-                  w-full transition h-11 md:h-12 bg-[#0169FE] md:bg-white text-white md:text-[#0169FE]
-                  rounded-none font-light text-[14px] md:text-[15px] tracking-wide
-                  hover:bg-[#0156d8] md:hover:bg-gray-100
-                "
+              className="btn-premium group w-full h-11 md:h-12 rounded-xl border border-white/20 text-white text-sm tracking-wide flex items-center justify-center gap-2 cursor-pointer select-none disabled:opacity-70"
             >
-              {loading ? "Signing In..." : "Sign in"}
+              <span className="relative z-10">
+                {loading ? "Signing In..." : "Sign in"}
+              </span>
+              {!loading && (
+                <svg
+                  className="relative z-10 w-4 h-4 text-white/80 transition-transform duration-300 ease-out group-hover:translate-x-1 group-hover:text-white"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  strokeWidth="1.9"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M5 12h14M13 6l6 6-6 6"
+                  />
+                </svg>
+              )}
             </button>
 
-            {/* --- MOBILE ONLY: Social Logins --- */}
+            {/* Mobile Social Logins */}
             <div className="block md:hidden">
               <div className="flex items-center my-4">
-                <hr className="grow border-gray-100" />
-                <span className="px-4 text-[11px] text-gray-400 font-light tracking-wide">
-                  Sign in with
+                <hr className="grow border-white/20" />
+                <span className="px-3 text-[11px] text-white/60">
+                  Or continue with
                 </span>
-                <hr className="grow border-gray-100" />
+                <hr className="grow border-white/20" />
               </div>
-              <div className="flex justify-center gap-4">
+              <div className="flex justify-center gap-3.5">
                 <button
                   type="button"
-                  className="w-10 h-10 flex items-center justify-center rounded-full bg-white shadow-sm border border-gray-100 text-[#EA4335] hover:bg-gray-50 transition"
+                  aria-label="Sign in with Google"
+                  className="w-10 h-10 flex items-center justify-center rounded-xl bg-white/12 border border-white/25 text-white hover:bg-white/20 transition cursor-pointer backdrop-blur-md"
                 >
                   <svg
                     className="w-4 h-4"
@@ -236,7 +323,8 @@ function Login() {
                 </button>
                 <button
                   type="button"
-                  className="w-10 h-10 flex items-center justify-center rounded-full bg-black shadow-sm text-white hover:bg-gray-800 transition"
+                  aria-label="Sign in with Apple"
+                  className="w-10 h-10 flex items-center justify-center rounded-xl bg-white/12 border border-white/25 text-white hover:bg-white/20 transition cursor-pointer backdrop-blur-md"
                 >
                   <svg
                     className="w-4 h-4"
@@ -249,11 +337,11 @@ function Login() {
               </div>
             </div>
 
-            <p className="text-center md:text-left text-[11px] md:text-[13px] text-gray-500 md:text-white mt-4 md:mt-6 font-light tracking-wide pb-2 md:pb-0">
-              Don't have an account?
+            <p className="text-center md:text-left text-xs md:text-[13px] text-white/75 mt-5">
+              Don&apos;t have an account?
               <Link
                 to="/signup"
-                className="ml-1.5 text-[#0169FE] md:text-white hover:underline font-light"
+                className="ml-1.5 text-white hover:underline font-medium"
               >
                 Register
               </Link>

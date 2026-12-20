@@ -1,6 +1,7 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import bgImage from "../assets/pcbg.png";
-import logo from "../assets/logo.png";
+import whiteLogo from "../assets/wlogo.png";
 
 const PLANS = [
   {
@@ -66,8 +67,9 @@ const FEATURES = [
 ];
 
 function Pricing() {
+  const navigate = useNavigate();
   const [showPopup, setShowPopup] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState(PLANS[2]); // Default to 6M on mobile & popup
+  const [selectedPlan, setSelectedPlan] = useState(PLANS[2]);
 
   const handleSelectPlan = (plan) => {
     setSelectedPlan(plan);
@@ -78,47 +80,77 @@ function Pricing() {
     <>
       <style>
         {`
-          @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500;600;700&display=swap');
+          @import url('https://fonts.googleapis.com/css2?family=Questrial&display=swap');
 
-          /* Font Setup */
-          .font-agrandir {
-            font-family: 'PP Agrandir', "Futura PT", system-ui, sans-serif;
-            font-weight: 300;
+          .font-questrial {
+            font-family: "Questrial", system-ui, -apple-system, sans-serif;
+            font-weight: 400;
           }
-          
-          .font-barlow-condensed {
-            font-family: 'Barlow Condensed', sans-serif;
+          * {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
           }
 
-          /* CLIP-TYPE ANIMATIONS */
-          @keyframes clipReveal {
-            0% { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); }
-            100% { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+          @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
           }
-          .clip-type {
-            display: inline-block;
-            clip-path: polygon(0 0, 0 0, 0 100%, 0 100%);
+          .animate-enter {
+            animation: fadeSlideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
           }
-          
-          .type-1 { animation: clipReveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.15s forwards; }
-          .type-2 { animation: clipReveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.35s forwards; }
-          .type-3 { animation: clipReveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.55s forwards; }
-          .type-4 { animation: clipReveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.75s forwards; }
-          
-          /* Fade in for the pricing cards */
-          .animate-fade-in {
-            animation: fadeIn 0.8s ease-out 0.5s forwards;
-            opacity: 0;
+
+          @keyframes modalPop {
+            from { opacity: 0; transform: translateY(12px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
           }
-          @keyframes fadeIn {
-            to { opacity: 1; }
+          .animate-modal {
+            animation: modalPop 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+          }
+
+          .btn-premium {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(180deg, #162238 0%, #0b1221 100%);
+            box-shadow:
+              inset 0 1px 0 rgba(255, 255, 255, 0.14),
+              0 1px 2px rgba(0, 0, 0, 0.18),
+              0 6px 16px -4px rgba(11, 18, 33, 0.28);
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                        box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+                        background 0.25s ease;
+          }
+          .btn-premium::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+              110deg,
+              transparent 25%,
+              rgba(255, 255, 255, 0.12) 50%,
+              transparent 75%
+            );
+            transform: translateX(-120%);
+            transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+          }
+          .btn-premium:hover {
+            background: linear-gradient(180deg, #1d2d4a 0%, #0f1a2e 100%);
+            box-shadow:
+              inset 0 1px 0 rgba(255, 255, 255, 0.18),
+              0 10px 22px -6px rgba(11, 18, 33, 0.42);
+            transform: translateY(-1px);
+          }
+          .btn-premium:hover::after {
+            transform: translateX(120%);
+          }
+          .btn-premium:active {
+            transform: translateY(0) scale(0.98);
           }
         `}
       </style>
 
       {/* Main Container: Strictly Fixed 100dvh with Zero Scroll */}
-      <div className="fixed inset-0 w-full h-dvh overflow-hidden flex flex-col justify-between select-none">
-        {/* ORIGINAL BACKGROUND IMAGE - 100% Visible */}
+      <div className="fixed inset-0 w-full h-dvh overflow-hidden flex flex-col justify-between select-none font-questrial bg-black">
+        {/* Background Image */}
         <div
           className="absolute inset-0 z-0 pointer-events-none"
           style={{
@@ -128,35 +160,73 @@ function Pricing() {
             backgroundRepeat: "no-repeat",
           }}
         />
+        <div
+          className="absolute inset-0 z-0 pointer-events-none"
+          style={{
+            background:
+              "radial-gradient(circle at 50% 35%, rgba(255,255,255,0.03) 0%, rgba(0,0,0,0.28) 100%)",
+          }}
+        />
 
         {/* CONTENT WRAPPER */}
-        <div className="relative z-10 w-full h-full max-w-335 mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-5 lg:py-6 flex flex-col justify-between">
-          {/* ================= TOP SECTION: LOGO + CENTER HEADLINE ================= */}
-          <div className="relative w-full flex flex-col items-center shrink-0">
-            {/* Logo: Top-Left on Desktop, Top-Center on Mobile */}
-            <img
-              src={logo}
-              alt="Logo"
-              className="h-8 sm:h-10 lg:h-16 object-contain lg:absolute lg:left-0 lg:top-1 mb-1.5 lg:mb-0"
-            />
+        <div className="relative z-10 w-full h-full max-w-330 mx-auto px-4 sm:px-6 lg:px-10 py-4 sm:py-5 lg:py-6 flex flex-col justify-between">
+          {/* ================= TOP BAR: LOGO + BACK ================= */}
+          <div className="w-full flex items-center justify-between shrink-0 animate-enter">
+            <button
+              type="button"
+              onClick={() => navigate("/")}
+              title="Back to Dashboard"
+              className="cursor-pointer hover:opacity-85 transition-opacity"
+            >
+              <img
+                src={whiteLogo}
+                alt="Draftonaut"
+                className="h-9 sm:h-11 lg:h-12 w-auto max-w-50 object-contain object-left select-none"
+              />
+            </button>
 
-            {/* UPGRADE FOR MORE ACCESS - Center Top in Barlow Condensed */}
-            <h1 className="text-[#0169fe] text-[2.2rem] sm:text-5xl lg:text-[3.75rem] mt-15 leading-[0.9] tracking-wide font-barlow-condensed font-light uppercase flex flex-wrap justify-center gap-x-2 sm:gap-x-3 text-center">
-              <span className="clip-type type-1">UPGRADE</span>
-              <span className="clip-type type-2">FOR MORE</span>
-              <span className="clip-type type-3">ACCESS</span>
+            <button
+              type="button"
+              onClick={() => navigate("/")}
+              className="group inline-flex items-center gap-2 text-xs text-white/85 hover:text-white bg-white/8 hover:bg-white/16 border border-white/15 px-4 py-2 rounded-xl transition-all cursor-pointer"
+            >
+              <svg
+                className="w-3.5 h-3.5 transition-transform duration-200 group-hover:-translate-x-0.5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                strokeWidth="2"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M19 12H5M11 6l-6 6 6 6"
+                />
+              </svg>
+              <span>Dashboard</span>
+            </button>
+          </div>
+
+          {/* ================= CENTER HEADLINE ================= */}
+          <div
+            className="w-full flex flex-col items-center text-center shrink-0 my-1 sm:my-2 animate-enter"
+            style={{ animationDelay: "0.06s" }}
+          >
+            <h1 className="text-white text-3xl sm:text-4xl lg:text-[2.85rem] leading-tight tracking-[-0.02em] font-normal drop-shadow-[0_2px_18px_rgba(0,0,0,0.28)]">
+              Upgrade for More Access
             </h1>
-
-            {/* Subtitle */}
-            <p className="font-agrandir text-[10px] sm:text-xs text-gray-700 mt-1 sm:mt-1.5 max-w-md text-center clip-type type-4">
+            <p className="text-white/75 text-xs sm:text-[13.5px] mt-1.5 max-w-md">
               Cancel at any time. By subscribing, you agree to our terms of
               service and privacy policy.
             </p>
           </div>
 
           {/* ================= MOBILE ONLY: ZERO-SCROLL PLAN SWITCHER ================= */}
-          <div className="flex lg:hidden justify-center w-full my-1.5 shrink-0 z-20">
-            <div className="grid grid-cols-4 gap-1 bg-[#F3F4F6]/95 backdrop-blur-md p-1 rounded-full border border-gray-200/80 shadow-sm w-full max-w-85">
+          <div
+            className="flex lg:hidden justify-center w-full my-1.5 shrink-0 z-20 animate-enter"
+            style={{ animationDelay: "0.1s" }}
+          >
+            <div className="grid grid-cols-4 gap-1 bg-white/12 backdrop-blur-md p-1 rounded-xl border border-white/20 w-full max-w-85">
               {PLANS.map((plan) => {
                 const active = selectedPlan.id === plan.id;
                 return (
@@ -164,10 +234,10 @@ function Pricing() {
                     key={plan.id}
                     type="button"
                     onClick={() => setSelectedPlan(plan)}
-                    className={`py-1.5 rounded-full font-barlow-condensed text-sm tracking-wider font-semibold transition-all ${
+                    className={`py-1.5 rounded-lg text-xs tracking-wide transition-all cursor-pointer ${
                       active
-                        ? "bg-[#0B0C14] text-white shadow"
-                        : "text-gray-700 hover:text-black"
+                        ? "bg-white text-[#0B1221] shadow-sm"
+                        : "text-white/80 hover:text-white"
                     }`}
                   >
                     {plan.shortLabel}
@@ -177,10 +247,13 @@ function Pricing() {
             </div>
           </div>
 
-          {/* ================= PRICING CARDS (1 Card on Mobile, 4 Cards on Desktop) ================= */}
-          <div className="w-full grow flex items-center justify-center animate-fade-in overflow-hidden">
-            {/* MOBILE SINGLE CARD VIEW (Fits 100% on phone screen without scrolling) */}
-            <div className="w-full max-w-87.5 lg:hidden">
+          {/* ================= PRICING CARDS ================= */}
+          <div
+            className="w-full grow flex items-center justify-center overflow-hidden animate-enter"
+            style={{ animationDelay: "0.14s" }}
+          >
+            {/* MOBILE SINGLE CARD VIEW */}
+            <div className="w-full max-w-90 lg:hidden">
               <PricingCard
                 plan={selectedPlan}
                 onSelect={() => handleSelectPlan(selectedPlan)}
@@ -201,49 +274,85 @@ function Pricing() {
         </div>
       </div>
 
-      {/* ULTRA CLEAN CONTACT POPUP MODAL (Zero Rounding) */}
+      {/* CONTACT POPUP MODAL */}
       {showPopup && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm px-4">
-          <div className="bg-white p-8 md:p-12 border border-gray-200 rounded-none max-w-[320px] md:max-w-sm w-full flex flex-col items-center text-center shadow-2xl">
-            <h3 className="text-3xl md:text-4xl font-barlow-condensed text-gray-900 mb-4 tracking-widest">
-              CONTACT US
+        <div
+          onClick={() => setShowPopup(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-md px-4 font-questrial"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white p-7 sm:p-8 border border-slate-200/80 rounded-2xl max-w-sm w-full flex flex-col items-center text-center shadow-2xl animate-modal relative"
+          >
+            <button
+              type="button"
+              onClick={() => setShowPopup(false)}
+              aria-label="Close"
+              className="absolute top-4 right-4 w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors cursor-pointer"
+            >
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+            </button>
+
+            <span className="text-[11px] uppercase tracking-widest text-slate-500 bg-slate-100 px-3 py-1 rounded-full mb-3">
+              {selectedPlan.name}
+            </span>
+
+            <h3 className="text-2xl text-[#0F172A] tracking-tight mb-2">
+              Contact Us to Upgrade
             </h3>
 
-            <div className="w-12 h-0.5 bg-[#a685ed] mb-6"></div>
-
-            <p className="font-agrandir text-gray-600 mb-8 text-xs md:text-sm px-2">
-              To upgrade to the {selectedPlan.name} (₹{selectedPlan.price}
+            <p className="text-slate-500 mb-6 text-xs sm:text-sm leading-relaxed">
+              To activate the {selectedPlan.name} (₹{selectedPlan.price}
               {selectedPlan.totalSaving
                 ? ` — Save ₹${selectedPlan.totalSaving}`
                 : ""}
-              ), please reach out to our team directly.
+              ), reach out to our team directly.
             </p>
 
-            <div className="w-full flex flex-col gap-6 mb-10">
-              <div className="text-center">
-                <p className="font-agrandir text-[10px] md:text-xs text-gray-400 uppercase tracking-widest mb-1">
+            <div className="w-full space-y-3 mb-7">
+              <a
+                href="tel:+918976501705"
+                className="block w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-slate-300 transition-colors"
+              >
+                <p className="text-[10px] text-slate-400 uppercase tracking-widest mb-0.5">
                   Call Us
                 </p>
-                <p className="font-barlow-condensed text-xl md:text-2xl text-gray-900 tracking-wider">
+                <p className="text-base text-[#0F172A] tracking-wide">
                   +91 8976501705
                 </p>
-              </div>
+              </a>
 
-              <div className="text-center">
-                <p className="font-agrandir text-[10px] md:text-xs text-gray-400 uppercase tracking-widest mb-1">
+              <a
+                href="mailto:Draftonautai@gmail.com"
+                className="block w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-slate-300 transition-colors"
+              >
+                <p className="text-[10px] text-slate-400 uppercase tracking-widest mb-0.5">
                   Email Us
                 </p>
-                <p className="font-barlow-condensed text-lg md:text-xl text-gray-900 tracking-wide">
+                <p className="text-base text-[#0F172A]">
                   Draftonautai@gmail.com
                 </p>
-              </div>
+              </a>
             </div>
 
             <button
+              type="button"
               onClick={() => setShowPopup(false)}
-              className="w-full bg-transparent border border-gray-900 text-gray-900 rounded-none py-2.5 text-base md:text-lg font-barlow-condensed tracking-[0.2em] hover:bg-gray-900 hover:text-white transition-colors duration-300"
+              className="btn-premium w-full py-2.5 rounded-xl border border-slate-800/80 text-sm text-white tracking-wide cursor-pointer"
             >
-              CLOSE
+              Close
             </button>
           </div>
         </div>
@@ -252,73 +361,94 @@ function Pricing() {
   );
 }
 
-/* ================= REUSABLE REFERENCE-STYLE PRICING CARD ================= */
+/* ================= PRICING CARD ================= */
 function PricingCard({ plan, onSelect }) {
   return (
-    <div className="bg-[#F3F4F6]/95 backdrop-blur-md rounded-3xl p-2 flex flex-col justify-between border border-white/80 shadow-[0_8px_30px_rgba(0,0,0,0.06)] hover:shadow-[0_14px_36px_rgba(0,0,0,0.1)] transition-all duration-300">
-      {/* INNER WHITE TOP CARD (Matches reference image) */}
-      <div className="bg-white rounded-[18px] p-4 xl:p-5 shadow-[0_4px_20px_rgba(0,0,0,0.04)] flex flex-col justify-between">
+    <div
+      className={`rounded-2xl p-2 flex flex-col justify-between transition-all duration-300 ${
+        plan.featured
+          ? "bg-white/98 border-2 border-white shadow-[0_20px_50px_rgba(0,0,0,0.28)] lg:-translate-y-1"
+          : "bg-white/92 backdrop-blur-xl border border-white/60 shadow-[0_12px_32px_rgba(0,0,0,0.16)] hover:bg-white/98"
+      }`}
+    >
+      {/* INNER TOP SECTION */}
+      <div className="bg-slate-50/80 rounded-xl p-4 xl:p-5 border border-slate-200/70 flex flex-col justify-between">
         <div>
-          {/* Plan Title & Total Savings Badge */}
-          <div className="flex items-center justify-between gap-1.5 mb-1.5">
-            <h2 className="font-barlow-condensed text-2xl xl:text-[1.6rem] font-semibold text-gray-900 tracking-wide leading-none">
+          {/* Plan Title & Savings Badge */}
+          <div className="flex items-center justify-between gap-2 mb-1.5">
+            <h2 className="text-lg xl:text-xl text-[#0F172A] tracking-tight leading-snug">
               {plan.name}
             </h2>
             {plan.badge && (
-              <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-barlow-condensed font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0">
+              <span className="bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-[10.5px] px-2.5 py-0.5 rounded-full shrink-0">
                 {plan.badge}
               </span>
             )}
           </div>
 
-          {/* Subtitle */}
-          <p className="font-agrandir text-[11px] text-gray-500 leading-snug mb-3">
+          <p className="text-xs text-slate-500 leading-relaxed mb-4">
             Perfect for growing businesses and freelancers, taking your projects
             to the next level.
           </p>
 
-          {/* Price & Strikethrough Original Price */}
-          <div className="flex items-baseline gap-1.5 mb-1">
-            <span className="font-barlow-condensed text-3xl xl:text-[2.35rem] font-bold text-gray-900 leading-none">
+          {/* Price Row */}
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-3xl xl:text-[2.2rem] text-[#0F172A] tracking-tight leading-none">
               ₹{plan.price}
             </span>
-            <span className="font-agrandir text-xs font-medium text-gray-700">
-              {plan.duration}
-            </span>
+            <span className="text-xs text-slate-500">{plan.duration}</span>
             {plan.originalPrice && (
-              <span className="font-barlow-condensed text-sm text-gray-400 line-through ml-auto">
+              <span className="text-xs text-slate-400 line-through ml-auto">
                 ₹{plan.originalPrice}
               </span>
             )}
           </div>
+
+          <p className="text-[11px] text-slate-400 mt-1.5">
+            Effective ₹{plan.effectiveMonthly}/mo
+            {plan.perMonthSaving ? ` • Save ₹${plan.perMonthSaving}/mo` : ""}
+          </p>
         </div>
 
-        {/* Rounded Pill CTA Button matching reference image */}
+        {/* CTA Button */}
         <button
+          type="button"
           onClick={onSelect}
-          className={`w-full py-2.5 px-4 mt-5 rounded-full font-agrandir text-sm font-normal transition-all duration-200 flex items-center justify-center gap-1.5 ${
+          className={`group w-full py-2.5 px-4 mt-5 rounded-xl text-[13.5px] tracking-wide flex items-center justify-center gap-2 cursor-pointer select-none transition-all duration-200 ${
             plan.featured
-              ? "bg-[#0169fe] text-white shadow-[0_6px_16px_rgba(11,12,20,0.22)] hover:text-[#0169fe] hover:bg-white"
-              : "bg-[#F3F4F6] text-gray-900 hover:bg-[#0169fe] hover:text-[#ffffff]"
+              ? "btn-premium text-white border border-slate-800/80"
+              : "bg-white text-[#0B1221] border border-slate-200/90 hover:border-[#0B1221] hover:bg-[#0B1221] hover:text-white"
           }`}
         >
-          <span>Get Started</span>
-          <span className="text-sm leading-none">→</span>
+          <span className="relative z-10">Get Started</span>
+          <svg
+            className="relative z-10 w-4 h-4 transition-transform duration-250 group-hover:translate-x-1"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+            strokeWidth="1.9"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M5 12h14M13 6l6 6-6 6"
+            />
+          </svg>
         </button>
       </div>
 
-      {/* BOTTOM GRAY SECTION: FEATURES LIST */}
-      <div className="px-3.5 pt-3.5 pb-2.5 flex-1 flex flex-col justify-between">
+      {/* BOTTOM FEATURES LIST */}
+      <div className="px-3.5 pt-4 pb-3 flex-1 flex flex-col justify-between">
         <div>
-          <p className="font-barlow-condensed text-[11px] font-semibold uppercase tracking-[0.14em] text-gray-400 mb-2.5">
-            EVERYTHING INCLUDED
+          <p className="text-[10.5px] uppercase tracking-widest text-slate-400 mb-3">
+            Everything Included
           </p>
 
-          <ul className="space-y-2">
+          <ul className="space-y-2.5">
             {FEATURES.map((feature, index) => (
-              <li key={index} className="flex items-center gap-2">
+              <li key={index} className="flex items-center gap-2.5">
                 <CheckCircleIcon />
-                <span className="font-agrandir text-[11.5px] text-gray-700 leading-tight">
+                <span className="text-[12.5px] text-slate-700 leading-tight">
                   {feature}
                 </span>
               </li>
@@ -332,10 +462,9 @@ function PricingCard({ plan, onSelect }) {
 
 export default Pricing;
 
-/* Solid Dark Circle Check Icon matching the reference image */
 const CheckCircleIcon = () => (
   <svg
-    className="w-4 h-4 text-[#0B0C14] shrink-0"
+    className="w-4 h-4 text-[#0B1221] shrink-0"
     viewBox="0 0 24 24"
     fill="currentColor"
   >

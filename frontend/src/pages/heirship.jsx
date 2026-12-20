@@ -1,11 +1,8 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 
-// Updated to match your inspo code background and logo
 import bgImage from "../assets/pcbg.png";
-import logo from "../assets/logo.png";
-
-// ---> NEW: Import your template file here!
+import whiteLogo from "../assets/wlogo.png";
 import { heirshipTemplate } from "../templates/heirshipTemplate";
 
 // =========================================================================
@@ -45,7 +42,7 @@ const formatDotDate = (dateString) => {
 };
 
 // =========================================================================
-// 1. REUSABLE PREMIUM INPUT COMPONENTS (SHARP CORNERS)
+// REUSABLE FORM PRIMITIVES
 // =========================================================================
 const InputField = ({
   label,
@@ -65,7 +62,7 @@ const InputField = ({
 
     return (
       <div className={className}>
-        <label className="block mb-1.5 text-[10px] font-poppins font-medium text-slate-500 uppercase tracking-wider">
+        <label className="block text-[11px] text-slate-600 uppercase tracking-wider mb-1">
           {label}
         </label>
         <div className="relative">
@@ -74,10 +71,10 @@ const InputField = ({
             value={displayValue || ""}
             readOnly
             placeholder={placeholder || "Select a date..."}
-            className="font-poppins w-full h-11 px-4 text-sm border-[0.5px] border-slate-200 bg-white text-slate-800 outline-none rounded-none cursor-pointer focus:border-[#8D81F2] transition-all duration-200 shadow-sm"
+            className="font-questrial w-full bg-white border border-slate-200/90 pl-3 pr-9 py-2 rounded-lg text-[13.5px] text-[#0F172A] outline-none placeholder:text-slate-400 cursor-pointer focus:border-[#0B1221] focus:ring-2 focus:ring-[#0B1221]/10 transition-all"
           />
           <svg
-            className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#8D81F2] pointer-events-none"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -85,14 +82,14 @@ const InputField = ({
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
-              strokeWidth={1.5}
+              strokeWidth={1.6}
               d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
             />
           </svg>
           <input
             type="date"
             name={name}
-            value={value}
+            value={value || ""}
             onChange={onChange}
             className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
           />
@@ -103,20 +100,20 @@ const InputField = ({
 
   return (
     <div className={className}>
-      <label className="block mb-1.5 text-[10px] font-poppins font-medium text-slate-500 uppercase tracking-wider">
+      <label className="block text-[11px] text-slate-600 uppercase tracking-wider mb-1">
         {label}
       </label>
       <input
         type={type}
         name={name}
-        value={value}
+        value={value || ""}
         onChange={onChange}
         placeholder={placeholder}
         readOnly={readOnly}
-        className={`font-poppins w-full h-11 px-4 text-sm border-[0.5px] text-slate-800 outline-none rounded-none transition-all duration-200 shadow-sm ${
+        className={`font-questrial w-full px-3 py-2 rounded-lg text-[13.5px] border outline-none transition-all placeholder:text-slate-400 ${
           readOnly
-            ? "bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed font-medium"
-            : "bg-white border-slate-200 focus:border-[#8D81F2] hover:border-slate-300"
+            ? "bg-slate-100/80 border-slate-200 text-slate-500 cursor-not-allowed"
+            : "bg-white border-slate-200/90 text-[#0F172A] focus:border-[#0B1221] focus:ring-2 focus:ring-[#0B1221]/10"
         }`}
       />
     </div>
@@ -132,20 +129,19 @@ const SelectField = ({
   className = "",
 }) => (
   <div className={className}>
-    <label className="block mb-1.5 text-[10px] font-poppins font-medium text-slate-500 uppercase tracking-wider">
+    <label className="block text-[11px] text-slate-600 uppercase tracking-wider mb-1">
       {label}
     </label>
     <select
       name={name}
       value={value}
       onChange={onChange}
-      className="font-poppins w-full h-11 px-4 text-sm border-[0.5px] border-slate-200 bg-white text-slate-800 outline-none rounded-none transition-all duration-200 focus:border-[#8D81F2] hover:border-slate-300 cursor-pointer appearance-none shadow-sm"
+      className="font-questrial w-full bg-white border border-slate-200/90 pl-3 pr-8 py-2 rounded-lg text-[13.5px] text-[#0F172A] outline-none focus:border-[#0B1221] focus:ring-2 focus:ring-[#0B1221]/10 transition-all cursor-pointer appearance-none"
       style={{
-        backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E")`,
+        backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E")`,
         backgroundRepeat: "no-repeat",
-        backgroundPosition: "right 1rem center",
-        backgroundSize: "1.2em 1.2em",
-        paddingRight: "2.5rem",
+        backgroundPosition: "right 0.65rem center",
+        backgroundSize: "1em 1em",
       }}
     >
       <option value="" disabled>
@@ -160,23 +156,30 @@ const SelectField = ({
   </div>
 );
 
-const SectionHeader = ({ number, title }) => (
-  <div className="flex items-center mb-5 animate-on-scroll">
-    <div className="w-6 h-6 bg-[#8D81F2] text-white flex items-center justify-center font-medium rounded-none mr-3 text-xs">
+const SectionHeader = ({ id, number, title }) => (
+  <div id={id} className="scroll-mt-4 flex items-center gap-2.5 mb-2.5">
+    <span className="w-5 h-5 rounded-full bg-[#0B1221] text-white text-[11px] flex items-center justify-center shrink-0">
       {number}
-    </div>
-    <h2 className="text-xl sm:text-2xl font-pp-agrandir font-medium text-slate-900 tracking-tight">
-      {title}
-    </h2>
+    </span>
+    <h2 className="text-[16px] text-[#0F172A] tracking-tight">{title}</h2>
   </div>
 );
 
+const SECTIONS = [
+  { id: "sec-applicants", number: "1", label: "Legal Heirs / Applicants" },
+  { id: "sec-deceased", number: "2", label: "Deceased Owner Details" },
+  { id: "sec-property", number: "3", label: "Property Information" },
+  { id: "sec-court", number: "4", label: "Court Order Details" },
+  { id: "sec-execution", number: "5", label: "Execution Details" },
+  { id: "sec-authority", number: "6", label: "Authority Letter" },
+];
+
 // =========================================================================
-// 2. MAIN HEIRSHIP COMPONENT
+// MAIN HEIRSHIP COMPONENT
 // =========================================================================
 function NewHeirship() {
   const navigate = useNavigate();
-  const scrollRef = useRef(null); // Ref for precise scroll tracking
+  const scrollRef = useRef(null);
 
   const [applicants, setApplicants] = useState([
     { title: "", fullName: "", age: "", panCard: "" },
@@ -195,7 +198,7 @@ function NewHeirship() {
 
   const [property, setProperty] = useState({
     fullAddress: "",
-    hasCidcoApp: false, // New Boolean for CIDCO Toggle
+    hasCidcoApp: false,
     cidcoAppNumber: "",
     cidcoAppDate: "",
   });
@@ -209,20 +212,11 @@ function NewHeirship() {
 
   const [authority, setAuthority] = useState({
     isGranted: false,
-    title: "", // New Title Field
+    title: "",
     fullName: "",
     address: "",
     mobileNumber: "",
   });
-
-  // =========================================================================
-  // USER CUSTOM GRADIENT STYLE
-  // =========================================================================
-  const gradientStyle = {
-    backgroundColor: "#8D81F2",
-    backgroundImage:
-      "linear-gradient(311deg, rgba(141, 129, 242, 1) 0%, rgba(255, 255, 255, 1) 100%)",
-  };
 
   const executionPlaces = [
     "Vashi, Navi Mumbai",
@@ -242,37 +236,10 @@ function NewHeirship() {
     "Kalamboli, Navi Mumbai",
   ];
 
-  // =========================================================================
-  // SCROLL ANIMATION OBSERVER
-  // =========================================================================
-  useEffect(() => {
-    const observerOptions = {
-      root: scrollRef.current,
-      rootMargin: "50px",
-      threshold: 0.1,
-    };
-
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("is-visible");
-          observer.unobserve(entry.target);
-        }
-      });
-    }, observerOptions);
-
-    const elements = document.querySelectorAll(
-      ".animate-on-scroll:not(.is-visible)",
-    );
-    elements.forEach((el) => observer.observe(el));
-
-    return () => observer.disconnect();
-  }, [
-    applicants.length,
-    deceasedList.length,
-    property.hasCidcoApp,
-    authority.isGranted,
-  ]);
+  const scrollToSection = (id) => {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const handleObjectChange = (e, state, setState) =>
     setState({ ...state, [e.target.name]: e.target.value });
@@ -283,13 +250,14 @@ function NewHeirship() {
     );
     setState(updatedArray);
   };
+
   const addField = (state, setState, defaultObject) =>
     setState([...state, defaultObject]);
+
   const removeField = (index, state, setState) =>
     setState(state.filter((_, i) => i !== index));
 
   const handleContinue = () => {
-    // 1. Grammar calculations
     const isPluralApp = applicants.length > 1;
     const applicantGrammar = {
       subject: isPluralApp ? "We" : "I",
@@ -331,7 +299,6 @@ function NewHeirship() {
       dateOfDeathFormatted: formatDotDate(d.dateOfDeath),
     }));
 
-    // 2. Data payload
     const finalData = {
       applicants,
       commonAddress,
@@ -346,7 +313,6 @@ function NewHeirship() {
       grammar: { app: applicantGrammar, dec: deceasedGrammar },
     };
 
-    // 3. GENERATE THE HTML USING TEMPLATE
     const generatedHTML = heirshipTemplate(finalData);
 
     const documentsArray = [
@@ -364,72 +330,74 @@ function NewHeirship() {
     <>
       <style>
         {`
-          @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap');
+          @import url('https://fonts.googleapis.com/css2?family=Questrial&display=swap');
 
-          /* Font Setup */
-          .font-futura {
-            font-family: "Futura PT", system-ui, -apple-system, sans-serif;
+          .font-questrial {
+            font-family: "Questrial", system-ui, -apple-system, sans-serif;
+            font-weight: 400;
           }
-          .font-poppins {
-            font-family: 'Poppins', sans-serif;
+          * {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
           }
-          .font-pp-agrandir {
-            font-family: 'PP Agrandir', "Futura PT", system-ui, sans-serif;
-          }
-          
-          .custom-slim-scroll::-webkit-scrollbar {
-            width: 6px;
-          }
-          .custom-slim-scroll::-webkit-scrollbar-track {
-            background: transparent;
-          }
-          .custom-slim-scroll::-webkit-scrollbar-thumb {
-            background-color: rgba(203, 213, 225, 0.8);
-            border-radius: 0px;
-          }
-          .custom-slim-scroll::-webkit-scrollbar-thumb:hover {
-            background-color: rgba(148, 163, 184, 0.9);
-          }
+          .custom-slim-scroll::-webkit-scrollbar { width: 5px; }
+          .custom-slim-scroll::-webkit-scrollbar-track { background: transparent; }
+          .custom-slim-scroll::-webkit-scrollbar-thumb { background-color: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+          .custom-slim-scroll::-webkit-scrollbar-thumb:hover { background-color: rgba(100, 116, 139, 0.7); }
+          .hide-scrollbar::-webkit-scrollbar { display: none; }
+          .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-          .animate-fade-in {
-            animation: fadeIn 0.3s ease-in-out;
-          }
-          @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(-5px); }
+          @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(8px); }
             to { opacity: 1; transform: translateY(0); }
           }
-
-          .animate-on-scroll {
-            opacity: 0;
-            transform: translateY(40px);
-            transition: opacity 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), 
-                        transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
-          }
-          
-          .animate-on-scroll.is-visible {
-            opacity: 1;
-            transform: translateY(0);
+          .animate-enter {
+            animation: fadeSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
           }
 
-          /* CLIP-TYPE ANIMATIONS */
-          @keyframes clipReveal {
-            0% { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); }
-            100% { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+          .btn-premium {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(180deg, #162238 0%, #0b1221 100%);
+            box-shadow:
+              inset 0 1px 0 rgba(255, 255, 255, 0.14),
+              0 1px 2px rgba(0, 0, 0, 0.18),
+              0 6px 16px -4px rgba(11, 18, 33, 0.28);
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                        box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+                        background 0.25s ease;
           }
-          .clip-type {
-            display: block;
-            clip-path: polygon(0 0, 0 0, 0 100%, 0 100%);
-            white-space: normal;
+          .btn-premium::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+              110deg,
+              transparent 25%,
+              rgba(255, 255, 255, 0.12) 50%,
+              transparent 75%
+            );
+            transform: translateX(-120%);
+            transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
           }
-          .type-1 { animation: clipReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.2s forwards; white-space: nowrap; }
-          .type-2 { animation: clipReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.5s forwards; white-space: nowrap; }
-          .type-3 { animation: clipReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.8s forwards; white-space: nowrap; }
-          .type-4 { animation: clipReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) 1.1s forwards; }
+          .btn-premium:hover {
+            background: linear-gradient(180deg, #1d2d4a 0%, #0f1a2e 100%);
+            box-shadow:
+              inset 0 1px 0 rgba(255, 255, 255, 0.18),
+              0 10px 22px -6px rgba(11, 18, 33, 0.42);
+            transform: translateY(-1px);
+          }
+          .btn-premium:hover::after {
+            transform: translateX(120%);
+          }
+          .btn-premium:active {
+            transform: translateY(0) scale(0.98);
+          }
         `}
       </style>
 
-      <div className="fixed inset-0 w-full overflow-hidden font-futura flex bg-slate-50">
-        {/* BACKGROUND IMAGE */}
+      <div className="fixed inset-0 w-full h-dvh overflow-hidden font-questrial flex bg-black">
+        {/* Background Image */}
         <div
           className="absolute inset-0 z-0"
           style={{
@@ -439,104 +407,195 @@ function NewHeirship() {
             backgroundRepeat: "no-repeat",
           }}
         />
-
-        {/* ================= LEFT SIDE: LOGO, TYPEWRITER TEXT & SUBTEXT ================= */}
-        <div className="hidden lg:flex absolute left-0 top-0 h-full w-1/2 z-10 flex-col justify-center px-16 xl:px-24">
-          <img
-            src={logo}
-            alt="Logo"
-            className="absolute top-12 left-22 h-14 object-contain cursor-pointer"
-            onClick={() => navigate("/")}
-          />
-
-          {/* MAIN HEADLINE */}
-          <div className="flex flex-col items-start text-[#0169fe] text-[3rem] sm:text-[3.5rem] md:text-[6rem] lg:text-[7.5rem] xl:text-[7.5rem] leading-[0.85] tracking-normal font-barlow-condensed font-light uppercase">
-            <span className="clip-type type-1">DRAFT</span>
-            <span className="clip-type type-2">IN</span>
-            <span className="clip-type type-3">SECONDS</span>
-          </div>
-          {/* SUB-HEADLINE */}
-          <p className="font-poppins text-[0.75rem] md:text-[1.1rem] lg:text-[1.1rem] leading-snug font-light mt-4 md:mt-5 clip-type type-4 text-[#0169fe] opacity-90 tracking-wide max-w-sm md:max-w-md lg:max-w-lg whitespace-normal drop-shadow-sm">
-            Say goodbye to manual paperwork. Generate flawless & Accurate,
-            customized agreements instantly.
-          </p>
-        </div>
-
-        {/* ================= RIGHT SIDE: FORM ================= */}
         <div
-          ref={scrollRef}
-          className="absolute right-0 top-0 h-full w-full lg:w-1/2 z-20 flex flex-col bg-white/95 backdrop-blur-md shadow-2xl overflow-y-auto custom-slim-scroll border-l border-slate-200/50"
-        >
-          {/* MOBILE LOGO HEADER */}
-          <div
-            className="w-full flex justify-center lg:hidden py-2 shadow-sm shrink-0"
-            style={gradientStyle}
-          >
-            <img
-              src={logo}
-              alt="Logo"
-              className="h-14 object-contain brightness-0 invert cursor-pointer"
+          className="absolute inset-0 z-0 pointer-events-none"
+          style={{
+            background:
+              "radial-gradient(circle at 25% 40%, rgba(255,255,255,0.02) 0%, rgba(0,0,0,0.32) 100%)",
+          }}
+        />
+
+        {/* ========================================================= */}
+        {/* LEFT NAVIGATION RAIL (DESKTOP)                            */}
+        {/* ========================================================= */}
+        <aside className="hidden lg:flex relative z-10 w-[30%] xl:w-[28%] h-full flex-col px-8 xl:px-10 py-6">
+          <div className="shrink-0 mb-6 animate-enter">
+            <button
+              type="button"
               onClick={() => navigate("/")}
-            />
+              title="Back to Dashboard"
+              className="cursor-pointer hover:opacity-85 transition-opacity"
+            >
+              <img
+                src={whiteLogo}
+                alt="Draftonaut"
+                className="h-11 xl:h-12 w-auto max-w-50 object-contain object-left select-none"
+              />
+            </button>
           </div>
 
-          {/* Form Area */}
-          <div className="w-full flex flex-col px-5 sm:px-10 lg:px-12 max-w-5xl mx-auto lg:pt-10 pb-20 space-y-10">
-            {/* Header Title */}
-            <div
-              className="border-b border-slate-100 pb-6 text-left pt-6 lg:pt-0 animate-on-scroll"
-              style={{ transitionDelay: "0.1s" }}
-            >
-              <div className="inline-block font-poppins bg-[#f8f7ff] text-[#8D81F2] font-medium text-[10px] px-3 py-1.5 mb-3 rounded-none tracking-widest uppercase border-[0.5px] border-[#efedff]">
-                CIDCO Transfer
-              </div>
-              <h1 className="font-pp-agrandir text-2xl lg:text-3xl font-medium text-slate-900 mb-2 tracking-tight">
-                Transfer by Legal Heirship
+          <div
+            className="flex-1 overflow-y-auto hide-scrollbar space-y-6 pr-1 animate-enter"
+            style={{ animationDelay: "0.06s" }}
+          >
+            <div>
+              <h1 className="text-white text-2xl xl:text-[28px] leading-snug tracking-tight">
+                Legal Heirship Transfer
               </h1>
-              <p className="font-poppins text-slate-500 text-sm font-light">
-                Fill in the details to generate the Authority Letter, Affidavit,
-                and Indemnity Bond.
+              <p className="text-white/70 text-[13px] mt-1.5 leading-relaxed">
+                Generate CIDCO-ready Authority Letter, Affidavit, and Indemnity
+                Bond in one flow.
               </p>
             </div>
 
-            {/* ================= LEGAL HEIRS SECTION ================= */}
-            <section className="animate-on-scroll">
-              <SectionHeader number="1" title="Legal Heirs / Applicants" />
+            <nav className="space-y-1">
+              {SECTIONS.map((sec) => (
+                <button
+                  key={sec.id}
+                  type="button"
+                  onClick={() => scrollToSection(sec.id)}
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-[13.5px] text-white/85 hover:text-white hover:bg-white/8 transition-colors cursor-pointer"
+                >
+                  <span className="w-5 h-5 rounded-full border border-white/30 text-white/90 text-[11px] flex items-center justify-center shrink-0">
+                    {sec.number}
+                  </span>
+                  <span>{sec.label}</span>
+                </button>
+              ))}
+            </nav>
 
-              <div className="p-5 mb-5 bg-[#fcfdff] border-[0.5px] border-slate-200 rounded-none shadow-sm">
-                <InputField
-                  label="Common Residential Address"
-                  name="commonAddress"
-                  value={commonAddress}
-                  onChange={(e) => setCommonAddress(e.target.value)}
-                  placeholder="e.g., 123 Main Street, Apt 4B, Cityville, State-123456"
+            {/* Included Documents Card */}
+            <div className="pt-4 border-t border-white/15 space-y-2">
+              <p className="text-[10.5px] uppercase tracking-widest text-white/55">
+                Bundle Output
+              </p>
+              <div className="bg-white/[0.07] border border-white/12 rounded-xl p-3.5 space-y-1.5 text-xs text-white/85">
+                <div className="flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-sky-300" />
+                  <span>Heirship Affidavit</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-sky-300" />
+                  <span>Indemnity Bond</span>
+                </div>
+                {authority.isGranted && (
+                  <div className="flex items-center gap-2 text-sky-200">
+                    <span className="w-1.5 h-1.5 rounded-full bg-sky-300" />
+                    <span>Authority Letter (Included)</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="shrink-0 pt-4 mt-2 border-t border-white/10">
+            <button
+              type="button"
+              onClick={() => navigate("/all-documents")}
+              className="group inline-flex items-center gap-2 text-xs text-white/85 hover:text-white bg-white/8 hover:bg-white/16 border border-white/15 px-4 py-2 rounded-xl transition-all cursor-pointer"
+            >
+              <svg
+                className="w-3.5 h-3.5 transition-transform duration-200 group-hover:-translate-x-0.5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                strokeWidth="2"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M19 12H5M11 6l-6 6 6 6"
                 />
+              </svg>
+              <span>Change Templates</span>
+            </button>
+          </div>
+        </aside>
+
+        {/* ========================================================= */}
+        {/* RIGHT FORM WORKSPACE                                      */}
+        {/* ========================================================= */}
+        <div className="relative z-20 w-full lg:w-[70%] xl:w-[72%] h-full flex flex-col bg-white lg:rounded-l-2xl shadow-2xl overflow-hidden">
+          {/* Mobile Header */}
+          <div className="lg:hidden w-full bg-[#061229] px-4 py-3 flex items-center justify-between shrink-0">
+            <button
+              type="button"
+              onClick={() => navigate("/")}
+              className="cursor-pointer"
+            >
+              <img
+                src={whiteLogo}
+                alt="Draftonaut"
+                className="h-8 w-auto object-contain object-left"
+              />
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/all-documents")}
+              className="text-xs text-white/90 bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+            >
+              Templates
+            </button>
+          </div>
+
+          {/* Scrollable Form Body */}
+          <div
+            ref={scrollRef}
+            className="flex-1 overflow-y-auto custom-slim-scroll px-4 sm:px-6 lg:px-8 py-5"
+          >
+            <div className="w-full space-y-5 pb-4">
+              {/* Top Heading */}
+              <div className="pb-4 border-b border-slate-100 animate-enter">
+                <h1 className="text-xl sm:text-2xl text-[#0F172A] tracking-tight">
+                  Transfer by Legal Heirship
+                </h1>
+                <p className="text-xs sm:text-[13px] text-slate-500 mt-0.5">
+                  Fill in the details to generate the Authority Letter,
+                  Affidavit, and Indemnity Bond.
+                </p>
               </div>
 
-              <div className="space-y-4">
-                {applicants.map((applicant, index) => (
-                  <div
-                    key={`applicant-${index}`}
-                    className="relative p-5 md:p-6 bg-white border-[0.5px] border-slate-200 shadow-sm transition hover:border-[#8D81F2]/40 rounded-none animate-on-scroll"
-                    style={{ transitionDelay: `${index * 0.1}s` }}
-                  >
-                    <div className="flex justify-between items-center mb-4">
-                      <h3 className="font-poppins text-[#8D81F2] font-medium text-[10px] tracking-widest uppercase border-[0.5px] border-[#8D81F2] px-2 py-1 bg-[#f8f7ff]">
-                        Applicant #{index + 1}
-                      </h3>
-                      {applicants.length > 1 && (
-                        <button
-                          onClick={() =>
-                            removeField(index, applicants, setApplicants)
-                          }
-                          className="font-poppins text-red-400 hover:text-red-600 text-[10px] font-medium uppercase tracking-widest transition-colors"
-                        >
-                          Remove
-                        </button>
-                      )}
-                    </div>
-                    <div className="grid md:grid-cols-2 gap-4 md:gap-5">
-                      <div className="flex gap-3">
+              {/* ================= SECTION 1: APPLICANTS ================= */}
+              <section
+                className="animate-enter"
+                style={{ animationDelay: "0.04s" }}
+              >
+                <SectionHeader
+                  id="sec-applicants"
+                  number="1"
+                  title="Legal Heirs / Applicants"
+                />
+                <div className="bg-slate-50/70 border border-slate-200/80 rounded-xl p-4 space-y-3">
+                  <InputField
+                    label="Common Residential Address"
+                    name="commonAddress"
+                    value={commonAddress}
+                    onChange={(e) => setCommonAddress(e.target.value)}
+                    placeholder="e.g., 123 Main Street, Apt 4B, Navi Mumbai - 400703"
+                  />
+
+                  {applicants.map((applicant, index) => (
+                    <div
+                      key={`applicant-${index}`}
+                      className="bg-white border border-slate-200/80 rounded-lg p-3.5 animate-enter"
+                    >
+                      <div className="flex justify-between items-center mb-2.5">
+                        <span className="text-[11px] text-[#0B1221] bg-slate-100 border border-slate-200/70 px-2.5 py-0.5 rounded-md">
+                          Applicant #{index + 1}
+                        </span>
+                        {applicants.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              removeField(index, applicants, setApplicants)
+                            }
+                            className="text-xs text-slate-400 hover:text-red-500 transition-colors cursor-pointer"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                         <SelectField
                           label="Title"
                           name="title"
@@ -550,7 +609,7 @@ function NewHeirship() {
                             )
                           }
                           options={["Shri", "Smt.", "Mr.", "Mrs.", "Ms."]}
-                          className="w-[35%]"
+                          className="sm:col-span-2"
                         />
                         <InputField
                           label="Full Legal Name"
@@ -564,11 +623,9 @@ function NewHeirship() {
                               setApplicants,
                             )
                           }
-                          placeholder="e.g., John Doe"
-                          className="w-[65%]"
+                          placeholder="e.g., Rajesh Sharma"
+                          className="sm:col-span-5"
                         />
-                      </div>
-                      <div className="flex gap-3">
                         <InputField
                           label="Age"
                           name="age"
@@ -583,7 +640,7 @@ function NewHeirship() {
                             )
                           }
                           placeholder="e.g., 45"
-                          className="w-[35%]"
+                          className="sm:col-span-2"
                         />
                         <InputField
                           label="PAN Card No."
@@ -597,60 +654,64 @@ function NewHeirship() {
                               setApplicants,
                             )
                           }
-                          placeholder="e.g., ABCDE1234F"
-                          className="w-[65%] uppercase"
+                          placeholder="ABCDE1234F"
+                          className="sm:col-span-3 uppercase"
                         />
                       </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-              <button
-                onClick={() =>
-                  addField(applicants, setApplicants, {
-                    title: "",
-                    fullName: "",
-                    age: "",
-                    panCard: "",
-                  })
-                }
-                className="font-poppins flex items-center justify-center gap-2 border-[0.5px] border-[#8D81F2] bg-[#f8f7ff] text-[#8D81F2] text-xs font-medium px-4 py-3 rounded-none hover:bg-[#8D81F2] hover:text-white transition-all mt-6 w-full sm:w-auto"
-              >
-                <span className="text-lg leading-none font-light">+</span> ADD
-                ANOTHER APPLICANT
-              </button>
-            </section>
+                  ))}
 
-            <hr className="border-slate-100 animate-on-scroll" />
-
-            {/* ================= DECEASED DETAILS ================= */}
-            <section className="animate-on-scroll">
-              <SectionHeader number="2" title="Deceased Owner Details" />
-
-              <div className="space-y-4">
-                {deceasedList.map((deceased, index) => (
-                  <div
-                    key={`deceased-${index}`}
-                    className="relative p-5 md:p-6 bg-white border-[0.5px] border-slate-200 shadow-sm transition hover:border-[#8D81F2]/40 rounded-none animate-on-scroll"
-                    style={{ transitionDelay: `${index * 0.1}s` }}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      addField(applicants, setApplicants, {
+                        title: "",
+                        fullName: "",
+                        age: "",
+                        panCard: "",
+                      })
+                    }
+                    className="inline-flex items-center gap-1.5 text-xs text-[#0B1221] bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 px-3.5 py-1.5 rounded-lg transition-all cursor-pointer"
                   >
-                    <div className="flex justify-between items-center mb-4">
-                      <h3 className="font-poppins text-[#8D81F2] font-medium text-[10px] tracking-widest uppercase border-[0.5px] border-[#8D81F2] px-2 py-1 bg-[#f8f7ff]">
-                        Deceased Person #{index + 1}
-                      </h3>
-                      {deceasedList.length > 1 && (
-                        <button
-                          onClick={() =>
-                            removeField(index, deceasedList, setDeceasedList)
-                          }
-                          className="font-poppins text-red-400 hover:text-red-600 text-[10px] font-medium uppercase tracking-widest transition-colors"
-                        >
-                          Remove
-                        </button>
-                      )}
-                    </div>
-                    <div className="grid md:grid-cols-2 gap-4 md:gap-5">
-                      <div className="flex gap-3 md:col-span-2">
+                    <span>+</span>
+                    <span>Add Applicant</span>
+                  </button>
+                </div>
+              </section>
+
+              {/* ================= SECTION 2: DECEASED DETAILS ================= */}
+              <section
+                className="animate-enter"
+                style={{ animationDelay: "0.08s" }}
+              >
+                <SectionHeader
+                  id="sec-deceased"
+                  number="2"
+                  title="Deceased Owner Details"
+                />
+                <div className="bg-slate-50/70 border border-slate-200/80 rounded-xl p-4 space-y-3">
+                  {deceasedList.map((deceased, index) => (
+                    <div
+                      key={`deceased-${index}`}
+                      className="bg-white border border-slate-200/80 rounded-lg p-3.5 animate-enter"
+                    >
+                      <div className="flex justify-between items-center mb-2.5">
+                        <span className="text-[11px] text-[#0B1221] bg-slate-100 border border-slate-200/70 px-2.5 py-0.5 rounded-md">
+                          Deceased Person #{index + 1}
+                        </span>
+                        {deceasedList.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              removeField(index, deceasedList, setDeceasedList)
+                            }
+                            className="text-xs text-slate-400 hover:text-red-500 transition-colors cursor-pointer"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                         <SelectField
                           label="Title"
                           name="title"
@@ -664,7 +725,7 @@ function NewHeirship() {
                             )
                           }
                           options={["Shri", "Smt.", "Mr.", "Mrs."]}
-                          className="w-[30%]"
+                          className="sm:col-span-3"
                         />
                         <InputField
                           label="Full Name of Deceased"
@@ -678,268 +739,283 @@ function NewHeirship() {
                               setDeceasedList,
                             )
                           }
-                          placeholder="e.g., Robert Doe"
-                          className="w-[70%]"
+                          placeholder="e.g., Suresh Sharma"
+                          className="sm:col-span-9"
+                        />
+                        <InputField
+                          label="Date of Death"
+                          type="date"
+                          name="dateOfDeath"
+                          value={deceased.dateOfDeath}
+                          onChange={(e) =>
+                            handleArrayChange(
+                              index,
+                              e,
+                              deceasedList,
+                              setDeceasedList,
+                            )
+                          }
+                          dateDisplayFormat="dot"
+                          placeholder="e.g., 11.11.2025"
+                          className="sm:col-span-4"
+                        />
+                        <InputField
+                          label="Relationship to Applicants"
+                          name="relationshipToApplicants"
+                          value={deceased.relationshipToApplicants}
+                          onChange={(e) =>
+                            handleArrayChange(
+                              index,
+                              e,
+                              deceasedList,
+                              setDeceasedList,
+                            )
+                          }
+                          placeholder="e.g., Father / Husband"
+                          className="sm:col-span-4"
+                        />
+                        <InputField
+                          label="Exact Place of Death"
+                          name="placeOfDeath"
+                          value={deceased.placeOfDeath}
+                          onChange={(e) =>
+                            handleArrayChange(
+                              index,
+                              e,
+                              deceasedList,
+                              setDeceasedList,
+                            )
+                          }
+                          placeholder="e.g., Apollo Hospital, Belapur"
+                          className="sm:col-span-4"
                         />
                       </div>
-
-                      <InputField
-                        label="Date of Death"
-                        type="date"
-                        name="dateOfDeath"
-                        value={deceased.dateOfDeath}
-                        onChange={(e) =>
-                          handleArrayChange(
-                            index,
-                            e,
-                            deceasedList,
-                            setDeceasedList,
-                          )
-                        }
-                        dateDisplayFormat="dot"
-                        placeholder="e.g., 11.11.2025"
-                      />
-                      <InputField
-                        label="Relationship to Applicants"
-                        name="relationshipToApplicants"
-                        value={deceased.relationshipToApplicants}
-                        onChange={(e) =>
-                          handleArrayChange(
-                            index,
-                            e,
-                            deceasedList,
-                            setDeceasedList,
-                          )
-                        }
-                        placeholder="e.g., Father / Husband"
-                      />
-                      <InputField
-                        label="Exact Place of Death"
-                        name="placeOfDeath"
-                        value={deceased.placeOfDeath}
-                        onChange={(e) =>
-                          handleArrayChange(
-                            index,
-                            e,
-                            deceasedList,
-                            setDeceasedList,
-                          )
-                        }
-                        placeholder="e.g., City Hospital, Cityville"
-                        className="md:col-span-2"
-                      />
                     </div>
-                  </div>
-                ))}
-              </div>
-              <button
-                onClick={() =>
-                  addField(deceasedList, setDeceasedList, {
-                    title: "",
-                    fullName: "",
-                    dateOfDeath: "",
-                    placeOfDeath: "",
-                    relationshipToApplicants: "",
-                  })
-                }
-                className="font-poppins flex items-center justify-center gap-2 border-[0.5px] border-[#8D81F2] bg-[#f8f7ff] text-[#8D81F2] text-xs font-medium px-4 py-3 rounded-none hover:bg-[#8D81F2] hover:text-white transition-all mt-6 w-full sm:w-auto"
+                  ))}
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      addField(deceasedList, setDeceasedList, {
+                        title: "",
+                        fullName: "",
+                        dateOfDeath: "",
+                        placeOfDeath: "",
+                        relationshipToApplicants: "",
+                      })
+                    }
+                    className="inline-flex items-center gap-1.5 text-xs text-[#0B1221] bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 px-3.5 py-1.5 rounded-lg transition-all cursor-pointer"
+                  >
+                    <span>+</span>
+                    <span>Add Deceased Owner</span>
+                  </button>
+                </div>
+              </section>
+
+              {/* ================= SECTION 3: PROPERTY ================= */}
+              <section
+                className="animate-enter"
+                style={{ animationDelay: "0.12s" }}
               >
-                <span className="text-lg leading-none font-light">+</span> ADD
-                ANOTHER DECEASED OWNER
-              </button>
-            </section>
-
-            <hr className="border-slate-100 animate-on-scroll" />
-
-            {/* ================= PROPERTY DETAILS ================= */}
-            <section className="animate-on-scroll">
-              <SectionHeader number="3" title="Property Information" />
-
-              <div className="grid md:grid-cols-2 gap-4 md:gap-5 p-5 md:p-6 bg-white border-[0.5px] border-slate-200 shadow-sm rounded-none">
-                <InputField
-                  label="Full Property Address"
-                  name="fullAddress"
-                  value={property.fullAddress}
-                  onChange={(e) => handleObjectChange(e, property, setProperty)}
-                  placeholder="e.g., 123 Main Street, Apt 4B, Cityville, State-123456"
-                  className="md:col-span-2"
+                <SectionHeader
+                  id="sec-property"
+                  number="3"
+                  title="Property Information"
                 />
+                <div className="bg-slate-50/70 border border-slate-200/80 rounded-xl p-4 space-y-3.5">
+                  <InputField
+                    label="Full Property Address"
+                    name="fullAddress"
+                    value={property.fullAddress}
+                    onChange={(e) =>
+                      handleObjectChange(e, property, setProperty)
+                    }
+                    placeholder="e.g., Flat 402, Sunrise CHS, Sector 17, Vashi, Navi Mumbai"
+                  />
 
-                <div className="md:col-span-2 border-t border-slate-100 mt-2 pt-4">
-                  <h3 className="font-poppins text-xs font-medium text-slate-800 uppercase tracking-wide mb-4">
-                    CIDCO Application Reference
-                  </h3>
-
-                  <div className="flex gap-6 mb-6">
-                    <label className="font-poppins flex items-center gap-2 cursor-pointer group">
-                      <input
-                        type="radio"
-                        name="cidcoToggle"
-                        checked={property.hasCidcoApp === true}
-                        onChange={() =>
-                          setProperty({ ...property, hasCidcoApp: true })
-                        }
-                        className="w-3.5 h-3.5 accent-[#8D81F2] rounded-none cursor-pointer"
-                      />
-                      <span className="text-xs text-slate-700 font-medium tracking-wide uppercase group-hover:text-[#8D81F2] transition-colors">
-                        Yes, I have an application
+                  <div className="pt-3 border-t border-slate-200/70 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] text-slate-600 uppercase tracking-wider">
+                        CIDCO Application Reference
                       </span>
-                    </label>
-                    <label className="font-poppins flex items-center gap-2 cursor-pointer group">
-                      <input
-                        type="radio"
-                        name="cidcoToggle"
-                        checked={property.hasCidcoApp === false}
-                        onChange={() =>
-                          setProperty({
-                            ...property,
-                            hasCidcoApp: false,
-                            cidcoAppNumber: "",
-                            cidcoAppDate: "",
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setProperty({ ...property, hasCidcoApp: true })
+                          }
+                          className={`px-3 py-1 rounded-lg text-xs border transition-all cursor-pointer ${
+                            property.hasCidcoApp
+                              ? "bg-[#0B1221] text-white border-[#0B1221]"
+                              : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"
+                          }`}
+                        >
+                          Have Application
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setProperty({
+                              ...property,
+                              hasCidcoApp: false,
+                              cidcoAppNumber: "",
+                              cidcoAppDate: "",
+                            })
+                          }
+                          className={`px-3 py-1 rounded-lg text-xs border transition-all cursor-pointer ${
+                            !property.hasCidcoApp
+                              ? "bg-[#0B1221] text-white border-[#0B1221]"
+                              : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"
+                          }`}
+                        >
+                          No Application Yet
+                        </button>
+                      </div>
+                    </div>
+
+                    {property.hasCidcoApp && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 animate-enter">
+                        <InputField
+                          label="CIDCO Application No."
+                          name="cidcoAppNumber"
+                          value={property.cidcoAppNumber}
+                          onChange={(e) =>
+                            handleObjectChange(e, property, setProperty)
+                          }
+                          placeholder="e.g., APP-12345"
+                        />
+                        <InputField
+                          label="CIDCO App Date"
+                          type="date"
+                          name="cidcoAppDate"
+                          value={property.cidcoAppDate}
+                          onChange={(e) =>
+                            handleObjectChange(e, property, setProperty)
+                          }
+                          dateDisplayFormat="legal"
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </section>
+
+              {/* ================= SECTION 4: COURT ORDER ================= */}
+              <section
+                className="animate-enter"
+                style={{ animationDelay: "0.16s" }}
+              >
+                <SectionHeader
+                  id="sec-court"
+                  number="4"
+                  title="Court Order Details"
+                />
+                <div className="bg-slate-50/70 border border-slate-200/80 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <InputField
+                    label="Misc. Application No."
+                    name="miscAppNumber"
+                    value={court.miscAppNumber}
+                    onChange={(e) => handleObjectChange(e, court, setCourt)}
+                    placeholder="e.g., 123/2026"
+                  />
+                  <InputField
+                    label="Exhibit No."
+                    type="number"
+                    name="exhibitNumber"
+                    value={court.exhibitNumber}
+                    onChange={(e) => handleObjectChange(e, court, setCourt)}
+                    placeholder="e.g., 12"
+                  />
+                </div>
+              </section>
+
+              {/* ================= SECTION 5: EXECUTION ================= */}
+              <section
+                className="animate-enter"
+                style={{ animationDelay: "0.2s" }}
+              >
+                <SectionHeader
+                  id="sec-execution"
+                  number="5"
+                  title="Execution Details"
+                />
+                <div className="bg-slate-50/70 border border-slate-200/80 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <SelectField
+                    label="Execution Place"
+                    name="place"
+                    value={execution.place}
+                    onChange={(e) =>
+                      handleObjectChange(e, execution, setExecution)
+                    }
+                    options={executionPlaces}
+                  />
+                  <InputField
+                    label="Execution Date"
+                    type="date"
+                    name="date"
+                    value={execution.date}
+                    onChange={(e) =>
+                      handleObjectChange(e, execution, setExecution)
+                    }
+                    dateDisplayFormat="legal"
+                    placeholder="Select a day"
+                  />
+                </div>
+              </section>
+
+              {/* ================= SECTION 6: AUTHORITY LETTER ================= */}
+              <section
+                className="animate-enter"
+                style={{ animationDelay: "0.24s" }}
+              >
+                <SectionHeader
+                  id="sec-authority"
+                  number="6"
+                  title="Authority Letter"
+                />
+                <div className="bg-slate-50/70 border border-slate-200/80 rounded-xl p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] text-slate-600 uppercase tracking-wider">
+                      Authorize a representative?
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setAuthority({ ...authority, isGranted: true })
+                        }
+                        className={`px-3 py-1 rounded-lg text-xs border transition-all cursor-pointer ${
+                          authority.isGranted
+                            ? "bg-[#0B1221] text-white border-[#0B1221]"
+                            : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"
+                        }`}
+                      >
+                        Yes, Generate Letter
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setAuthority({
+                            isGranted: false,
+                            title: "",
+                            fullName: "",
+                            address: "",
+                            mobileNumber: "",
                           })
                         }
-                        className="w-3.5 h-3.5 accent-[#8D81F2] rounded-none cursor-pointer"
-                      />
-                      <span className="text-xs text-slate-700 font-medium tracking-wide uppercase group-hover:text-[#8D81F2] transition-colors">
-                        No application yet
-                      </span>
-                    </label>
+                        className={`px-3 py-1 rounded-lg text-xs border transition-all cursor-pointer ${
+                          !authority.isGranted
+                            ? "bg-[#0B1221] text-white border-[#0B1221]"
+                            : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"
+                        }`}
+                      >
+                        Attend Personally
+                      </button>
+                    </div>
                   </div>
 
-                  {property.hasCidcoApp && (
-                    <div className="grid md:grid-cols-2 gap-4 animate-fade-in animate-on-scroll">
-                      <InputField
-                        label="CIDCO Application No."
-                        name="cidcoAppNumber"
-                        value={property.cidcoAppNumber}
-                        onChange={(e) =>
-                          handleObjectChange(e, property, setProperty)
-                        }
-                        placeholder="e.g., APP-12345"
-                      />
-                      <InputField
-                        label="CIDCO App Date"
-                        type="date"
-                        name="cidcoAppDate"
-                        value={property.cidcoAppDate}
-                        onChange={(e) =>
-                          handleObjectChange(e, property, setProperty)
-                        }
-                        dateDisplayFormat="legal"
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
-            </section>
-
-            <hr className="border-slate-100 animate-on-scroll" />
-
-            {/* ================= COURT ORDER DETAILS ================= */}
-            <section className="animate-on-scroll">
-              <SectionHeader number="4" title="Court Order Details" />
-
-              <div className="grid md:grid-cols-2 gap-4 md:gap-5 p-5 md:p-6 bg-[#fcfdff] border-[0.5px] border-slate-200 shadow-sm rounded-none">
-                <InputField
-                  label="Misc. Application No."
-                  name="miscAppNumber"
-                  value={court.miscAppNumber}
-                  onChange={(e) => handleObjectChange(e, court, setCourt)}
-                  placeholder="e.g., 123/2026"
-                />
-                <InputField
-                  label="Exhibit No."
-                  type="number"
-                  name="exhibitNumber"
-                  value={court.exhibitNumber}
-                  onChange={(e) => handleObjectChange(e, court, setCourt)}
-                  placeholder="e.g., 12"
-                />
-              </div>
-            </section>
-
-            <hr className="border-slate-100 animate-on-scroll" />
-
-            {/* ================= EXECUTION DETAILS ================= */}
-            <section className="animate-on-scroll">
-              <SectionHeader number="5" title="Execution Details" />
-
-              <div className="grid md:grid-cols-2 gap-4 md:gap-5 p-5 md:p-6 bg-white border-[0.5px] border-slate-200 shadow-sm rounded-none">
-                <SelectField
-                  label="Execution Place"
-                  name="place"
-                  value={execution.place}
-                  onChange={(e) =>
-                    handleObjectChange(e, execution, setExecution)
-                  }
-                  options={executionPlaces}
-                />
-                <InputField
-                  label="Execution Date"
-                  type="date"
-                  name="date"
-                  value={execution.date}
-                  onChange={(e) =>
-                    handleObjectChange(e, execution, setExecution)
-                  }
-                  dateDisplayFormat="legal"
-                  placeholder="Select a day"
-                />
-              </div>
-            </section>
-
-            <hr className="border-slate-100 animate-on-scroll" />
-
-            {/* ================= AUTHORITY LETTER TOGGLE ================= */}
-            <section className="animate-on-scroll">
-              <SectionHeader number="6" title="Authority Letter" />
-
-              <div className="p-5 md:p-6 bg-[#fcfdff] border-[0.5px] border-slate-200 shadow-sm rounded-none">
-                <p className="font-poppins text-xs text-slate-500 mb-4 uppercase font-medium tracking-wider">
-                  Do you want to authorize a representative?
-                </p>
-
-                <div className="flex gap-6 mb-6">
-                  <label className="font-poppins flex items-center gap-2 cursor-pointer group">
-                    <input
-                      type="radio"
-                      name="authorityToggle"
-                      checked={authority.isGranted === true}
-                      onChange={() =>
-                        setAuthority({ ...authority, isGranted: true })
-                      }
-                      className="w-3.5 h-3.5 accent-[#8D81F2] rounded-none cursor-pointer"
-                    />
-                    <span className="text-xs text-slate-700 font-medium tracking-wide uppercase group-hover:text-[#8D81F2] transition-colors">
-                      Yes, generate Authority Letter
-                    </span>
-                  </label>
-                  <label className="font-poppins flex items-center gap-2 cursor-pointer group">
-                    <input
-                      type="radio"
-                      name="authorityToggle"
-                      checked={authority.isGranted === false}
-                      onChange={() =>
-                        setAuthority({
-                          ...authority,
-                          isGranted: false,
-                          title: "",
-                          fullName: "",
-                          address: "",
-                          mobileNumber: "",
-                        })
-                      }
-                      className="w-3.5 h-3.5 accent-[#8D81F2] rounded-none cursor-pointer"
-                    />
-                    <span className="text-xs text-slate-700 font-medium tracking-wide uppercase group-hover:text-[#8D81F2] transition-colors">
-                      No, I will attend personally
-                    </span>
-                  </label>
-                </div>
-
-                {authority.isGranted && (
-                  <div className="grid md:grid-cols-2 gap-4 md:gap-5 pt-4 border-t border-slate-100 animate-fade-in animate-on-scroll">
-                    <div className="flex gap-3 md:col-span-2">
+                  {authority.isGranted && (
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-3 border-t border-slate-200/70 animate-enter">
                       <SelectField
                         label="Title"
                         name="title"
@@ -948,7 +1024,7 @@ function NewHeirship() {
                           handleObjectChange(e, authority, setAuthority)
                         }
                         options={["Shri", "Smt.", "Mr.", "Mrs.", "Ms."]}
-                        className="w-[30%]"
+                        className="sm:col-span-3"
                       />
                       <InputField
                         label="Full Name of Representative"
@@ -957,63 +1033,65 @@ function NewHeirship() {
                         onChange={(e) =>
                           handleObjectChange(e, authority, setAuthority)
                         }
-                        placeholder="e.g., Michael Smith"
-                        className="w-[70%]"
+                        placeholder="e.g., Amit Patil"
+                        className="sm:col-span-5"
+                      />
+                      <InputField
+                        label="Mobile Number"
+                        type="tel"
+                        name="mobileNumber"
+                        value={authority.mobileNumber}
+                        onChange={(e) =>
+                          handleObjectChange(e, authority, setAuthority)
+                        }
+                        placeholder="e.g., 9876543210"
+                        className="sm:col-span-4"
+                      />
+                      <InputField
+                        label="Residential Address"
+                        name="address"
+                        value={authority.address}
+                        onChange={(e) =>
+                          handleObjectChange(e, authority, setAuthority)
+                        }
+                        placeholder="e.g., 456 Oak Avenue, Vashi, Navi Mumbai"
+                        className="sm:col-span-12"
                       />
                     </div>
+                  )}
+                </div>
+              </section>
+            </div>
+          </div>
 
-                    <InputField
-                      label="Residential Address"
-                      name="address"
-                      value={authority.address}
-                      onChange={(e) =>
-                        handleObjectChange(e, authority, setAuthority)
-                      }
-                      placeholder="e.g., 456 Oak Avenue, Cityville"
-                      className="md:col-span-2"
-                    />
-                    <InputField
-                      label="Mobile Number"
-                      type="tel"
-                      name="mobileNumber"
-                      value={authority.mobileNumber}
-                      onChange={(e) =>
-                        handleObjectChange(e, authority, setAuthority)
-                      }
-                      placeholder="e.g., 9876543210"
-                    />
-                  </div>
-                )}
-              </div>
-            </section>
-
-            {/* ================= FOOTER ================= */}
-            <div className="flex flex-col sm:flex-row items-center justify-between mt-10 pt-6 border-t border-slate-100 gap-4 animate-on-scroll">
-              <div className="flex-col w-full sm:w-auto text-center sm:text-left hidden sm:flex">
-                <span className="font-poppins text-[10px] text-slate-400 font-medium uppercase tracking-widest">
+          {/* Sticky Bottom Action Bar */}
+          <div className="px-4 sm:px-6 lg:px-8 py-3 border-t border-slate-200/80 bg-white shrink-0">
+            <div className="w-full flex items-center justify-between gap-3">
+              <div className="hidden sm:flex flex-col">
+                <span className="text-[10px] text-slate-400 uppercase tracking-widest">
                   Step 1 of 2
                 </span>
-                <span className="font-poppins text-xs font-medium text-slate-800 uppercase tracking-wide">
-                  Review & Continue
+                <span className="text-xs text-[#0F172A]">
+                  Review &amp; Generate
                 </span>
               </div>
               <button
+                type="button"
                 onClick={handleContinue}
-                style={gradientStyle}
-                className="font-pp-agrandir w-full sm:w-auto text-white px-8 py-3 md:py-4 text-sm font-medium shadow-lg hover:shadow-xl hover:shadow-[#8D81F2]/20 hover:opacity-95 active:scale-[0.98] transition-all rounded-none uppercase tracking-wide flex justify-center items-center gap-2"
+                className="btn-premium group w-full sm:w-auto px-6 py-2.5 rounded-xl border border-slate-800/80 text-[13.5px] text-white tracking-wide flex items-center justify-center gap-2.5 cursor-pointer select-none"
               >
-                GENERATE DOCUMENT
+                <span className="relative z-10">Generate Document</span>
                 <svg
-                  className="w-4 h-4"
+                  className="relative z-10 w-4 h-4 text-white/80 transition-transform duration-300 ease-out group-hover:translate-x-1 group-hover:text-white"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
+                  strokeWidth="1.9"
                 >
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M14 5l7 7m0 0l-7 7m7-7H3"
+                    d="M5 12h14M13 6l6 6-6 6"
                   />
                 </svg>
               </button>
