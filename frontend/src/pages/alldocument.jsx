@@ -189,7 +189,7 @@ function AllDocuments() {
         "भूखंड हस्तांतरणासाठी आवश्यक असलेले ओळख प्रमाणपत्र (छायाचित्र व स्वाक्षरीसह).",
       type: "cidco125",
     },
-    // HIDDEN DOCUMENTS
+    // HIDDEN / VERIFIED DOCUMENTS
     {
       id: "New Sale Deed Format",
       title: "Sale Deed (Summer Shelter)",
@@ -257,6 +257,11 @@ function AllDocuments() {
 
   const unpinnedDocuments = filteredDocuments.filter(
     (doc) => !pinnedDocs.includes(doc.id),
+  );
+
+  // Separate Verified/Secret unpinned docs so they get their own highlighted section
+  const unpinnedVerifiedDocs = unpinnedDocuments.filter((doc) =>
+    Boolean(doc.secretKeyword),
   );
 
   const groupableDocs = availableDocuments
@@ -411,7 +416,153 @@ function AllDocuments() {
 
   const renderDocumentCard = (doc, isSelected) => {
     const isPinned = pinnedDocs.includes(doc.id);
+    const isVerified = Boolean(doc.secretKeyword);
 
+    // =========================================================
+    // VERIFIED FORMAT CARD UI
+    // =========================================================
+    if (isVerified) {
+      return (
+        <div
+          onClick={() => handleChange(doc.id)}
+          className={`relative overflow-hidden cursor-pointer group flex flex-col transition-all duration-300 h-full p-4 sm:p-5 rounded-2xl border ${
+            isSelected
+              ? "bg-linear-to-br from-[#1f1b13] via-[#131a29] to-[#0B1221] border-amber-400/90 shadow-xl shadow-amber-900/25 ring-1 ring-amber-400/40 scale-[0.99]"
+              : "bg-linear-to-br from-amber-50/70 via-white to-amber-50/40 border-amber-300/80 hover:border-amber-400 hover:shadow-lg hover:shadow-amber-500/15 hover:-translate-y-0.5"
+          }`}
+        >
+          {/* Subtle Gold Top Accent Strip */}
+          <div
+            className={`absolute top-0 inset-x-0 h-0.75 ${
+              isSelected
+                ? "bg-linear-to-r from-amber-300 via-yellow-400 to-amber-500"
+                : "bg-linear-to-r from-amber-300/70 via-amber-400 to-amber-300/70"
+            }`}
+          />
+
+          {/* Top Row: Gold Icon + Verified Badge + Controls */}
+          <div className="flex items-start justify-between gap-2 mb-3.5">
+            <div className="flex items-center gap-2.5">
+              {/* Verified Shield Icon */}
+              <div
+                className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors duration-250 border ${
+                  isSelected
+                    ? "bg-amber-400/15 text-amber-300 border-amber-400/30"
+                    : "bg-linear-to-br from-amber-100 to-amber-200/70 text-amber-800 border-amber-300/70 group-hover:from-amber-200/80 group-hover:to-amber-300/60"
+                }`}
+              >
+                <svg
+                  className="w-4.5 h-4.5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  strokeWidth="1.7"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"
+                  />
+                </svg>
+              </div>
+
+              {/* Verified Pill */}
+              <span
+                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] tracking-wide border ${
+                  isSelected
+                    ? "bg-amber-400/15 text-amber-300 border-amber-400/35"
+                    : "bg-amber-100/80 text-amber-900 border-amber-300/80"
+                }`}
+              >
+                <svg
+                  className={`w-3.5 h-3.5 shrink-0 ${
+                    isSelected ? "text-amber-300" : "text-amber-600"
+                  }`}
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M8.603 3.799A4.49 4.49 0 0112 2.25c1.357 0 2.573.6 3.397 1.549a4.49 4.49 0 013.498 1.307 4.491 4.491 0 011.307 3.497A4.49 4.49 0 0121.75 12a4.49 4.49 0 01-1.549 3.397 4.491 4.491 0 01-1.307 3.497 4.491 4.491 0 01-3.497 1.307A4.49 4.49 0 0112 21.75a4.49 4.49 0 01-3.397-1.549 4.49 4.49 0 01-3.498-1.306 4.491 4.491 0 01-1.307-3.498A4.49 4.49 0 012.25 12c0-1.357.6-2.573 1.549-3.397a4.49 4.49 0 011.307-3.497 4.49 4.49 0 013.497-1.307zm7.007 6.387a.75.75 0 10-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 00-1.06 1.06l2.25 2.25a.75.75 0 001.14-.094l3.75-5.25z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+                <span>Verified</span>
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              {/* Pin / Unpin Button */}
+              <button
+                type="button"
+                onClick={(e) => handleTogglePin(e, doc.id)}
+                title={isPinned ? "Unpin template" : "Pin template to top"}
+                className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all duration-200 cursor-pointer ${
+                  isSelected
+                    ? isPinned
+                      ? "bg-amber-400 text-[#0B1221] shadow-sm"
+                      : "text-amber-200/75 hover:bg-amber-400/15 hover:text-amber-200"
+                    : isPinned
+                      ? "bg-amber-200/90 text-amber-900"
+                      : "text-amber-500/70 hover:text-amber-800 hover:bg-amber-100/80"
+                }`}
+              >
+                <svg
+                  className="w-3.5 h-3.5"
+                  viewBox="0 0 24 24"
+                  fill={isPinned ? "currentColor" : "none"}
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M12 17v5" />
+                  <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+                </svg>
+              </button>
+
+              {/* Selected Gold Checkmark */}
+              {isSelected && (
+                <div className="w-7 h-7 bg-linear-to-br from-amber-300 to-amber-500 text-[#0B1221] rounded-full flex items-center justify-center shadow-sm">
+                  <svg
+                    className="w-3.5 h-3.5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="2.8"
+                      d="M5 13l4 4L19 7"
+                    />
+                  </svg>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <h3
+            className={`font-questrial text-base sm:text-lg leading-snug tracking-tight mb-1.5 transition-colors duration-250 ${
+              isSelected ? "text-amber-50" : "text-[#0F172A]"
+            }`}
+          >
+            {doc.title}
+          </h3>
+          <p
+            className={`font-questrial text-xs sm:text-[13px] leading-relaxed transition-colors duration-250 ${
+              isSelected ? "text-amber-100/75" : "text-slate-600"
+            }`}
+          >
+            {doc.description}
+          </p>
+        </div>
+      );
+    }
+
+    // =========================================================
+    // STANDARD DOCUMENT CARD UI
+    // =========================================================
     return (
       <div
         onClick={() => handleChange(doc.id)}
@@ -770,7 +921,7 @@ function AllDocuments() {
                 </svg>
               </div>
               <input
-                type="search"
+                type="text"
                 className="font-questrial block w-full h-11 pl-11 pr-10 text-sm sm:text-[15px] text-[#0F172A] border border-slate-200/90 rounded-xl bg-slate-50/70 focus:bg-white focus:border-[#0B1221] focus:ring-2 focus:ring-[#0B1221]/10 outline-none transition-all placeholder:text-slate-400"
                 placeholder="Search templates (e.g., MOU, Affidavit, CIDCO, प्रपत्र...)"
                 value={searchQuery}
@@ -830,16 +981,51 @@ function AllDocuments() {
               </div>
             )}
 
-            {/* STANDALONE AGREEMENTS */}
-            {unpinnedDocuments.filter((doc) => doc.type === "standalone")
-              .length > 0 && (
+            {/* VERIFIED FORMATS SECTION (UNLOCKED VIA SECRET KEYWORD) */}
+            {unpinnedVerifiedDocs.length > 0 && (
+              <div className="hero-reveal p-4 rounded-2xl bg-amber-50/40 border border-amber-200/70">
+                <div className="flex items-center justify-between mb-3.5">
+                  <h3 className="text-xs uppercase tracking-widest text-amber-800 flex items-center gap-1.5">
+                    <svg
+                      className="w-4 h-4 text-amber-600"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                    >
+                      <path
+                        fillRule="evenodd"
+                        d="M8.603 3.799A4.49 4.49 0 0112 2.25c1.357 0 2.573.6 3.397 1.549a4.49 4.49 0 013.498 1.307 4.491 4.491 0 011.307 3.497A4.49 4.49 0 0121.75 12a4.49 4.49 0 01-1.549 3.397 4.491 4.491 0 01-1.307 3.497 4.491 4.491 0 01-3.497 1.307A4.49 4.49 0 0112 21.75a4.49 4.49 0 01-3.397-1.549 4.49 4.49 0 01-3.498-1.306 4.491 4.491 0 01-1.307-3.498A4.49 4.49 0 012.25 12c0-1.357.6-2.573 1.549-3.397a4.49 4.49 0 011.307-3.497 4.49 4.49 0 013.497-1.307zm7.007 6.387a.75.75 0 10-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 00-1.06 1.06l2.25 2.25a.75.75 0 001.14-.094l3.75-5.25z"
+                        clipRule="evenodd"
+                      />
+                    </svg>
+                    Verified Formats
+                  </h3>
+                  <span className="text-[11px] text-amber-700 bg-amber-100/90 px-2.5 py-0.5 rounded-full border border-amber-300/60">
+                    Unlocked
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  {unpinnedVerifiedDocs.map((doc) => (
+                    <div key={doc.id} className="relative h-full">
+                      {renderDocumentCard(doc, selectedDocs.includes(doc.id))}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* STANDALONE AGREEMENTS (excluding secret/verified docs) */}
+            {unpinnedDocuments.filter(
+              (doc) => doc.type === "standalone" && !doc.secretKeyword,
+            ).length > 0 && (
               <div>
                 <h3 className="text-xs uppercase tracking-widest text-slate-400 mb-3.5 animate-on-scroll">
                   Standalone Agreements
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   {unpinnedDocuments
-                    .filter((doc) => doc.type === "standalone")
+                    .filter(
+                      (doc) => doc.type === "standalone" && !doc.secretKeyword,
+                    )
                     .map((doc, index) => (
                       <div
                         key={doc.id}

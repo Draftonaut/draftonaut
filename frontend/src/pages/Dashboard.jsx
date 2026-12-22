@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import axios from "axios";
 import { signOut, onAuthStateChanged } from "firebase/auth";
 import { auth } from "../firebase";
@@ -7,6 +7,56 @@ import whiteLogo from "../assets/wlogo.png";
 import mobileLogo from "../assets/logoblue.png";
 import pcbgImage from "../assets/pcbg.png";
 import mobileBgImage from "../assets/mobilebg.jpg";
+
+// --- SEO CONFIGURATION ---
+const SITE_URL = "https://draftonaut.com"; // Replace with your live domain
+
+const SEO_STRUCTURED_DATA = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      name: "Draftonaut Legal Drafting AI",
+      applicationCategory: "LegalApplication",
+      operatingSystem: "Web",
+      url: SITE_URL,
+      description:
+        "AI-powered legal drafting platform for Indian lawyers, advocates, and property consultants. Generate CIDCO transfer affidavits, sale deeds, indemnity bonds, NOCs, and agreements in 30 seconds.",
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "INR",
+      },
+      featureList: [
+        "AI Legal Document Drafting for India",
+        "CIDCO Transfer Affidavits & 12.5% Scheme Marathi Bundles",
+        "Sale Deed, Agreement for Sale, Gift Deed & MOU Templates",
+        "Print-Ready A4 Export to Microsoft Word (.doc) and PDF",
+      ],
+    },
+    {
+      "@type": "FAQPage",
+      mainEntity: [
+        {
+          "@type": "Question",
+          name: "What is Draftonaut Legal Drafting AI?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Draftonaut is an Indian legal drafting AI that generates court-ready legal documents, CIDCO transfer forms, affidavits, indemnity bonds, and property agreements in 30 seconds.",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "Can I export AI legal drafts to Word and PDF?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Yes, every legal document drafted on Draftonaut can be exported directly to print-ready A4 Microsoft Word (.doc) and PDF formats.",
+          },
+        },
+      ],
+    },
+  ],
+};
 
 // --- QUICK-START SUGGESTION CHIPS ---
 const QUICK_PROMPTS = [
@@ -279,18 +329,22 @@ function Navbar({ currentUser, onMyWorkClick, sidebarOpen, onOpenSidebar }) {
     }
   };
 
-  const handleLogin = () => navigate("/login");
   const userEmail = currentUser?.email || "";
   const firstLetter = userEmail ? userEmail.charAt(0).toUpperCase() : "";
 
   return (
-    <div className="w-full z-30 px-4 sm:px-8 md:px-12 lg:px-16 bg-transparent shrink-0 font-questrial">
-      <nav className="w-full h-18 sm:h-20 md:h-24 flex items-center justify-between max-w-360 mx-auto gap-3">
+    <header className="w-full z-30 px-4 sm:px-8 md:px-12 lg:px-16 bg-transparent shrink-0 font-questrial">
+      <nav
+        aria-label="Primary Navigation"
+        className="w-full h-18 sm:h-20 md:h-24 flex items-center justify-between max-w-360 mx-auto gap-3"
+      >
         {/* Left Side White Logo Image: Click to open Sidebar */}
-        <div
+        <button
+          type="button"
           onClick={onOpenSidebar}
           title="Open Sidebar"
-          className={`shrink-0 flex items-center gap-2.5 justify-start cursor-pointer group transition-all duration-300 ease-in-out ${
+          aria-label="Open Draftonaut Sidebar"
+          className={`shrink-0 flex items-center gap-2.5 justify-start cursor-pointer group transition-all duration-300 ease-in-out bg-transparent border-0 p-0 ${
             sidebarOpen
               ? "md:opacity-0 md:pointer-events-none md:-translate-x-4"
               : "opacity-100 translate-x-0"
@@ -298,44 +352,47 @@ function Navbar({ currentUser, onMyWorkClick, sidebarOpen, onOpenSidebar }) {
         >
           <img
             src={whiteLogo}
-            alt="Draftonaut"
+            alt="Draftonaut Legal Drafting AI Logo"
+            width="160"
+            height="56"
             className="block shrink-0 h-11 sm:h-12 md:h-14 w-auto max-w-44 sm:max-w-52 md:max-w-60 object-contain object-left group-hover:opacity-90 transition-opacity select-none"
           />
-        </div>
+        </button>
 
-        {/* Desktop Navigation */}
+        {/* Desktop Navigation (Crawlable <Link> tags for SEO) */}
         <div className="hidden md:flex items-center justify-end gap-3 ml-auto shrink-0">
           <div className="flex items-center gap-1 bg-white/6 backdrop-blur-md border border-white/10 rounded-full px-2 py-1.5 text-[13px] lg:text-[13.5px] font-normal shadow-[0_8px_32px_rgba(0,0,0,0.12)]">
-            <button
-              onClick={() => navigate("/all-documents")}
+            <Link
+              to="/all-documents"
               className="whitespace-nowrap shrink-0 text-white/85 hover:text-white hover:bg-white/10 px-3.5 py-1.5 rounded-full transition-all duration-200 cursor-pointer"
             >
               Templates
-            </button>
+            </Link>
             <button
+              type="button"
               onClick={onMyWorkClick}
               className="whitespace-nowrap shrink-0 text-white/85 hover:text-white hover:bg-white/10 px-3.5 py-1.5 rounded-full transition-all duration-200 cursor-pointer"
             >
               My Work
             </button>
-            <button
-              onClick={() => navigate("/client-payments")}
+            <Link
+              to="/client-payments"
               className="whitespace-nowrap shrink-0 text-white/85 hover:text-white hover:bg-white/10 px-3.5 py-1.5 rounded-full transition-all duration-200 cursor-pointer"
             >
               Client Payments
-            </button>
-            <button
-              onClick={() => navigate("/pricing")}
+            </Link>
+            <Link
+              to="/pricing"
               className="whitespace-nowrap shrink-0 text-white/85 hover:text-white hover:bg-white/10 px-3.5 py-1.5 rounded-full transition-all duration-200 cursor-pointer"
             >
               Pricing
-            </button>
-            <button
-              onClick={() => navigate("/contact-us")}
+            </Link>
+            <Link
+              to="/contact-us"
               className="whitespace-nowrap shrink-0 text-white/85 hover:text-white hover:bg-white/10 px-3.5 py-1.5 rounded-full transition-all duration-200 cursor-pointer"
             >
               Contact Us
-            </button>
+            </Link>
           </div>
 
           {/* Desktop Auth Circle */}
@@ -343,7 +400,9 @@ function Navbar({ currentUser, onMyWorkClick, sidebarOpen, onOpenSidebar }) {
             {userEmail ? (
               <>
                 <button
+                  type="button"
                   onClick={() => setOpen(!open)}
+                  aria-label="Account Menu"
                   className="w-10 h-10 bg-linear-to-br from-[#2B82FF] to-[#0153CB] text-white font-normal text-sm hover:brightness-110 transition-all rounded-full flex items-center justify-center ring-2 ring-white/25 shadow-lg cursor-pointer"
                 >
                   {firstLetter}
@@ -359,6 +418,7 @@ function Navbar({ currentUser, onMyWorkClick, sidebarOpen, onOpenSidebar }) {
                       </p>
                     </div>
                     <button
+                      type="button"
                       onClick={handleLogout}
                       className="w-full text-left px-4 py-3 text-sm text-red-600 font-normal hover:bg-red-50/70 transition-colors cursor-pointer"
                     >
@@ -368,12 +428,12 @@ function Navbar({ currentUser, onMyWorkClick, sidebarOpen, onOpenSidebar }) {
                 )}
               </>
             ) : (
-              <button
-                onClick={handleLogin}
-                className="px-5 py-2.5 bg-white text-[#0A0F1C] hover:bg-white/90 text-[13px] rounded-full transition-all shadow-lg cursor-pointer"
+              <Link
+                to="/login"
+                className="inline-block px-5 py-2.5 bg-white text-[#0A0F1C] hover:bg-white/90 text-[13px] rounded-full transition-all shadow-lg cursor-pointer"
               >
                 Sign in
-              </button>
+              </Link>
             )}
           </div>
         </div>
@@ -381,6 +441,7 @@ function Navbar({ currentUser, onMyWorkClick, sidebarOpen, onOpenSidebar }) {
         {/* Mobile Right Menu Icon */}
         <div className="flex items-center md:hidden shrink-0">
           <button
+            type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label="Toggle menu"
             className="w-10 h-10 flex items-center justify-center text-white bg-white/10 backdrop-blur-md border border-white/15 focus:outline-none hover:bg-white/20 transition-all rounded-full"
@@ -421,16 +482,15 @@ function Navbar({ currentUser, onMyWorkClick, sidebarOpen, onOpenSidebar }) {
               <p className="text-xs text-slate-700 truncate">{userEmail}</p>
             </div>
           )}
-          <button
-            onClick={() => {
-              navigate("/all-documents");
-              setMobileMenuOpen(false);
-            }}
+          <Link
+            to="/all-documents"
+            onClick={() => setMobileMenuOpen(false)}
             className="p-3.5 border-b border-slate-100 text-left font-normal text-sm text-[#111111] hover:bg-slate-50 transition-colors"
           >
             Templates
-          </button>
+          </Link>
           <button
+            type="button"
             onClick={() => {
               onMyWorkClick();
               setMobileMenuOpen(false);
@@ -439,35 +499,30 @@ function Navbar({ currentUser, onMyWorkClick, sidebarOpen, onOpenSidebar }) {
           >
             My Work
           </button>
-          <button
-            onClick={() => {
-              navigate("/client-payments");
-              setMobileMenuOpen(false);
-            }}
+          <Link
+            to="/client-payments"
+            onClick={() => setMobileMenuOpen(false)}
             className="p-3.5 border-b border-slate-100 text-left font-normal text-sm text-[#111111] hover:bg-slate-50 transition-colors"
           >
             Client Payments
-          </button>
-          <button
-            onClick={() => {
-              navigate("/pricing");
-              setMobileMenuOpen(false);
-            }}
+          </Link>
+          <Link
+            to="/pricing"
+            onClick={() => setMobileMenuOpen(false)}
             className="p-3.5 border-b border-slate-100 text-left font-normal text-sm text-[#111111] hover:bg-slate-50 transition-colors"
           >
             Pricing
-          </button>
-          <button
-            onClick={() => {
-              navigate("/contact-us");
-              setMobileMenuOpen(false);
-            }}
+          </Link>
+          <Link
+            to="/contact-us"
+            onClick={() => setMobileMenuOpen(false)}
             className="p-3.5 border-b border-slate-100 text-left font-normal text-sm text-[#111111] hover:bg-slate-50 transition-colors"
           >
             Contact Us
-          </button>
+          </Link>
           {userEmail ? (
             <button
+              type="button"
               onClick={() => {
                 handleLogout();
                 setMobileMenuOpen(false);
@@ -477,19 +532,17 @@ function Navbar({ currentUser, onMyWorkClick, sidebarOpen, onOpenSidebar }) {
               Sign out
             </button>
           ) : (
-            <button
-              onClick={() => {
-                handleLogin();
-                setMobileMenuOpen(false);
-              }}
+            <Link
+              to="/login"
+              onClick={() => setMobileMenuOpen(false)}
               className="p-3.5 text-left font-normal text-sm text-[#0169FE] hover:bg-blue-50 transition-colors"
             >
               Sign in
-            </button>
+            </Link>
           )}
         </div>
       )}
-    </div>
+    </header>
   );
 }
 
@@ -565,6 +618,67 @@ function Dashboard() {
     )
     .slice();
   if (sortOldestFirst) visibleSessions.reverse();
+
+  // --- SEO META & JSON-LD INJECTION ---
+  useEffect(() => {
+    document.title =
+      "Draftonaut — Legal Drafting AI for India & CIDCO Documents";
+
+    const setMetaTag = (attr, key, content) => {
+      let tag = document.querySelector(`meta[${attr}="${key}"]`);
+      if (!tag) {
+        tag = document.createElement("meta");
+        tag.setAttribute(attr, key);
+        document.head.appendChild(tag);
+      }
+      tag.setAttribute("content", content);
+    };
+
+    setMetaTag(
+      "name",
+      "description",
+      "Draft court-ready Indian legal documents, CIDCO transfer affidavits, indemnity bonds, sale deeds, and agreements in 30 seconds with Draftonaut Legal Drafting AI.",
+    );
+    setMetaTag(
+      "name",
+      "keywords",
+      "legal drafting ai, ai legal document generator india, cidco transfer affidavit, legal draft ai, sale deed format, agreement for sale ai, indemnity bond generator",
+    );
+    setMetaTag(
+      "property",
+      "og:title",
+      "Draftonaut — Legal Drafting AI for India & CIDCO Documents",
+    );
+    setMetaTag(
+      "property",
+      "og:description",
+      "Generate accurate Indian legal drafts, CIDCO bundles, affidavits, and property agreements in 30 seconds. Export directly to Word & PDF.",
+    );
+    setMetaTag("property", "og:type", "website");
+    setMetaTag("property", "og:url", `${SITE_URL}/`);
+
+    let canonical = document.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement("link");
+      canonical.setAttribute("rel", "canonical");
+      document.head.appendChild(canonical);
+    }
+    canonical.setAttribute("href", `${SITE_URL}/`);
+
+    let ldScript = document.getElementById("draftonaut-seo-jsonld");
+    if (!ldScript) {
+      ldScript = document.createElement("script");
+      ldScript.id = "draftonaut-seo-jsonld";
+      ldScript.type = "application/ld+json";
+      document.head.appendChild(ldScript);
+    }
+    ldScript.textContent = JSON.stringify(SEO_STRUCTURED_DATA);
+
+    return () => {
+      const existingScript = document.getElementById("draftonaut-seo-jsonld");
+      if (existingScript) existingScript.remove();
+    };
+  }, []);
 
   // --- ACCOUNT SYNC HELPERS ---
   const fetchAccountSessions = async (uid) => {
@@ -1064,6 +1178,7 @@ function Dashboard() {
         {/* Background Image */}
         <div
           className="absolute inset-0 z-0"
+          role="presentation"
           style={{
             backgroundImage: `url(${isMobile ? mobileBgImage : pcbgImage})`,
             backgroundSize: "cover",
@@ -1094,6 +1209,7 @@ function Dashboard() {
         {/* ELEVATED WHITE SIDEBAR                                    */}
         {/* ========================================================= */}
         <aside
+          aria-label="Workspace Sidebar"
           className={`fixed md:relative z-50 md:z-20 top-0 left-0 h-full shrink-0 bg-white/98 backdrop-blur-xl border-r border-slate-200/80 flex flex-col overflow-hidden transition-all duration-300 ease-in-out font-questrial shadow-2xl md:shadow-sm ${
             sidebarOpen
               ? "w-4/5 sm:w-72 md:w-72 translate-x-0 opacity-100"
@@ -1103,24 +1219,28 @@ function Dashboard() {
           <div className="w-72 max-w-full h-full flex flex-col bg-white">
             {/* Top Header Row */}
             <div className="h-18 md:h-24 px-5 flex items-center justify-between shrink-0 border-b border-slate-100">
-              <div
-                onClick={() => navigate("/")}
+              <Link
+                to="/"
                 className="flex items-center gap-2 cursor-pointer hover:opacity-85 transition-opacity"
               >
                 <img
                   src={mobileLogo}
-                  alt="Draftonaut"
+                  alt="Draftonaut Legal Drafting AI"
+                  width="130"
+                  height="44"
                   className="h-9 md:h-11 object-contain object-left"
                 />
-              </div>
+              </Link>
 
               <div className="flex items-center gap-1">
                 <button
+                  type="button"
                   onClick={() => {
                     setShowSidebarSearch((prev) => !prev);
                     if (showSidebarSearch) setSidebarSearch("");
                   }}
                   title="Search chats"
+                  aria-label="Search chat history"
                   className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
                     showSidebarSearch
                       ? "bg-[#0169FE]/10 text-[#0169FE]"
@@ -1144,8 +1264,10 @@ function Dashboard() {
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => setSidebarOpen(false)}
                   title="Close sidebar"
+                  aria-label="Close sidebar"
                   className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer"
                 >
                   <svg
@@ -1176,6 +1298,7 @@ function Dashboard() {
                   />
                   {sidebarSearch && (
                     <button
+                      type="button"
                       onClick={() => setSidebarSearch("")}
                       className="text-slate-400 hover:text-black text-xs pl-1 cursor-pointer"
                     >
@@ -1189,6 +1312,7 @@ function Dashboard() {
             {/* Primary Action + Nav Items */}
             <div className="px-3.5 pt-3.5 pb-2 space-y-1 shrink-0">
               <button
+                type="button"
                 onClick={handleNewDocument}
                 className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm text-white bg-linear-to-r from-[#0169FE] to-[#0055D4] hover:brightness-105 shadow-sm transition-all cursor-pointer text-left mb-2"
               >
@@ -1210,9 +1334,9 @@ function Dashboard() {
                 </span>
               </button>
 
-              <button
+              <Link
+                to="/all-documents"
                 onClick={() => {
-                  navigate("/all-documents");
                   if (isMobile) setSidebarOpen(false);
                 }}
                 className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-normal text-slate-700 hover:bg-slate-100 hover:text-slate-950 transition-colors cursor-pointer text-left"
@@ -1230,11 +1354,11 @@ function Dashboard() {
                   <rect x="14" y="14" width="6" height="6" rx="1" />
                 </svg>
                 <span>Templates</span>
-              </button>
+              </Link>
 
-              <button
+              <Link
+                to="/client-payments"
                 onClick={() => {
-                  navigate("/client-payments");
                   if (isMobile) setSidebarOpen(false);
                 }}
                 className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-normal text-slate-700 hover:bg-slate-100 hover:text-slate-950 transition-colors cursor-pointer text-left"
@@ -1254,7 +1378,7 @@ function Dashboard() {
                   />
                 </svg>
                 <span>Client Payments</span>
-              </button>
+              </Link>
             </div>
 
             <div className="mx-4 my-1.5 border-t border-slate-100 shrink-0" />
@@ -1265,12 +1389,14 @@ function Dashboard() {
                 Recent Chats
               </span>
               <button
+                type="button"
                 onClick={() => setSortOldestFirst((prev) => !prev)}
                 title={
                   sortOldestFirst
                     ? "Showing oldest first"
                     : "Showing newest first"
                 }
+                aria-label="Sort chat history"
                 className={`p-1.5 rounded-md transition-colors cursor-pointer ${
                   sortOldestFirst
                     ? "bg-[#0169FE]/10 text-[#0169FE]"
@@ -1328,6 +1454,7 @@ function Dashboard() {
                         )}
                       </div>
                       <button
+                        type="button"
                         onClick={(e) => handleDeleteSession(item.id, e)}
                         title="Delete chat"
                         className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-500 text-xs px-1 transition-opacity duration-150 cursor-pointer shrink-0"
@@ -1384,17 +1511,16 @@ function Dashboard() {
                       {copiedPhone ? "Copied" : "Copy"}
                     </button>
                   </div>
-                  <button
-                    type="button"
+                  <Link
+                    to="/contact-us"
                     onClick={() => {
                       setShowHelpContact(false);
                       if (isMobile) setSidebarOpen(false);
-                      navigate("/contact-us");
                     }}
-                    className="mt-2.5 w-full py-1.5 rounded-lg bg-[#0169FE] text-white text-xs uppercase tracking-wider hover:bg-[#0153CB] transition-colors cursor-pointer"
+                    className="mt-2.5 block text-center w-full py-1.5 rounded-lg bg-[#0169FE] text-white text-xs uppercase tracking-wider hover:bg-[#0153CB] transition-colors cursor-pointer"
                   >
                     Open Contact Page
-                  </button>
+                  </Link>
                 </div>
               )}
 
@@ -1464,11 +1590,17 @@ function Dashboard() {
             >
               {!activeSession ? (
                 <div className="flex-1 flex flex-col justify-center pb-8 sm:pb-14 md:pb-20">
-                  {/* Hero Heading */}
+                  {/* Hero Heading: Static SEO H1 for Crawlers + Visual Typewriter */}
                   <div className="w-full mb-4 sm:mb-6 px-0.5 sm:px-1.5">
                     <h1 className="text-[1.75rem] sm:whitespace-nowrap sm:text-[clamp(1.6rem,4.1vw,3.55rem)] text-white font-normal tracking-tight leading-[1.15] sm:leading-tight min-h-[2.3em] sm:min-h-[1.25em] drop-shadow-[0_2px_18px_rgba(0,0,0,0.28)]">
-                      {typewriterText}
-                      <span className="inline-block w-0.5 h-[0.82em] bg-white/90 ml-1 align-middle animate-blink"></span>
+                      <span className="sr-only">
+                        Legal Drafting AI — Draft CIDCO &amp; Indian Legal
+                        Documents in 30 Seconds
+                      </span>
+                      <span aria-hidden="true">
+                        {typewriterText}
+                        <span className="inline-block w-0.5 h-[0.82em] bg-white/90 ml-1 align-middle animate-blink"></span>
+                      </span>
                     </h1>
                   </div>
 
@@ -1501,7 +1633,7 @@ function Dashboard() {
                         value={prompt}
                         onChange={(e) => setPrompt(e.target.value)}
                         placeholder="Ask Draftonaut AI to draft..."
-                        aria-label="Ask Draftonaut AI to draft any document"
+                        aria-label="Ask Draftonaut Legal Drafting AI to draft any document"
                         className="flex-1 min-w-0 bg-transparent border-none text-[#0F172A] py-2 pr-1 text-[14px] sm:text-base md:text-[17px] outline-none placeholder:text-slate-400 font-normal w-full font-questrial"
                       />
 
@@ -1515,6 +1647,7 @@ function Dashboard() {
                         type="submit"
                         disabled={!prompt.trim()}
                         title="Generate Document"
+                        aria-label="Generate Legal Document"
                         className={`w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0 transition-all duration-200 ${
                           prompt.trim()
                             ? "bg-[#0169FE] text-white hover:bg-[#0153CB] shadow-md scale-100 cursor-pointer"
@@ -1543,8 +1676,9 @@ function Dashboard() {
                     className="w-full text-left px-1 sm:px-3 text-white/80 text-xs sm:text-[13.5px] mt-3 sm:mt-4 font-normal leading-relaxed animate-fade-in-up"
                     style={{ animationDelay: "0.2s" }}
                   >
-                    Generating millions of precise legal clauses for
-                    professionals, CIDCO Documentations &amp; all.
+                    India&apos;s Legal Drafting AI — generating precise legal
+                    clauses for advocates, CIDCO documentation, property deeds
+                    &amp; agreements.
                   </p>
 
                   {/* Mobile: Randomly Shuffled Pill Chips */}
@@ -1610,7 +1744,7 @@ function Dashboard() {
                           : normalizeResponseHtml(msg.html);
 
                         return (
-                          <div
+                          <article
                             key={msg.id}
                             className="bg-white/98 backdrop-blur-xl rounded-2xl border border-white/70 shadow-xl overflow-hidden animate-fade-in-up"
                           >
@@ -1625,6 +1759,7 @@ function Dashboard() {
                               {!isCurrentlyTyping && (
                                 <div className="flex items-center gap-1.5 shrink-0">
                                   <button
+                                    type="button"
                                     onClick={() =>
                                       handleCopyText(msg.id, msg.html)
                                     }
@@ -1634,6 +1769,7 @@ function Dashboard() {
                                     {copiedId === msg.id ? "Copied" : "Copy"}
                                   </button>
                                   <button
+                                    type="button"
                                     onClick={() =>
                                       exportToWord(msg.title, msg.html)
                                     }
@@ -1643,6 +1779,7 @@ function Dashboard() {
                                     Word
                                   </button>
                                   <button
+                                    type="button"
                                     onClick={() =>
                                       exportToPDF(msg.title, msg.html)
                                     }
@@ -1667,7 +1804,7 @@ function Dashboard() {
                                 )}
                               </div>
                             </div>
-                          </div>
+                          </article>
                         );
                       })}
 
@@ -1688,8 +1825,10 @@ function Dashboard() {
 
                     {showScrollBtn && (
                       <button
+                        type="button"
                         onClick={() => scrollToBottom("smooth")}
                         title="Scroll to latest"
+                        aria-label="Scroll to latest message"
                         className="absolute bottom-4 right-4 z-30 w-9 h-9 rounded-full bg-white shadow-lg border border-slate-200 text-[#111111] flex items-center justify-center hover:bg-slate-50 transition-all duration-200 cursor-pointer"
                       >
                         <svg
@@ -1717,6 +1856,7 @@ function Dashboard() {
                           type="button"
                           onClick={handleNewDocument}
                           title="New Chat"
+                          aria-label="Start new chat"
                           className="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-slate-600 hover:bg-slate-100 transition-colors shrink-0 cursor-pointer text-xl font-light"
                         >
                           +
@@ -1732,6 +1872,7 @@ function Dashboard() {
                           type="submit"
                           disabled={!prompt.trim() || isGenerating}
                           title="Send"
+                          aria-label="Send message"
                           className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 transition-all duration-200 ${
                             prompt.trim() && !isGenerating
                               ? "bg-[#0169FE] text-white hover:bg-[#0153CB] shadow-sm cursor-pointer"
@@ -1781,7 +1922,9 @@ function Dashboard() {
                   </p>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setShowPopup(false)}
+                  aria-label="Close My Work modal"
                   className="p-2 rounded-full text-slate-500 hover:bg-slate-200/70 transition-colors cursor-pointer"
                 >
                   <svg
@@ -1823,6 +1966,7 @@ function Dashboard() {
                       </div>
                       <div className="flex gap-2 w-full sm:w-auto shrink-0">
                         <button
+                          type="button"
                           onClick={() => {
                             setShowPopup(false);
                             handleEditDraft(draft);
@@ -1832,6 +1976,7 @@ function Dashboard() {
                           Edit
                         </button>
                         <button
+                          type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                           }}
@@ -1859,6 +2004,7 @@ function Dashboard() {
               className="bg-white/95 backdrop-blur-2xl border border-white/80 w-full max-w-sm shadow-2xl p-7 sm:p-8 text-center rounded-2xl animate-modal-pop font-questrial relative"
             >
               <button
+                type="button"
                 onClick={() => setShowLoginPrompt(false)}
                 aria-label="Close"
                 className="absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors cursor-pointer"
@@ -1902,16 +2048,15 @@ function Dashboard() {
               </p>
 
               <div className="flex flex-col gap-2.5">
-                <button
-                  onClick={() => {
-                    setShowLoginPrompt(false);
-                    navigate("/login");
-                  }}
+                <Link
+                  to="/login"
+                  onClick={() => setShowLoginPrompt(false)}
                   className="w-full px-5 py-3 text-sm font-normal text-white bg-[#0169FE] hover:bg-[#0153CB] rounded-full shadow-md transition-all duration-200 cursor-pointer"
                 >
                   Sign in
-                </button>
+                </Link>
                 <button
+                  type="button"
                   onClick={() => setShowLoginPrompt(false)}
                   className="w-full px-5 py-2.5 text-sm font-normal text-slate-600 bg-transparent hover:bg-slate-100 rounded-full transition-colors cursor-pointer"
                 >
