@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { getAuth, onAuthStateChanged } from "firebase/auth";
-import bgImage from "../assets/pcbg.png";
 import whiteLogo from "../assets/wlogo.png";
 import blueLogo from "../assets/logoblue.png";
 
@@ -11,19 +10,23 @@ const DEFAULT_TEMPLATE = {
   steps: ["Documents Received", "Drafting Done", "Registration Complete"],
 };
 
+const DEFAULT_CHARGE_TEMPLATE = {
+  id: "ctpl-default",
+  name: "Standard Legal Charges",
+  items: ["Stamp Duty", "Registration Fee", "Drafting & Legal Fee"],
+};
+
 function ClientPayments() {
   const navigate = useNavigate();
   const searchInputRef = useRef(null);
+  const chargeLabelRef = useRef(null);
 
-  // PRODUCTION ENDPOINT CONFIGURATION
   const BACKEND_URL = import.meta.env.DEV
     ? "http://localhost:5000"
     : "https://draftonaut.onrender.com";
 
-  // FIREBASE AUTH STATE
+  // Auth & Sender Name
   const [userId, setUserId] = useState(null);
-
-  // USER SENDER NAME (For WhatsApp Notifications)
   const [senderName, setSenderName] = useState("");
   const [senderSaved, setSenderSaved] = useState(false);
 
@@ -31,50 +34,98 @@ function ClientPayments() {
   const [isLoading, setIsLoading] = useState(true);
 
   // Sidebar State
-  const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
+  const [isMobile, setIsMobile] = useState(() => window.innerWidth < 1024);
   const [sidebarOpen, setSidebarOpen] = useState(
-    () => window.innerWidth >= 768,
+    () => window.innerWidth >= 1024,
   );
   const [showSidebarSearch, setShowSidebarSearch] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [sortOldestFirst, setSortOldestFirst] = useState(false);
 
-  // UI State
+  // Workspace State
   const [selectedClientId, setSelectedClientId] = useState(null);
   const [showAddForm, setShowAddForm] = useState(true);
+  const [activeTab, setActiveTab] = useState("payments"); // payments | charges | status | info
 
-  // Delete Confirmation State
+  // Modals
+  const [showPendingModal, setShowPendingModal] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Input States
+  // Create Client Form
   const [newClient, setNewClient] = useState({
     name: "",
     workName: "",
     phone: "",
     dealAmount: "",
+    email: "",
+    address: "",
   });
+
+  // Client Info Tab
+  const [editDetails, setEditDetails] = useState({ email: "", address: "" });
+  const [detailsFeedback, setDetailsFeedback] = useState("");
+
+  // Payments + WhatsApp Tick
   const [paymentAmount, setPaymentAmount] = useState("");
   const [paymentStatus, setPaymentStatus] = useState("");
   const [isSending, setIsSending] = useState(false);
+  const [sendPaymentWhatsApp, setSendPaymentWhatsApp] = useState(true);
 
-  // Reusable Status Templates State (Chip / Tag Input)
+  // Charges Breakup & Templates
+  const [chargeTemplates, setChargeTemplates] = useState([
+    DEFAULT_CHARGE_TEMPLATE,
+  ]);
+  const [showChargeTemplateModal, setShowChargeTemplateModal] = useState(false);
+  const [newChargeTemplateName, setNewChargeTemplateName] = useState("");
+  const [chargeItemDraft, setChargeItemDraft] = useState("");
+  const [newChargeTemplateItems, setNewChargeTemplateItems] = useState([]);
+  const [chargeLabel, setChargeLabel] = useState("");
+  const [chargeAmount, setChargeAmount] = useState("");
+  const [chargeFeedback, setChargeFeedback] = useState("");
+
+  // Work Status & Templates
   const [statusTemplates, setStatusTemplates] = useState([DEFAULT_TEMPLATE]);
   const [showTemplateModal, setShowTemplateModal] = useState(false);
   const [newTemplateName, setNewTemplateName] = useState("");
   const [stepDraft, setStepDraft] = useState("");
   const [newTemplateSteps, setNewTemplateSteps] = useState([]);
-
-  // Status Update Feedback
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [statusFeedback, setStatusFeedback] = useState("");
+  const [sendStatusWhatsApp, setSendStatusWhatsApp] = useState(true);
+
+  const getLocalExtras = (uid) => {
+    if (!uid) return {};
+    try {
+      return JSON.parse(localStorage.getItem(`clientExtras_${uid}`) || "{}");
+    } catch {
+      return {};
+    }
+  };
+
+  const saveLocalExtra = (uid, clientId, patch) => {
+    if (!uid || !clientId) return;
+    try {
+      const existing = getLocalExtras(uid);
+      existing[clientId] = { ...(existing[clientId] || {}), ...patch };
+      localStorage.setItem(`clientExtras_${uid}`, JSON.stringify(existing));
+    } catch (err) {
+      console.error("Error saving local client extras:", err);
+    }
+  };
 
   useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 768);
+    const handleResize = () => {
+      const mobile = window.innerWidth < 1024;
+      setIsMobile(mobile);
+      if (!mobile) setSidebarOpen(true);
+    };
     const handleKeyDown = (e) => {
       if (e.key === "Escape") {
         setShowTemplateModal(false);
+        setShowChargeTemplateModal(false);
         setShowDeleteConfirm(false);
+        setShowPendingModal(false);
       }
     };
     window.addEventListener("resize", handleResize);
@@ -91,7 +142,7 @@ function ClientPayments() {
     }
   }, [showSidebarSearch]);
 
-  // 1. Get the User ID safely
+  // 1. Resolve User ID
   useEffect(() => {
     const storedUserId =
       localStorage.getItem("userId") || localStorage.getItem("uid");
@@ -110,14 +161,13 @@ function ClientPayments() {
         } else {
           setUserId(null);
           setIsLoading(false);
-          console.error("User is not logged in. Cannot fetch clients.");
         }
       });
       return () => unsubscribe();
     }
   }, []);
 
-  // Load saved status templates & sender name for this user
+  // Load saved templates & sender name
   useEffect(() => {
     if (!userId) return;
     try {
@@ -129,10 +179,18 @@ function ClientPayments() {
         }
       }
 
-      const savedSender = localStorage.getItem(`senderName_${userId}`);
-      if (savedSender) {
-        setSenderName(savedSender);
+      const savedChargeTemplates = localStorage.getItem(
+        `chargeTemplates_${userId}`,
+      );
+      if (savedChargeTemplates) {
+        const parsedCharges = JSON.parse(savedChargeTemplates);
+        if (Array.isArray(parsedCharges) && parsedCharges.length > 0) {
+          setChargeTemplates(parsedCharges);
+        }
       }
+
+      const savedSender = localStorage.getItem(`senderName_${userId}`);
+      if (savedSender) setSenderName(savedSender);
     } catch (err) {
       console.error("Error loading user settings:", err);
     }
@@ -157,6 +215,16 @@ function ClientPayments() {
     }
   };
 
+  const persistChargeTemplates = (updatedTemplates) => {
+    setChargeTemplates(updatedTemplates);
+    if (userId) {
+      localStorage.setItem(
+        `chargeTemplates_${userId}`,
+        JSON.stringify(updatedTemplates),
+      );
+    }
+  };
+
   const buildStepsFromTemplate = (template) =>
     template.steps.map((title, idx) => ({
       id: `${template.id}-${idx}-${Date.now()}`,
@@ -165,11 +233,17 @@ function ClientPayments() {
       completedAt: null,
     }));
 
-  // 2. Fetch clients ONLY when the userId is ready and valid
+  const buildChargesFromTemplate = (template) =>
+    template.items.map((label, idx) => ({
+      id: `${template.id}-${idx}-${Date.now()}`,
+      label,
+      amount: "",
+    }));
+
+  // 2. Fetch clients
   useEffect(() => {
     const fetchClients = async () => {
       if (!userId || userId === "undefined" || userId === "null") return;
-
       try {
         const response = await fetch(
           `${BACKEND_URL}/api/clients?userId=${userId}`,
@@ -182,13 +256,28 @@ function ClientPayments() {
             ? JSON.parse(savedRaw)
             : [DEFAULT_TEMPLATE];
           const primaryTemplate = templates[0] || DEFAULT_TEMPLATE;
+          const localExtras = getLocalExtras(userId);
 
           const hydrated = data.clients.map((c) => {
-            if (c.statusSteps && c.statusSteps.length > 0) return c;
+            const cid = c.id || c._id;
+            const extra = localExtras[cid] || {};
             return {
               ...c,
+              email: c.email || extra.email || "",
+              address: c.address || extra.address || "",
+              chargeTemplateId:
+                c.chargeTemplateId || extra.chargeTemplateId || "",
+              charges:
+                Array.isArray(c.charges) && c.charges.length > 0
+                  ? c.charges
+                  : Array.isArray(extra.charges)
+                    ? extra.charges
+                    : [],
               statusTemplateId: c.statusTemplateId || primaryTemplate.id,
-              statusSteps: buildStepsFromTemplate(primaryTemplate),
+              statusSteps:
+                c.statusSteps && c.statusSteps.length > 0
+                  ? c.statusSteps
+                  : buildStepsFromTemplate(primaryTemplate),
             };
           });
 
@@ -208,7 +297,8 @@ function ClientPayments() {
     .filter(
       (c) =>
         (c.name || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (c.workName || "").toLowerCase().includes(searchQuery.toLowerCase()),
+        (c.workName || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (c.email || "").toLowerCase().includes(searchQuery.toLowerCase()),
     )
     .slice();
   if (sortOldestFirst) visibleClients.reverse();
@@ -216,6 +306,29 @@ function ClientPayments() {
   const selectedClient = clients.find(
     (c) => (c.id || c._id) === selectedClientId,
   );
+  const pendingClients = clients.filter((c) => (Number(c.balance) || 0) > 0);
+
+  useEffect(() => {
+    if (selectedClient) {
+      setEditDetails({
+        email: selectedClient.email || "",
+        address: selectedClient.address || "",
+      });
+    }
+  }, [selectedClientId, selectedClient?.email, selectedClient?.address]);
+
+  const syncClientExtras = async (targetId, payload) => {
+    saveLocalExtra(userId, targetId, payload);
+    try {
+      await fetch(`${BACKEND_URL}/api/clients/${targetId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+    } catch (err) {
+      console.error("Client update sync error:", err);
+    }
+  };
 
   // Save Client
   const handleSaveClient = async (e) => {
@@ -230,7 +343,7 @@ function ClientPayments() {
     }
 
     if (!newClient.name || !newClient.dealAmount || !newClient.phone) {
-      alert("Please fill in Name, Phone, and Deal Amount.");
+      alert("Please fill in Client Name, Mobile Number, and Deal Amount.");
       return;
     }
 
@@ -240,41 +353,66 @@ function ClientPayments() {
 
     const clientData = {
       userId,
-      name: newClient.name,
-      workName: newClient.workName,
-      phone: newClient.phone,
+      name: newClient.name.trim(),
+      workName: newClient.workName.trim(),
+      phone: newClient.phone.trim(),
+      email: newClient.email.trim(),
+      address: newClient.address.trim(),
       total: dealAmt,
       paid: 0,
       balance: dealAmt,
       history: [],
+      charges: [],
+      chargeTemplateId: "",
       statusTemplateId: primaryTemplate.id,
       statusSteps: initialSteps,
     };
 
     setIsSending(true);
-
     try {
       const response = await fetch(`${BACKEND_URL}/api/clients`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(clientData),
       });
-
       const data = await response.json();
 
       if (data.success) {
+        const savedId = data.client.id || data.client._id;
         const savedClient = {
           ...data.client,
+          email: data.client.email ?? clientData.email,
+          address: data.client.address ?? clientData.address,
+          charges: Array.isArray(data.client.charges)
+            ? data.client.charges
+            : [],
+          chargeTemplateId: "",
           statusTemplateId: primaryTemplate.id,
           statusSteps:
             data.client.statusSteps && data.client.statusSteps.length > 0
               ? data.client.statusSteps
               : initialSteps,
         };
+
+        saveLocalExtra(userId, savedId, {
+          email: savedClient.email,
+          address: savedClient.address,
+          charges: savedClient.charges,
+          chargeTemplateId: "",
+        });
+
         setClients([savedClient, ...clients]);
-        setNewClient({ name: "", workName: "", phone: "", dealAmount: "" });
-        setSelectedClientId(savedClient.id || savedClient._id);
+        setNewClient({
+          name: "",
+          workName: "",
+          phone: "",
+          dealAmount: "",
+          email: "",
+          address: "",
+        });
+        setSelectedClientId(savedId);
         setShowAddForm(false);
+        setActiveTab("payments");
         if (isMobile) setSidebarOpen(false);
       } else {
         alert("Failed to save client to database.");
@@ -287,7 +425,201 @@ function ClientPayments() {
     }
   };
 
-  // Add Payment & Send WhatsApp Notification
+  // Save Gmail & Address
+  const handleSaveDetails = async (e) => {
+    e.preventDefault();
+    if (!selectedClient) return;
+
+    const targetId = selectedClient.id || selectedClient._id;
+    const updatedEmail = editDetails.email.trim();
+    const updatedAddress = editDetails.address.trim();
+
+    setClients((prev) =>
+      prev.map((c) =>
+        (c.id || c._id) === targetId
+          ? { ...c, email: updatedEmail, address: updatedAddress }
+          : c,
+      ),
+    );
+    setDetailsFeedback("Saved");
+    setTimeout(() => setDetailsFeedback(""), 2200);
+
+    await syncClientExtras(targetId, {
+      email: updatedEmail,
+      address: updatedAddress,
+    });
+  };
+
+  // Charges Breakup Template Handlers
+  const handleAddChargeTemplateChip = () => {
+    const cleaned = chargeItemDraft.trim();
+    if (!cleaned) return;
+    setNewChargeTemplateItems((prev) => [...prev, cleaned]);
+    setChargeItemDraft("");
+  };
+
+  const handleChargeItemKeyDown = (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      handleAddChargeTemplateChip();
+    } else if (
+      e.key === "Backspace" &&
+      !chargeItemDraft &&
+      newChargeTemplateItems.length > 0
+    ) {
+      setNewChargeTemplateItems((prev) => prev.slice(0, -1));
+    }
+  };
+
+  const handleRemoveChargeTemplateChip = (indexToRemove) => {
+    setNewChargeTemplateItems((prev) =>
+      prev.filter((_, idx) => idx !== indexToRemove),
+    );
+  };
+
+  const handleCreateChargeTemplate = async (e) => {
+    e.preventDefault();
+    const trimmedName = newChargeTemplateName.trim();
+    const finalItems = chargeItemDraft.trim()
+      ? [...newChargeTemplateItems, chargeItemDraft.trim()]
+      : [...newChargeTemplateItems];
+
+    if (!trimmedName || finalItems.length < 1) {
+      alert("Enter a template name and add at least 1 charge item.");
+      return;
+    }
+
+    const createdTemplate = {
+      id: `ctpl-${Date.now()}`,
+      name: trimmedName,
+      items: finalItems,
+    };
+
+    persistChargeTemplates([...chargeTemplates, createdTemplate]);
+
+    if (selectedClient) {
+      const targetId = selectedClient.id || selectedClient._id;
+      const newCharges = buildChargesFromTemplate(createdTemplate);
+      setClients((prev) =>
+        prev.map((c) =>
+          (c.id || c._id) === targetId
+            ? {
+                ...c,
+                chargeTemplateId: createdTemplate.id,
+                charges: newCharges,
+              }
+            : c,
+        ),
+      );
+      await syncClientExtras(targetId, {
+        chargeTemplateId: createdTemplate.id,
+        charges: newCharges,
+      });
+    }
+
+    setNewChargeTemplateName("");
+    setChargeItemDraft("");
+    setNewChargeTemplateItems([]);
+    setShowChargeTemplateModal(false);
+    setChargeFeedback(`Applied "${trimmedName}"`);
+    setTimeout(() => setChargeFeedback(""), 2800);
+  };
+
+  const handleApplyChargeTemplate = async (templateId) => {
+    if (!selectedClient || !templateId) return;
+    const template = chargeTemplates.find((t) => t.id === templateId);
+    if (!template) return;
+
+    const targetId = selectedClient.id || selectedClient._id;
+    const newCharges = buildChargesFromTemplate(template);
+
+    setClients((prev) =>
+      prev.map((c) =>
+        (c.id || c._id) === targetId
+          ? { ...c, chargeTemplateId: template.id, charges: newCharges }
+          : c,
+      ),
+    );
+    setChargeFeedback(`Applied "${template.name}"`);
+    setTimeout(() => setChargeFeedback(""), 2400);
+
+    await syncClientExtras(targetId, {
+      chargeTemplateId: template.id,
+      charges: newCharges,
+    });
+  };
+
+  const handleAddChargeItem = async (e) => {
+    if (e) e.preventDefault();
+    if (!selectedClient) return;
+
+    const label = chargeLabel.trim();
+    if (!label) return;
+
+    const amtValue =
+      chargeAmount === "" ? "" : Math.max(0, Number(chargeAmount) || 0);
+
+    const targetId = selectedClient.id || selectedClient._id;
+    const newItem = {
+      id: `chg-${Date.now()}`,
+      label,
+      amount: amtValue,
+    };
+
+    const updatedCharges = [...(selectedClient.charges || []), newItem];
+
+    setClients((prev) =>
+      prev.map((c) =>
+        (c.id || c._id) === targetId ? { ...c, charges: updatedCharges } : c,
+      ),
+    );
+
+    setChargeLabel("");
+    setChargeAmount("");
+    setChargeFeedback("Added");
+    setTimeout(() => setChargeFeedback(""), 1800);
+    chargeLabelRef.current?.focus();
+
+    await syncClientExtras(targetId, { charges: updatedCharges });
+  };
+
+  const handleChargeAmountChange = (chargeId, value) => {
+    if (!selectedClient) return;
+    const targetId = selectedClient.id || selectedClient._id;
+    const updatedCharges = (selectedClient.charges || []).map((item) =>
+      item.id === chargeId ? { ...item, amount: value } : item,
+    );
+
+    setClients((prev) =>
+      prev.map((c) =>
+        (c.id || c._id) === targetId ? { ...c, charges: updatedCharges } : c,
+      ),
+    );
+    saveLocalExtra(userId, targetId, { charges: updatedCharges });
+  };
+
+  const handleChargeAmountBlur = async () => {
+    if (!selectedClient) return;
+    const targetId = selectedClient.id || selectedClient._id;
+    await syncClientExtras(targetId, { charges: selectedClient.charges || [] });
+  };
+
+  const handleRemoveChargeItem = async (chargeId) => {
+    if (!selectedClient) return;
+    const targetId = selectedClient.id || selectedClient._id;
+    const updatedCharges = (selectedClient.charges || []).filter(
+      (item) => item.id !== chargeId,
+    );
+
+    setClients((prev) =>
+      prev.map((c) =>
+        (c.id || c._id) === targetId ? { ...c, charges: updatedCharges } : c,
+      ),
+    );
+    await syncClientExtras(targetId, { charges: updatedCharges });
+  };
+
+  // Record Payment
   const handleAddPayment = async (e) => {
     if (e) {
       e.preventDefault();
@@ -298,7 +630,7 @@ function ClientPayments() {
 
     const amt = Number(paymentAmount);
     setIsSending(true);
-    setPaymentStatus("Sending WhatsApp & Saving...");
+    setPaymentStatus(sendPaymentWhatsApp ? "Sending WhatsApp..." : "Saving...");
 
     try {
       const response = await fetch(`${BACKEND_URL}/api/update-payment`, {
@@ -311,42 +643,41 @@ function ClientPayments() {
           finalAmount: selectedClient.total,
           balanceAmountPaid: amt,
           senderName: senderName.trim(),
+          sendWhatsApp: sendPaymentWhatsApp,
         }),
       });
-
       const data = await response.json();
 
       if (data.success) {
         const newBalance = selectedClient.balance - amt;
-
-        const updatedClients = clients.map((client) => {
-          if ((client.id || client._id) === selectedClientId) {
-            return {
-              ...client,
-              paid: client.paid + amt,
-              balance: newBalance,
-              history: [
-                {
-                  id: Date.now().toString(),
-                  amount: amt,
-                  date: new Date().toISOString(),
-                },
-                ...client.history,
-              ],
-            };
-          }
-          return client;
-        });
-
-        setClients(updatedClients);
+        setClients((prev) =>
+          prev.map((client) => {
+            if ((client.id || client._id) === selectedClientId) {
+              return {
+                ...client,
+                paid: client.paid + amt,
+                balance: newBalance,
+                history: [
+                  {
+                    id: Date.now().toString(),
+                    amount: amt,
+                    date: new Date().toISOString(),
+                  },
+                  ...(client.history || []),
+                ],
+              };
+            }
+            return client;
+          }),
+        );
         setPaymentAmount("");
         setPaymentStatus(
-          data.whatsappSent
-            ? "Payment Saved & WhatsApp Sent!"
-            : "Payment Saved!",
+          sendPaymentWhatsApp && data.whatsappSent
+            ? "Saved & WhatsApp Sent"
+            : "Payment Saved",
         );
       } else {
-        setPaymentStatus("Failed to update backend");
+        setPaymentStatus("Update failed");
       }
     } catch (error) {
       console.error("Payment API Error:", error);
@@ -354,10 +685,10 @@ function ClientPayments() {
     }
 
     setIsSending(false);
-    setTimeout(() => setPaymentStatus(""), 4000);
+    setTimeout(() => setPaymentStatus(""), 3200);
   };
 
-  // Apply an existing template to the currently selected client
+  // Status Templates
   const handleSelectTemplateForClient = async (templateId) => {
     if (!selectedClient) return;
     const template = statusTemplates.find((t) => t.id === templateId);
@@ -432,13 +763,11 @@ function ClientPayments() {
       steps: finalSteps,
     };
 
-    const updatedTemplates = [...statusTemplates, createdTemplate];
-    persistTemplates(updatedTemplates);
+    persistTemplates([...statusTemplates, createdTemplate]);
 
     if (selectedClient) {
       const targetId = selectedClient.id || selectedClient._id;
       const newSteps = buildStepsFromTemplate(createdTemplate);
-
       setClients((prev) =>
         prev.map((c) =>
           (c.id || c._id) === targetId
@@ -457,7 +786,7 @@ function ClientPayments() {
     setNewTemplateSteps([]);
     setShowTemplateModal(false);
     setStatusFeedback(`"${trimmedName}" saved`);
-    setTimeout(() => setStatusFeedback(""), 3000);
+    setTimeout(() => setStatusFeedback(""), 2800);
   };
 
   const handleToggleStep = async (stepIndex) => {
@@ -471,16 +800,15 @@ function ClientPayments() {
     const nextCompleted = !clickedStep.completed;
     const nowIso = new Date().toISOString();
 
-    const updatedSteps = currentSteps.map((step, idx) => {
-      if (idx === stepIndex) {
-        return {
-          ...step,
-          completed: nextCompleted,
-          completedAt: nextCompleted ? nowIso : null,
-        };
-      }
-      return step;
-    });
+    const updatedSteps = currentSteps.map((step, idx) =>
+      idx === stepIndex
+        ? {
+            ...step,
+            completed: nextCompleted,
+            completedAt: nextCompleted ? nowIso : null,
+          }
+        : step,
+    );
 
     setClients((prev) =>
       prev.map((c) =>
@@ -489,7 +817,13 @@ function ClientPayments() {
     );
 
     setIsUpdatingStatus(true);
-    setStatusFeedback(nextCompleted ? "Sending WhatsApp..." : "Marked pending");
+    setStatusFeedback(
+      nextCompleted
+        ? sendStatusWhatsApp
+          ? "Sending WhatsApp..."
+          : "Updating..."
+        : "Marked pending",
+    );
 
     try {
       const stepId = clickedStep.id || clickedStep._id;
@@ -505,18 +839,18 @@ function ClientPayments() {
             workName: selectedClient.workName,
             phone: selectedClient.phone,
             senderName: senderName.trim(),
+            sendWhatsApp: sendStatusWhatsApp,
             statusSteps: updatedSteps,
           }),
         },
       );
-
       const data = await response.json();
 
       if (response.ok && data.success) {
         setStatusFeedback(
           nextCompleted
-            ? data.whatsappSent
-              ? "Updated & WhatsApp Sent!"
+            ? sendStatusWhatsApp && data.whatsappSent
+              ? "Updated & WhatsApp Sent"
               : "Status Updated"
             : "Marked pending",
         );
@@ -527,13 +861,12 @@ function ClientPayments() {
       setStatusFeedback(nextCompleted ? "Status Updated" : "Marked pending");
     } finally {
       setIsUpdatingStatus(false);
-      setTimeout(() => setStatusFeedback(""), 3000);
+      setTimeout(() => setStatusFeedback(""), 2800);
     }
   };
 
   const handleDeleteClient = async () => {
     if (!selectedClient) return;
-
     setIsDeleting(true);
     const targetId = selectedClient.id || selectedClient._id;
 
@@ -541,14 +874,10 @@ function ClientPayments() {
       const response = await fetch(`${BACKEND_URL}/api/clients/${targetId}`, {
         method: "DELETE",
       });
-
       const data = await response.json();
 
       if (data.success) {
-        const updatedClients = clients.filter(
-          (c) => (c.id || c._id) !== targetId,
-        );
-        setClients(updatedClients);
+        setClients((prev) => prev.filter((c) => (c.id || c._id) !== targetId));
         setShowDeleteConfirm(false);
         setSelectedClientId(null);
         setShowAddForm(true);
@@ -583,6 +912,13 @@ function ClientPayments() {
   const completedCount = statusSteps.filter((s) => s.completed).length;
   const firstPendingIndex = statusSteps.findIndex((s) => !s.completed);
 
+  const clientCharges = selectedClient?.charges || [];
+  const breakupTotal = clientCharges.reduce(
+    (sum, item) => sum + (Number(item.amount) || 0),
+    0,
+  );
+
+  // Portfolio Totals
   const totalDealPortfolio = clients.reduce(
     (sum, c) => sum + (Number(c.total) || 0),
     0,
@@ -596,15 +932,26 @@ function ClientPayments() {
     0,
   );
 
+  const isViewingClient = !showAddForm && Boolean(selectedClient);
+  const summaryTotal = isViewingClient
+    ? Number(selectedClient.total) || 0
+    : totalDealPortfolio;
+  const summaryPaid = isViewingClient
+    ? Number(selectedClient.paid) || 0
+    : totalCollected;
+  const summaryBalance = isViewingClient
+    ? Number(selectedClient.balance) || 0
+    : totalPending;
+
   if (isLoading) {
     return (
-      <div className="h-dvh w-full flex flex-col items-center justify-center bg-[#061229] font-questrial">
+      <div className="h-dvh w-full flex flex-col items-center justify-center bg-[#040914] font-questrial">
         <img
           src={whiteLogo}
           alt="Draftonaut"
-          className="h-12 object-contain mb-3 animate-pulse"
+          className="h-11 object-contain mb-3 animate-pulse"
         />
-        <p className="text-xs tracking-widest text-white/60 uppercase">
+        <p className="text-xs tracking-widest text-white/55 uppercase">
           Loading Workspace...
         </p>
       </div>
@@ -626,71 +973,301 @@ function ClientPayments() {
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
           }
+          .sidebar-gradient {
+            background: linear-gradient(
+              180deg,
+              #02040a 0%,
+              #040c1a 30%,
+              #0d316b 66%,
+              #265eb0 88%,
+              #4f86d0 100%
+            );
+          }
           .chat-scrollbar::-webkit-scrollbar { width: 5px; }
           .chat-scrollbar::-webkit-scrollbar-track { background: transparent; }
-          .chat-scrollbar::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
-          .chat-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.7); }
+          .chat-scrollbar::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 9999px; }
+          .chat-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(71, 85, 105, 0.6); }
 
           @keyframes fadeSlideUp {
-            from { opacity: 0; transform: translateY(8px); }
+            from { opacity: 0; transform: translateY(10px); }
             to { opacity: 1; transform: translateY(0); }
           }
           .animate-enter {
-            animation: fadeSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+            animation: fadeSlideUp 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+          }
+
+          @keyframes modalSpring {
+            from { opacity: 0; transform: scale(0.95) translateY(8px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+          }
+          .animate-modal {
+            animation: modalSpring 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+          }
+
+          @keyframes backdropFade {
+            from { opacity: 0; }
+            to { opacity: 1; }
+          }
+          .animate-backdrop {
+            animation: backdropFade 0.2s ease-out both;
           }
 
           @keyframes chipPop {
-            0% { transform: scale(0.92); opacity: 0; }
-            100% { transform: scale(1); opacity: 1; }
+            0% { opacity: 0; transform: scale(0.9); }
+            100% { opacity: 1; transform: scale(1); }
           }
-          .animate-chip { animation: chipPop 0.16s ease-out forwards; }
+          .animate-chip {
+            animation: chipPop 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+          }
 
-          @keyframes softPulseRing {
-            0%, 100% { box-shadow: 0 0 0 0 rgba(11, 18, 33, 0.25); }
+          @keyframes pulseRing {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(11, 18, 33, 0.22); }
             50% { box-shadow: 0 0 0 6px rgba(11, 18, 33, 0); }
           }
-          .active-step-ring { animation: softPulseRing 2.2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+          .active-step-ring {
+            animation: pulseRing 2.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+          }
 
-          .btn-premium {
-            position: relative;
-            overflow: hidden;
-            background: linear-gradient(180deg, #162238 0%, #0b1221 100%);
-            box-shadow:
-              inset 0 1px 0 rgba(255, 255, 255, 0.14),
-              0 1px 2px rgba(0, 0, 0, 0.18),
-              0 6px 16px -4px rgba(11, 18, 33, 0.28);
-            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-                        box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-                        background 0.25s ease;
+          .card-surface {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 4px 12px rgba(15, 23, 42, 0.02);
+            transition: border-color 0.2s ease, box-shadow 0.25s ease;
           }
-          .btn-premium::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(
-              110deg,
-              transparent 25%,
-              rgba(255, 255, 255, 0.12) 50%,
-              transparent 75%
-            );
-            transform: translateX(-120%);
-            transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+          .card-surface:hover {
+            border-color: #cbd5e1;
           }
-          .btn-premium:hover:not(:disabled) {
-            background: linear-gradient(180deg, #1d2d4a 0%, #0f1a2e 100%);
-            box-shadow:
-              inset 0 1px 0 rgba(255, 255, 255, 0.18),
-              0 10px 22px -6px rgba(11, 18, 33, 0.42);
+
+          .btn-primary {
+            background: #0b1221;
+            color: #ffffff;
+            transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+                        background-color 0.2s ease,
+                        box-shadow 0.2s ease;
+          }
+          .btn-primary:hover:not(:disabled) {
+            background: #162238;
+            box-shadow: 0 6px 16px -4px rgba(11, 18, 33, 0.3);
             transform: translateY(-1px);
           }
-          .btn-premium:hover:not(:disabled)::after {
-            transform: translateX(120%);
-          }
-          .btn-premium:active:not(:disabled) {
+          .btn-primary:active:not(:disabled) {
             transform: translateY(0) scale(0.98);
+          }
+
+          .field-input {
+            width: 100%;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            color: #0b1221;
+            border-radius: 0.75rem;
+            outline: none;
+            transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+          }
+          .field-input:focus {
+            background: #ffffff;
+            border-color: #0b1221;
+            box-shadow: 0 0 0 3px rgba(11, 18, 33, 0.08);
           }
         `}
       </style>
+
+      {/* ========================================================= */}
+      {/* PENDING PAYMENTS MODAL                                    */}
+      {/* ========================================================= */}
+      {showPendingModal && (
+        <div
+          onClick={() => setShowPendingModal(false)}
+          className="fixed inset-0 bg-slate-950/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-backdrop font-questrial"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="animate-modal bg-white border border-slate-200 p-6 rounded-2xl shadow-2xl max-w-lg w-full max-h-[82vh] flex flex-col"
+          >
+            <div className="flex items-start justify-between mb-1 shrink-0">
+              <div>
+                <h3 className="text-lg font-semibold text-[#0B1221] tracking-tight">
+                  Pending Payments ({pendingClients.length})
+                </h3>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  Total Pending:{" "}
+                  <strong className="text-red-600 tabular-nums">
+                    ₹{totalPending.toLocaleString("en-IN")}
+                  </strong>{" "}
+                  — Select a client to record payment.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPendingModal(false)}
+                className="w-7 h-7 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto chat-scrollbar mt-4 space-y-2 pr-1">
+              {pendingClients.length === 0 ? (
+                <div className="py-8 text-center text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl">
+                  All client payments are settled.
+                </div>
+              ) : (
+                pendingClients.map((client) => {
+                  const id = client.id || client._id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedClientId(id);
+                        setShowAddForm(false);
+                        setActiveTab("payments");
+                        setShowPendingModal(false);
+                        if (isMobile) setSidebarOpen(false);
+                      }}
+                      className="w-full text-left p-3.5 rounded-xl border border-slate-200 bg-white hover:border-[#0B1221] hover:bg-slate-50/80 transition-all duration-150 cursor-pointer flex items-center justify-between gap-3 group"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-[#0B1221] truncate">
+                          {client.name}
+                        </p>
+                        <p className="text-xs text-slate-600 truncate mt-0.5">
+                          {client.workName || "General Work"} • +91{" "}
+                          {client.phone}
+                        </p>
+                        <p className="text-[11px] text-slate-500 mt-1 tabular-nums">
+                          Deal: ₹{Number(client.total).toLocaleString("en-IN")}{" "}
+                          • Received: ₹
+                          {Number(client.paid).toLocaleString("en-IN")}
+                        </p>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <span className="inline-block text-xs font-semibold text-red-700 bg-red-50 border border-red-200 px-3 py-1 rounded-full tabular-nums">
+                          ₹{Number(client.balance).toLocaleString("en-IN")} Due
+                        </span>
+                        <p className="text-[10.5px] text-slate-500 group-hover:text-[#0B1221] mt-1 transition-colors">
+                          Open →
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================= */}
+      {/* CREATE NEW CHARGES TEMPLATE MODAL                         */}
+      {/* ========================================================= */}
+      {showChargeTemplateModal && (
+        <div
+          onClick={() => setShowChargeTemplateModal(false)}
+          className="fixed inset-0 bg-slate-950/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-backdrop font-questrial"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="animate-modal bg-white border border-slate-200 p-6 rounded-2xl shadow-2xl max-w-md w-full"
+          >
+            <div className="flex items-start justify-between mb-1">
+              <h3 className="text-lg font-semibold text-[#0B1221] tracking-tight">
+                Create Charges Template
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowChargeTemplateModal(false)}
+                className="w-7 h-7 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+            <p className="text-xs text-slate-600 mb-4">
+              Type each charge item and press <strong>Enter</strong>. Amounts
+              stay blank so you can fill them per client.
+            </p>
+
+            <form onSubmit={handleCreateChargeTemplate} className="space-y-4">
+              <div>
+                <label className="block text-[11px] font-medium text-slate-700 uppercase tracking-wider mb-1.5">
+                  Template Name
+                </label>
+                <input
+                  type="text"
+                  value={newChargeTemplateName}
+                  onChange={(e) => setNewChargeTemplateName(e.target.value)}
+                  placeholder="e.g. CIDCO Transfer Charges"
+                  className="field-input px-3.5 py-2.5 text-sm placeholder:text-slate-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-medium text-slate-700 uppercase tracking-wider mb-1.5">
+                  Charge Items ({newChargeTemplateItems.length})
+                </label>
+                <div className="w-full min-h-24 p-2.5 border border-slate-300 bg-slate-50 focus-within:bg-white focus-within:border-[#0B1221] focus-within:ring-3 focus-within:ring-[#0B1221]/8 rounded-xl transition-all flex flex-wrap items-start content-start gap-2">
+                  {newChargeTemplateItems.map((item, idx) => (
+                    <span
+                      key={`${item}-${idx}`}
+                      className="animate-chip inline-flex items-center gap-2 bg-slate-200/80 border border-slate-300 text-[#0B1221] text-xs font-medium pl-3 pr-1.5 py-1 rounded-full"
+                    >
+                      <span>{item}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveChargeTemplateChip(idx)}
+                        className="w-4 h-4 rounded-full bg-slate-600 hover:bg-[#0B1221] text-white flex items-center justify-center transition-colors cursor-pointer"
+                      >
+                        ✕
+                      </button>
+                    </span>
+                  ))}
+                  <div className="flex items-center flex-1 min-w-36 gap-1.5">
+                    <input
+                      type="text"
+                      value={chargeItemDraft}
+                      onChange={(e) => setChargeItemDraft(e.target.value)}
+                      onKeyDown={handleChargeItemKeyDown}
+                      placeholder={
+                        newChargeTemplateItems.length === 0
+                          ? "e.g. Stamp Duty & press Enter..."
+                          : "Add next charge item..."
+                      }
+                      className="flex-1 bg-transparent text-xs text-[#0B1221] outline-none py-1.5 px-1 placeholder:text-slate-400"
+                    />
+                    {chargeItemDraft.trim() && (
+                      <button
+                        type="button"
+                        onClick={handleAddChargeTemplateChip}
+                        className="text-[11px] px-2.5 py-1 rounded-lg bg-[#0B1221] text-white hover:bg-[#162238] cursor-pointer"
+                      >
+                        + Add
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowChargeTemplateModal(false);
+                    setChargeItemDraft("");
+                  }}
+                  className="px-4 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="btn-primary px-5 py-2 text-xs font-medium rounded-xl cursor-pointer"
+                >
+                  Save &amp; Apply
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* ========================================================= */}
       {/* CREATE NEW STATUS TEMPLATE MODAL                          */}
@@ -698,32 +1275,32 @@ function ClientPayments() {
       {showTemplateModal && (
         <div
           onClick={() => setShowTemplateModal(false)}
-          className="fixed inset-0 bg-black/55 backdrop-blur-md z-50 flex items-center justify-center p-4 animate-enter font-questrial"
+          className="fixed inset-0 bg-slate-950/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-backdrop font-questrial"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white border border-slate-200/90 p-6 rounded-2xl shadow-2xl max-w-md w-full"
+            className="animate-modal bg-white border border-slate-200 p-6 rounded-2xl shadow-2xl max-w-md w-full"
           >
             <div className="flex items-start justify-between mb-1">
-              <h3 className="text-xl text-[#0F172A] tracking-tight">
+              <h3 className="text-lg font-semibold text-[#0B1221] tracking-tight">
                 Create Status Path Template
               </h3>
               <button
                 type="button"
                 onClick={() => setShowTemplateModal(false)}
-                className="text-slate-400 hover:text-slate-700 text-sm cursor-pointer"
+                className="w-7 h-7 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
               >
                 ✕
               </button>
             </div>
-            <p className="text-xs text-slate-500 mb-4">
+            <p className="text-xs text-slate-600 mb-4">
               Type each step and press <strong>Enter</strong>. Once saved, it
               will be available for every client.
             </p>
 
             <form onSubmit={handleCreateTemplate} className="space-y-4">
               <div>
-                <label className="block text-[11px] text-slate-600 uppercase tracking-wider mb-1">
+                <label className="block text-[11px] font-medium text-slate-700 uppercase tracking-wider mb-1.5">
                   Template Name
                 </label>
                 <input
@@ -731,45 +1308,30 @@ function ClientPayments() {
                   value={newTemplateName}
                   onChange={(e) => setNewTemplateName(e.target.value)}
                   placeholder="e.g. CIDCO Transfer / Sale Deed"
-                  className="w-full px-3.5 py-2 text-[13.5px] text-[#0F172A] border border-slate-200/90 bg-slate-50/70 focus:bg-white focus:border-[#0B1221] focus:ring-2 focus:ring-[#0B1221]/10 outline-none rounded-xl transition-all"
+                  className="field-input px-3.5 py-2.5 text-sm placeholder:text-slate-400"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] text-slate-600 uppercase tracking-wider mb-1">
+                <label className="block text-[11px] font-medium text-slate-700 uppercase tracking-wider mb-1.5">
                   Status Steps ({newTemplateSteps.length})
                 </label>
-
-                <div className="w-full min-h-24 p-2.5 border border-slate-200/90 bg-slate-50/70 focus-within:bg-white focus-within:border-[#0B1221] focus-within:ring-2 focus-within:ring-[#0B1221]/10 rounded-xl transition-all flex flex-wrap items-start content-start gap-2">
+                <div className="w-full min-h-24 p-2.5 border border-slate-300 bg-slate-50 focus-within:bg-white focus-within:border-[#0B1221] focus-within:ring-3 focus-within:ring-[#0B1221]/8 rounded-xl transition-all flex flex-wrap items-start content-start gap-2">
                   {newTemplateSteps.map((step, idx) => (
                     <span
                       key={`${step}-${idx}`}
-                      className="animate-chip inline-flex items-center gap-2 bg-slate-200/80 text-[#0F172A] text-xs pl-3 pr-1.5 py-1 rounded-full select-none"
+                      className="animate-chip inline-flex items-center gap-2 bg-slate-200/80 border border-slate-300 text-[#0B1221] text-xs font-medium pl-3 pr-1.5 py-1 rounded-full"
                     >
                       <span>{step}</span>
                       <button
                         type="button"
                         onClick={() => handleRemoveStepChip(idx)}
                         className="w-4 h-4 rounded-full bg-slate-600 hover:bg-[#0B1221] text-white flex items-center justify-center transition-colors cursor-pointer"
-                        title="Remove step"
                       >
-                        <svg
-                          className="w-2.5 h-2.5"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth="3"
-                            d="M6 18L18 6M6 6l12 12"
-                          />
-                        </svg>
+                        ✕
                       </button>
                     </span>
                   ))}
-
                   <div className="flex items-center flex-1 min-w-36 gap-1.5">
                     <input
                       type="text"
@@ -781,13 +1343,13 @@ function ClientPayments() {
                           ? "Type a step & press Enter..."
                           : "Add next step..."
                       }
-                      className="flex-1 bg-transparent text-xs text-[#0F172A] outline-none py-1.5 px-1 placeholder:text-slate-400"
+                      className="flex-1 bg-transparent text-xs text-[#0B1221] outline-none py-1.5 px-1 placeholder:text-slate-400"
                     />
                     {stepDraft.trim() && (
                       <button
                         type="button"
                         onClick={handleAddStepChip}
-                        className="text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-lg bg-[#0B1221] text-white hover:bg-[#162238] transition-colors shrink-0 cursor-pointer"
+                        className="text-[11px] px-2.5 py-1 rounded-lg bg-[#0B1221] text-white hover:bg-[#162238] cursor-pointer"
                       >
                         + Add
                       </button>
@@ -803,15 +1365,15 @@ function ClientPayments() {
                     setShowTemplateModal(false);
                     setStepDraft("");
                   }}
-                  className="px-4 py-2 text-xs text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer"
+                  className="px-4 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="btn-premium px-5 py-2 text-xs uppercase tracking-wider rounded-xl text-white cursor-pointer"
+                  className="btn-primary px-5 py-2 text-xs font-medium rounded-xl cursor-pointer"
                 >
-                  <span className="relative z-10">Save &amp; Apply</span>
+                  Save &amp; Apply
                 </button>
               </div>
             </form>
@@ -825,45 +1387,32 @@ function ClientPayments() {
       {showDeleteConfirm && selectedClient && (
         <div
           onClick={() => setShowDeleteConfirm(false)}
-          className="fixed inset-0 bg-black/55 backdrop-blur-md z-50 flex items-center justify-center p-4 animate-enter font-questrial"
+          className="fixed inset-0 bg-slate-950/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-backdrop font-questrial"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white border border-slate-200/90 p-6 rounded-2xl shadow-2xl max-w-sm w-full"
+            className="animate-modal bg-white border border-slate-200 p-6 rounded-2xl shadow-2xl max-w-sm w-full"
           >
-            <div className="flex items-center gap-3 mb-2.5 text-red-600">
-              <svg
-                className="w-5 h-5 shrink-0"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                strokeWidth="2"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-                />
-              </svg>
-              <h3 className="text-lg text-[#0F172A]">Delete Client?</h3>
-            </div>
-            <p className="text-xs text-slate-500 mb-6 leading-relaxed">
+            <h3 className="text-lg font-semibold text-[#0B1221] mb-2">
+              Delete Client?
+            </h3>
+            <p className="text-xs text-slate-600 mb-6 leading-relaxed">
               Permanently delete{" "}
-              <strong className="text-[#0F172A]">{selectedClient.name}</strong>{" "}
+              <strong className="text-[#0B1221]">{selectedClient.name}</strong>{" "}
               and all payment history? This cannot be undone.
             </p>
             <div className="flex gap-2.5 justify-end">
               <button
                 onClick={() => setShowDeleteConfirm(false)}
                 disabled={isDeleting}
-                className="px-4 py-2 text-xs text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors disabled:opacity-50 cursor-pointer"
+                className="px-4 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 onClick={handleDeleteClient}
                 disabled={isDeleting}
-                className="px-4 py-2 text-xs text-white bg-red-600 hover:bg-red-700 rounded-xl transition-colors flex items-center gap-2 disabled:opacity-70 cursor-pointer"
+                className="px-4 py-2 text-xs font-medium text-white bg-red-600 hover:bg-red-700 active:scale-[0.98] rounded-xl transition-all cursor-pointer disabled:opacity-60"
               >
                 {isDeleting ? "Deleting..." : "Yes, Delete"}
               </button>
@@ -873,570 +1422,947 @@ function ClientPayments() {
       )}
 
       {/* ========================================================= */}
-      {/* MAIN SPLIT SCREEN CONTAINER                               */}
+      {/* MAIN SPLIT-SCREEN SHELL                                   */}
       {/* ========================================================= */}
-      <div className="h-dvh w-full flex relative font-questrial overflow-hidden bg-black">
-        {/* Background Image */}
-        <div
-          className="absolute inset-0 z-0"
-          style={{
-            backgroundImage: `url(${bgImage})`,
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-          }}
-        />
-        <div
-          className="absolute inset-0 z-0 pointer-events-none"
-          style={{
-            background:
-              "radial-gradient(circle at 25% 40%, rgba(255,255,255,0.02) 0%, rgba(0,0,0,0.32) 100%)",
-          }}
-        />
-
-        {/* Mobile Sidebar Backdrop */}
-        <div
-          onClick={() => setSidebarOpen(false)}
-          className={`fixed inset-0 bg-black/55 backdrop-blur-sm z-40 md:hidden transition-opacity duration-300 ease-in-out ${
-            sidebarOpen
-              ? "opacity-100 pointer-events-auto"
-              : "opacity-0 pointer-events-none"
-          }`}
-        />
+      <div className="h-dvh w-full flex relative font-questrial overflow-hidden sidebar-gradient">
+        {/* Mobile Backdrop */}
+        {isMobile && sidebarOpen && (
+          <div
+            onClick={() => setSidebarOpen(false)}
+            className="fixed inset-0 bg-black/50 backdrop-blur-xs z-40 animate-backdrop"
+          />
+        )}
 
         {/* ========================================================= */}
-        {/* LEFT SIDEBAR (OBSIDIAN / FROSTED MATCHED TO DESIGN SYSTEM) */}
+        {/* LEFT GRADIENT PANEL                                       */}
         {/* ========================================================= */}
         <aside
-          className={`fixed md:relative z-50 md:z-20 top-0 left-0 h-full shrink-0 bg-[#071124]/88 backdrop-blur-2xl border-r border-white/12 flex flex-col overflow-hidden transition-all duration-300 ease-in-out ${
-            sidebarOpen
-              ? "w-4/5 sm:w-72 md:w-72 translate-x-0 opacity-100"
-              : "w-4/5 sm:w-72 md:w-0 -translate-x-full md:translate-x-0 opacity-0 border-r-0 pointer-events-none"
-          }`}
+          className={`fixed lg:relative z-50 lg:z-20 top-0 left-0 h-full w-80 shrink-0 flex flex-col px-6 py-6 text-white transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+          } ${isMobile ? "sidebar-gradient shadow-2xl" : ""}`}
         >
-          <div className="w-72 max-w-full h-full flex flex-col">
-            {/* Top Header Row */}
-            <div className="h-20 px-4 flex items-center justify-between shrink-0 border-b border-white/10">
+          {/* Brand Logo */}
+          <div className="flex items-center justify-between mb-6 shrink-0">
+            <button
+              type="button"
+              onClick={() => navigate("/")}
+              className="cursor-pointer hover:opacity-90 transition-opacity"
+            >
+              <img
+                src={whiteLogo}
+                alt="Draftonaut"
+                className="h-10 w-auto max-w-43.75 object-contain object-left select-none"
+              />
+            </button>
+            {isMobile && (
               <button
                 type="button"
-                onClick={() => navigate("/")}
-                title="Back to Dashboard"
-                className="flex items-center cursor-pointer hover:opacity-85 transition-opacity"
+                onClick={() => setSidebarOpen(false)}
+                className="w-8 h-8 rounded-lg bg-white/10 text-white/80 flex items-center justify-center cursor-pointer"
               >
-                <img
-                  src={whiteLogo}
-                  alt="Draftonaut"
-                  className="h-9 w-auto max-w-43.75 object-contain object-left select-none"
-                />
+                ✕
               </button>
-
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowSidebarSearch((prev) => !prev);
-                    if (showSidebarSearch) setSearchQuery("");
-                  }}
-                  title="Search clients"
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
-                    showSidebarSearch
-                      ? "bg-white text-[#0B1221]"
-                      : "text-white/75 hover:bg-white/10 hover:text-white"
-                  }`}
-                >
-                  <svg
-                    className="w-4 h-4"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                    strokeWidth="1.8"
-                  >
-                    <circle cx="11" cy="11" r="7" />
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M20 20l-3.5-3.5"
-                    />
-                  </svg>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSidebarOpen(false)}
-                  title="Close sidebar"
-                  className="w-8 h-8 rounded-lg flex items-center justify-center text-white/75 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
-                >
-                  <svg
-                    className="w-4 h-4"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                    strokeWidth="1.8"
-                  >
-                    <rect x="3" y="4" width="18" height="16" rx="2.5" />
-                    <path strokeLinecap="round" d="M9 4v16" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-
-            {/* Expandable Search Bar */}
-            {showSidebarSearch && (
-              <div className="px-3.5 pt-3 pb-1 shrink-0 animate-enter">
-                <div className="flex items-center bg-white/10 rounded-xl px-3 py-1.5 border border-white/15 focus-within:border-white/40">
-                  <input
-                    ref={searchInputRef}
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search clients..."
-                    className="flex-1 bg-transparent text-xs text-white placeholder:text-white/45 outline-none"
-                  />
-                  {searchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery("")}
-                      className="text-white/60 hover:text-white text-xs pl-1 cursor-pointer"
-                    >
-                      ✕
-                    </button>
-                  )}
-                </div>
-              </div>
             )}
+          </div>
 
-            {/* Add New Client Button */}
-            <div className="px-3.5 pt-3 pb-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowAddForm(true);
-                  setSelectedClientId(null);
-                  if (isMobile) setSidebarOpen(false);
-                }}
-                className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs transition-all cursor-pointer text-left ${
-                  showAddForm
-                    ? "bg-white text-[#0B1221] shadow-sm"
-                    : "bg-white/10 hover:bg-white/15 text-white border border-white/10"
-                }`}
+          {/* Title & Subtitle */}
+          <div className="mb-5 shrink-0">
+            <h1 className="text-[26px] leading-tight tracking-tight text-white mb-1.5">
+              Client Payments
+            </h1>
+            <p className="text-xs leading-relaxed text-white/70">
+              Manage client deals, charge breakups, payment receipts, and
+              workflow status.
+            </p>
+          </div>
+
+          {/* Action Row */}
+          <div className="flex items-center gap-2 mb-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setShowAddForm(true);
+                setSelectedClientId(null);
+                if (isMobile) setSidebarOpen(false);
+              }}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-medium transition-all duration-200 cursor-pointer active:scale-[0.98] ${
+                showAddForm
+                  ? "bg-white text-[#0B1221] shadow-sm"
+                  : "bg-white/12 hover:bg-white/20 text-white border border-white/15"
+              }`}
+            >
+              <span>+</span>
+              <span>New Client</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setShowSidebarSearch((prev) => !prev);
+                if (showSidebarSearch) setSearchQuery("");
+              }}
+              title="Search clients"
+              className={`w-9 h-9 rounded-xl flex items-center justify-center border transition-all duration-200 cursor-pointer ${
+                showSidebarSearch
+                  ? "bg-white text-[#0B1221] border-white"
+                  : "bg-white/10 text-white/85 border-white/15 hover:bg-white/20"
+              }`}
+            >
+              <svg
+                className="w-3.5 h-3.5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                strokeWidth="2"
               >
-                <svg
-                  className="w-4 h-4 shrink-0"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  strokeWidth="2"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M12 4v16m8-8H4"
-                  />
-                </svg>
-                <span>Add New Client</span>
-              </button>
-            </div>
+                <circle cx="11" cy="11" r="7" />
+                <path strokeLinecap="round" d="M20 20l-3.5-3.5" />
+              </svg>
+            </button>
 
-            {/* Clients Header */}
-            <div className="px-4 pt-2 pb-1.5 flex items-center justify-between shrink-0">
-              <span className="text-[10.5px] uppercase tracking-widest text-white/50">
-                Clients ({visibleClients.length})
-              </span>
-              <button
-                type="button"
-                onClick={() => setSortOldestFirst((prev) => !prev)}
-                title={
-                  sortOldestFirst
-                    ? "Showing oldest first"
-                    : "Showing newest first"
-                }
-                className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                  sortOldestFirst
-                    ? "bg-white text-[#0B1221]"
-                    : "text-white/55 hover:bg-white/10 hover:text-white"
-                }`}
+            <button
+              type="button"
+              onClick={() => setSortOldestFirst((prev) => !prev)}
+              title={sortOldestFirst ? "Oldest first" : "Newest first"}
+              className={`w-9 h-9 rounded-xl flex items-center justify-center border transition-all duration-200 cursor-pointer ${
+                sortOldestFirst
+                  ? "bg-white text-[#0B1221] border-white"
+                  : "bg-white/10 text-white/85 border-white/15 hover:bg-white/20"
+              }`}
+            >
+              <svg
+                className="w-3.5 h-3.5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                strokeWidth="2"
               >
-                <svg
-                  className="w-3.5 h-3.5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  strokeWidth="1.8"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M3 5h18l-7 8v5l-4 2v-7L3 5z"
-                  />
-                </svg>
-              </button>
-            </div>
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M3 5h18l-7 8v5l-4 2v-7L3 5z"
+                />
+              </svg>
+            </button>
+          </div>
 
-            {/* Client List */}
-            <div className="flex-1 overflow-y-auto px-3.5 pb-3 space-y-1.5 chat-scrollbar">
-              {visibleClients.length === 0 ? (
-                <div className="px-3 py-6 text-center text-xs bg-white/6 rounded-xl text-white/55 border border-white/10">
-                  {searchQuery
-                    ? "No matching clients found."
-                    : "No clients saved yet."}
-                </div>
-              ) : (
-                visibleClients.map((client) => {
-                  const id = client.id || client._id;
-                  const isSelected = selectedClientId === id && !showAddForm;
-                  return (
-                    <div
-                      key={id}
-                      onClick={() => {
-                        setSelectedClientId(id);
-                        setShowAddForm(false);
-                        setPaymentStatus("");
-                        setStatusFeedback("");
-                        if (isMobile) setSidebarOpen(false);
-                      }}
-                      className={`group flex flex-col px-3 py-2.5 rounded-xl cursor-pointer transition-all duration-150 ${
+          {showSidebarSearch && (
+            <div className="mb-3 shrink-0 animate-enter">
+              <div className="flex items-center bg-white/10 rounded-xl px-3 py-1.5 border border-white/20 focus-within:border-white/50 transition-colors">
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search clients..."
+                  className="flex-1 bg-transparent text-xs text-white placeholder:text-white/55 outline-none"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="text-white/70 hover:text-white text-xs pl-1 cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Client List */}
+          <div className="flex-1 overflow-y-auto chat-scrollbar pr-1 space-y-1.5 mb-4">
+            {visibleClients.length === 0 ? (
+              <div className="py-5 text-center text-xs text-white/60 bg-white/6 rounded-xl border border-white/10">
+                {searchQuery ? "No matching clients." : "No clients saved yet."}
+              </div>
+            ) : (
+              visibleClients.map((client, idx) => {
+                const id = client.id || client._id;
+                const isSelected = selectedClientId === id && !showAddForm;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedClientId(id);
+                      setShowAddForm(false);
+                      setActiveTab("payments");
+                      setPaymentStatus("");
+                      setStatusFeedback("");
+                      setChargeFeedback("");
+                      setDetailsFeedback("");
+                      if (isMobile) setSidebarOpen(false);
+                    }}
+                    className={`w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 cursor-pointer ${
+                      isSelected
+                        ? "bg-white text-[#0B1221] shadow-md translate-x-0.5"
+                        : "hover:bg-white/12 text-white/95"
+                    }`}
+                  >
+                    <span
+                      className={`w-6 h-6 rounded-full text-[11px] font-medium flex items-center justify-center shrink-0 border transition-colors ${
                         isSelected
-                          ? "bg-white text-[#0F172A] shadow-sm"
-                          : "bg-white/6 hover:bg-white/12 text-white border border-white/8"
+                          ? "bg-[#0B1221] text-white border-[#0B1221]"
+                          : "border-white/30 text-white/80"
                       }`}
                     >
+                      {idx + 1}
+                    </span>
+                    <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <p
-                          className={`text-xs truncate ${
-                            isSelected ? "text-[#0B1221]" : "text-white"
-                          }`}
-                        >
+                        <p className="text-xs font-medium truncate">
                           {client.name}
                         </p>
                         <span
-                          className={`text-[10px] uppercase tracking-wider shrink-0 ${
+                          className={`text-[10.5px] font-medium shrink-0 tabular-nums ${
                             client.balance > 0
                               ? isSelected
                                 ? "text-red-600"
-                                : "text-red-300"
+                                : "text-red-200"
                               : isSelected
                                 ? "text-emerald-600"
-                                : "text-emerald-300"
+                                : "text-emerald-200"
                           }`}
                         >
-                          {client.balance > 0
-                            ? `DUE ₹${client.balance}`
-                            : "PAID"}
+                          {client.balance > 0 ? `₹${client.balance}` : "Paid"}
                         </span>
                       </div>
-                      <div
-                        className={`flex items-center justify-between mt-0.5 text-[11px] ${
-                          isSelected ? "text-slate-500" : "text-white/55"
+                      <p
+                        className={`text-[11px] truncate ${
+                          isSelected ? "text-slate-600" : "text-white/65"
                         }`}
                       >
-                        <span className="truncate pr-2">
-                          {client.workName || "General Work"}
-                        </span>
-                        <span className="shrink-0">₹{client.total}</span>
-                      </div>
+                        {client.workName || "General Work"}
+                      </p>
                     </div>
-                  );
-                })
-              )}
-            </div>
+                  </button>
+                );
+              })
+            )}
+          </div>
 
-            {/* PINNED SENDER NAME BOX */}
-            <div className="p-3.5 border-t border-white/10 bg-black/25 shrink-0 space-y-2">
-              <div className="flex items-center justify-between">
-                <label className="text-[10px] uppercase tracking-wider text-white/60">
-                  Your Name (WhatsApp)
+          {/* Live Summary */}
+          <div className="border-t border-white/15 pt-4 mb-4 shrink-0">
+            <p className="text-[10px] uppercase tracking-widest text-white/70 mb-2.5">
+              {isViewingClient ? "Client Live Summary" : "Portfolio Summary"}
+            </p>
+            <div className="bg-white/10 backdrop-blur-md border border-white/18 rounded-2xl p-4 space-y-2 text-xs tabular-nums">
+              <div className="flex items-center justify-between text-white/90">
+                <span>{isViewingClient ? "Deal Amount" : "Total Deals"}</span>
+                <span className="font-medium">
+                  ₹{summaryTotal.toLocaleString("en-IN")}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-emerald-200">
+                <span>Received</span>
+                <span className="font-medium">
+                  ₹{summaryPaid.toLocaleString("en-IN")}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPendingModal(true)}
+                title="Click to see all pending clients"
+                className="w-full border-t border-white/20 pt-2 mt-2 flex items-center justify-between text-white font-semibold hover:text-amber-200 transition-colors cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <span>Pending</span>
+                  <span className="text-[10px] font-normal px-1.5 py-0.5 rounded bg-white/15">
+                    View
+                  </span>
+                </span>
+                <span>₹{summaryBalance.toLocaleString("en-IN")}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Sender Name + Back Button */}
+          <div className="space-y-2.5 shrink-0">
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-[10px] uppercase tracking-wider text-white/75">
+                  WhatsApp Sender Name
                 </label>
                 {senderSaved && (
-                  <span className="text-[10px] text-emerald-300">Saved</span>
+                  <span className="text-[10px] text-emerald-200 animate-enter">
+                    Saved
+                  </span>
                 )}
               </div>
               <input
                 type="text"
                 value={senderName}
                 onChange={(e) => handleSenderNameChange(e.target.value)}
-                placeholder="e.g. Adv. your name"
-                className="w-full px-3 py-2 text-xs text-white bg-white/10 border border-white/15 focus:border-white/40 rounded-xl outline-none placeholder:text-white/40 transition-all"
+                placeholder="e.g. Adv. Rajesh Sharma"
+                className="w-full px-3 py-2 text-xs text-white bg-white/12 border border-white/25 focus:border-white/55 rounded-xl outline-none placeholder:text-white/55 transition-colors"
               />
-              <button
-                type="button"
-                onClick={() => navigate("/")}
-                className="w-full py-1.5 text-[11px] text-white/75 hover:text-white bg-white/6 hover:bg-white/12 rounded-lg transition-colors cursor-pointer"
-              >
-                ← Back to Dashboard
-              </button>
             </div>
+
+            <button
+              type="button"
+              onClick={() => navigate("/")}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/14 hover:bg-white/22 border border-white/22 text-xs text-white transition-all cursor-pointer active:scale-[0.98]"
+            >
+              <span>←</span>
+              <span>Back to Dashboard</span>
+            </button>
           </div>
         </aside>
 
         {/* ========================================================= */}
-        {/* RIGHT MAIN WORKSPACE                                      */}
+        {/* RIGHT CLEAN WHITE WORKSPACE (NO BOTTOM FOOTER BAR)        */}
         {/* ========================================================= */}
-        <div className="flex-1 h-full flex flex-col relative z-10 overflow-hidden bg-white lg:rounded-l-2xl shadow-2xl">
-          {/* Top Bar (Collapsed Sidebar Trigger + Portfolio Metrics) */}
-          <header className="px-4 sm:px-6 lg:px-8 py-3.5 border-b border-slate-100 bg-white flex flex-wrap items-center justify-between gap-3 shrink-0">
-            <div className="flex items-center gap-3">
-              {!sidebarOpen && (
+        <div className="flex-1 h-full flex flex-col bg-[#F6F8FB] lg:rounded-l-3xl shadow-2xl overflow-hidden relative z-10">
+          {/* TOP HEADER */}
+          <header className="px-6 sm:px-9 py-4 border-b border-slate-200/90 flex flex-wrap items-center justify-between gap-4 shrink-0 bg-white">
+            <div className="flex items-center gap-3 min-w-0">
+              {isMobile && (
                 <button
                   type="button"
                   onClick={() => setSidebarOpen(true)}
-                  title="Open Sidebar"
-                  className="flex items-center gap-2 bg-slate-100 hover:bg-slate-200/80 border border-slate-200 px-3 py-1.5 rounded-xl transition-colors cursor-pointer"
+                  className="p-2 rounded-xl border border-slate-300 text-[#0B1221] hover:bg-slate-100 cursor-pointer shrink-0 bg-white transition-colors"
                 >
-                  <svg
-                    className="w-4 h-4 text-[#0B1221]"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                    strokeWidth="1.8"
-                  >
-                    <rect x="3" y="4" width="18" height="16" rx="2.5" />
-                    <path strokeLinecap="round" d="M9 4v16" />
-                  </svg>
                   <img
                     src={blueLogo}
-                    alt="Draftonaut"
-                    className="h-5 object-contain"
+                    alt="Menu"
+                    className="h-6 object-contain"
                   />
                 </button>
               )}
-              <div>
-                <h2 className="text-base sm:text-lg text-[#0F172A] tracking-tight leading-none">
-                  Client Payments &amp; Tracker
+              <div className="min-w-0">
+                <h2 className="text-xl sm:text-2xl font-semibold text-[#0B1221] tracking-tight truncate">
+                  {isViewingClient ? selectedClient.name : "Create Client Deal"}
                 </h2>
-                <p className="text-[11px] text-slate-500 mt-1">
-                  Manage deals, payment receipts, and WhatsApp workflow alerts
+                <p className="text-xs text-slate-600 mt-0.5 truncate">
+                  {isViewingClient
+                    ? `${selectedClient.workName || "General Work"} • +91 ${selectedClient.phone}`
+                    : "Enter client details below to start tracking payments, charges, and workflow."}
                 </p>
               </div>
             </div>
 
-            {/* Compact Portfolio Pills */}
-            <div className="flex items-center gap-2 text-xs">
-              <div className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200/80 text-slate-700">
-                <span className="text-slate-400 mr-1.5">Deals</span>
-                <span className="text-[#0F172A]">
+            {/* Portfolio Totals Pills */}
+            <div className="flex flex-wrap items-center gap-2 shrink-0 tabular-nums">
+              <div className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                <span className="text-slate-500 mr-1.5">Total Deals</span>
+                <span className="font-semibold text-[#0B1221]">
                   ₹{totalDealPortfolio.toLocaleString("en-IN")}
                 </span>
               </div>
-              <div className="hidden sm:block px-3 py-1.5 rounded-xl bg-emerald-50/80 border border-emerald-200/70 text-emerald-700">
-                <span className="opacity-75 mr-1.5">Collected</span>
-                <span>₹{totalCollected.toLocaleString("en-IN")}</span>
+
+              <div className="px-3 py-1.5 rounded-xl bg-emerald-50/90 border border-emerald-200 text-xs">
+                <span className="text-emerald-700 mr-1.5">Received</span>
+                <span className="font-semibold text-emerald-800">
+                  ₹{totalCollected.toLocaleString("en-IN")}
+                </span>
               </div>
-              <div className="hidden md:block px-3 py-1.5 rounded-xl bg-red-50/80 border border-red-200/70 text-red-700">
-                <span className="opacity-75 mr-1.5">Pending</span>
-                <span>₹{totalPending.toLocaleString("en-IN")}</span>
-              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowPendingModal(true)}
+                title="Click to see which clients have pending payments"
+                className="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 hover:border-red-300 text-xs transition-all duration-150 cursor-pointer inline-flex items-center gap-1.5 active:scale-[0.98]"
+              >
+                <span className="text-red-700">Pending</span>
+                <span className="font-semibold text-red-800">
+                  ₹{totalPending.toLocaleString("en-IN")}
+                </span>
+                <span className="text-[10px] font-semibold bg-red-200/80 text-red-900 px-1.5 py-0.5 rounded-full">
+                  {pendingClients.length}
+                </span>
+              </button>
+
+              {isViewingClient && (
+                <button
+                  type="button"
+                  onClick={() => setShowDeleteConfirm(true)}
+                  className="px-3 py-1.5 rounded-xl border border-slate-300 hover:border-red-300 hover:bg-red-50 text-xs font-medium text-slate-700 hover:text-red-700 transition-colors cursor-pointer bg-white"
+                  title="Delete Client"
+                >
+                  Delete
+                </button>
+              )}
             </div>
           </header>
 
-          {/* MAIN CONTENT AREA */}
-          <main className="flex-1 overflow-y-auto chat-scrollbar px-4 sm:px-6 lg:px-8 py-5 flex items-start lg:items-center justify-center">
-            <div className="w-full max-w-6xl mx-auto">
-              {showAddForm || !selectedClient ? (
-                <div className="animate-enter max-w-2xl mx-auto w-full bg-slate-50/70 border border-slate-200/80 p-5 sm:p-7 rounded-2xl">
-                  <h1 className="text-xl sm:text-2xl text-[#0F172A] tracking-tight mb-1">
-                    Create Client Deal
-                  </h1>
-                  <p className="text-xs sm:text-[13px] text-slate-500 mb-5">
-                    Enter client details below to start tracking payments and
-                    workflow status.
-                  </p>
-
-                  <div className="space-y-3.5">
-                    <div>
-                      <label className="block text-[11px] text-slate-600 uppercase tracking-wider mb-1">
-                        Client Name
-                      </label>
-                      <input
-                        type="text"
-                        value={newClient.name}
-                        onChange={(e) =>
-                          setNewClient({ ...newClient, name: e.target.value })
-                        }
-                        className="w-full px-3.5 py-2.5 text-[13.5px] text-[#0F172A] border border-slate-200/90 bg-white focus:border-[#0B1221] focus:ring-2 focus:ring-[#0B1221]/10 outline-none transition-all rounded-xl placeholder:text-slate-400"
-                        placeholder="e.g. Acme Corp"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] text-slate-600 uppercase tracking-wider mb-1">
-                        Work Description
-                      </label>
-                      <input
-                        type="text"
-                        value={newClient.workName}
-                        onChange={(e) =>
-                          setNewClient({
-                            ...newClient,
-                            workName: e.target.value,
-                          })
-                        }
-                        className="w-full px-3.5 py-2.5 text-[13.5px] text-[#0F172A] border border-slate-200/90 bg-white focus:border-[#0B1221] focus:ring-2 focus:ring-[#0B1221]/10 outline-none transition-all rounded-xl placeholder:text-slate-400"
-                        placeholder="e.g. Leave and License Agreement"
-                      />
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <div>
-                        <label className="block text-[11px] text-slate-600 uppercase tracking-wider mb-1">
-                          Client Mobile Number
-                        </label>
-                        <input
-                          type="tel"
-                          value={newClient.phone}
-                          onChange={(e) =>
-                            setNewClient({
-                              ...newClient,
-                              phone: e.target.value,
-                            })
-                          }
-                          className="w-full px-3.5 py-2.5 text-[13.5px] text-[#0F172A] border border-slate-200/90 bg-white focus:border-[#0B1221] focus:ring-2 focus:ring-[#0B1221]/10 outline-none transition-all rounded-xl placeholder:text-slate-400"
-                          placeholder="e.g. 9876543210"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] text-slate-600 uppercase tracking-wider mb-1">
-                          Total Deal Amount (₹)
-                        </label>
-                        <input
-                          type="number"
-                          value={newClient.dealAmount}
-                          onChange={(e) =>
-                            setNewClient({
-                              ...newClient,
-                              dealAmount: e.target.value,
-                            })
-                          }
-                          className="w-full px-3.5 py-2.5 text-[13.5px] text-[#0F172A] border border-slate-200/90 bg-white focus:border-[#0B1221] focus:ring-2 focus:ring-[#0B1221]/10 outline-none transition-all rounded-xl placeholder:text-slate-400"
-                          placeholder="e.g. 15000"
-                        />
-                      </div>
-                    </div>
-                    <div className="pt-2">
-                      <button
-                        type="button"
-                        onClick={handleSaveClient}
-                        disabled={isSending}
-                        className="btn-premium w-full py-3 rounded-xl border border-slate-800/80 text-xs sm:text-[13.5px] text-white tracking-wider uppercase flex justify-center items-center gap-2 cursor-pointer disabled:opacity-70"
-                      >
-                        <span className="relative z-10">
-                          {isSending ? "Saving..." : "Save Client & Deal"}
-                        </span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="animate-enter w-full flex flex-col xl:flex-row gap-4 xl:gap-5 items-stretch">
-                  {/* LEFT COLUMN: HEADER + RECORD PAYMENT + STATUS BAR */}
-                  <div className="flex-1 flex flex-col gap-4">
-                    {/* 1. CLIENT HEADER CARD */}
-                    <div className="bg-slate-50/70 border border-slate-200/80 p-5 rounded-2xl relative">
-                      <div className="flex justify-between items-start mb-1">
-                        <h1 className="text-2xl sm:text-3xl text-[#0F172A] tracking-tight pr-10 leading-none">
-                          {selectedClient.name}
-                        </h1>
-                        <button
-                          type="button"
-                          onClick={() => setShowDeleteConfirm(true)}
-                          className="absolute top-4 right-4 text-slate-400 hover:text-red-600 hover:bg-red-50 p-1.5 rounded-lg transition-all cursor-pointer"
-                          title="Delete Client"
+          {/* SEGMENTED TAB BAR */}
+          {isViewingClient && (
+            <div className="px-6 sm:px-9 py-3 border-b border-slate-200/90 bg-white shrink-0">
+              <div className="max-w-5xl mx-auto flex items-center gap-1.5 overflow-x-auto">
+                {[
+                  {
+                    id: "payments",
+                    label: "Payments",
+                    badge:
+                      selectedClient.balance > 0
+                        ? `₹${selectedClient.balance.toLocaleString("en-IN")} Due`
+                        : "Paid",
+                  },
+                  {
+                    id: "charges",
+                    label: "Charges Breakup",
+                    badge: `${clientCharges.length}`,
+                  },
+                  {
+                    id: "status",
+                    label: "Work Status",
+                    badge: `${completedCount}/${statusSteps.length}`,
+                  },
+                  {
+                    id: "info",
+                    label: "Client Info",
+                    badge: null,
+                  },
+                ].map((tab) => {
+                  const isActive = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`px-4 py-2 rounded-xl text-xs sm:text-[13px] font-medium inline-flex items-center gap-2 transition-all duration-200 cursor-pointer shrink-0 ${
+                        isActive
+                          ? "bg-[#0B1221] text-white shadow-sm"
+                          : "text-slate-600 hover:text-[#0B1221] hover:bg-slate-100"
+                      }`}
+                    >
+                      <span>{tab.label}</span>
+                      {tab.badge && (
+                        <span
+                          className={`text-[10.5px] font-medium px-2 py-0.5 rounded-full tabular-nums transition-colors ${
+                            isActive
+                              ? "bg-white/18 text-white"
+                              : "bg-slate-200/80 text-slate-700"
+                          }`}
                         >
-                          <svg
-                            className="w-4 h-4"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth="2"
-                              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                            />
-                          </svg>
-                        </button>
-                      </div>
-                      <p className="text-xs text-slate-500 flex flex-wrap items-center gap-2 mb-4 mt-1.5">
-                        <span className="bg-white border border-slate-200/80 px-2.5 py-0.5 text-slate-700 rounded-md">
-                          {selectedClient.workName || "General Work"}
+                          {tab.badge}
                         </span>
-                        <span>•</span>
-                        <span>+91 {selectedClient.phone}</span>
-                      </p>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
-                      <div className="grid grid-cols-3 gap-3">
-                        <div className="bg-white border border-slate-200/80 p-3 rounded-xl">
-                          <p className="text-[10px] text-slate-400 uppercase tracking-wider mb-0.5">
-                            Total
-                          </p>
-                          <p className="text-base font-semibold text-[#0F172A]">
-                            ₹{selectedClient.total}
-                          </p>
-                        </div>
-                        <div className="bg-emerald-50/70 border border-emerald-200/70 p-3 rounded-xl">
-                          <p className="text-[10px] text-emerald-600 uppercase tracking-wider mb-0.5">
-                            Paid
-                          </p>
-                          <p className="text-base font-semibold text-emerald-700">
-                            ₹{selectedClient.paid}
-                          </p>
-                        </div>
-                        <div className="bg-red-50/70 border border-red-200/70 p-3 rounded-xl">
-                          <p className="text-[10px] text-red-600 uppercase tracking-wider mb-0.5">
-                            Balance
-                          </p>
-                          <p className="text-base font-semibold text-red-700">
-                            ₹{selectedClient.balance}
-                          </p>
-                        </div>
-                      </div>
+          {/* SCROLLABLE MAIN WORKSPACE */}
+          <main className="flex-1 overflow-y-auto chat-scrollbar px-6 sm:px-9 py-6">
+            <div className="max-w-5xl mx-auto pb-8">
+              {!isViewingClient ? (
+                /* =============================================== */
+                /* CREATE CLIENT VIEW                              */
+                /* =============================================== */
+                <form
+                  onSubmit={handleSaveClient}
+                  className="animate-enter space-y-6"
+                >
+                  {/* SECTION 1 */}
+                  <section>
+                    <div className="flex items-center gap-2.5 mb-3">
+                      <span className="w-6 h-6 rounded-full bg-[#0B1221] text-white text-xs font-semibold flex items-center justify-center shrink-0">
+                        1
+                      </span>
+                      <h3 className="text-[15px] font-semibold text-[#0B1221]">
+                        Client &amp; Deal Details
+                      </h3>
                     </div>
 
-                    {/* 2. RECORD NEW PAYMENT */}
-                    {selectedClient.balance > 0 && (
-                      <div className="bg-slate-50/70 border border-slate-200/80 p-5 rounded-2xl">
-                        <h2 className="text-xs uppercase tracking-wider text-[#0F172A] mb-3">
-                          Record New Payment
-                        </h2>
-                        <div className="flex flex-col sm:flex-row gap-3">
+                    <div className="card-surface rounded-2xl p-5 sm:p-6 space-y-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-700 uppercase tracking-wider mb-1.5">
+                            Client Name *
+                          </label>
+                          <input
+                            type="text"
+                            value={newClient.name}
+                            onChange={(e) =>
+                              setNewClient({
+                                ...newClient,
+                                name: e.target.value,
+                              })
+                            }
+                            placeholder="e.g. Rajesh Sharma"
+                            className="field-input px-3.5 py-2.5 text-sm placeholder:text-slate-400"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-700 uppercase tracking-wider mb-1.5">
+                            Work Description
+                          </label>
+                          <input
+                            type="text"
+                            value={newClient.workName}
+                            onChange={(e) =>
+                              setNewClient({
+                                ...newClient,
+                                workName: e.target.value,
+                              })
+                            }
+                            placeholder="e.g. Agreement for Sale / Leave & License"
+                            className="field-input px-3.5 py-2.5 text-sm placeholder:text-slate-400"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-700 uppercase tracking-wider mb-1.5">
+                            Mobile Number *
+                          </label>
+                          <input
+                            type="tel"
+                            value={newClient.phone}
+                            onChange={(e) =>
+                              setNewClient({
+                                ...newClient,
+                                phone: e.target.value,
+                              })
+                            }
+                            placeholder="e.g. 9876543210"
+                            className="field-input px-3.5 py-2.5 text-sm placeholder:text-slate-400"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-700 uppercase tracking-wider mb-1.5">
+                            Total Deal Amount (₹) *
+                          </label>
                           <input
                             type="number"
-                            max={selectedClient.balance}
-                            value={paymentAmount}
-                            onChange={(e) => setPaymentAmount(e.target.value)}
-                            disabled={isSending}
-                            className="flex-1 px-3.5 py-2.5 text-[13.5px] text-[#0F172A] border border-slate-200/90 bg-white focus:border-[#0B1221] focus:ring-2 focus:ring-[#0B1221]/10 outline-none transition-all rounded-xl placeholder:text-slate-400 disabled:opacity-50"
-                            placeholder="Amount received (₹)"
+                            value={newClient.dealAmount}
+                            onChange={(e) =>
+                              setNewClient({
+                                ...newClient,
+                                dealAmount: e.target.value,
+                              })
+                            }
+                            placeholder="e.g. 15000"
+                            className="field-input px-3.5 py-2.5 text-sm placeholder:text-slate-400"
                           />
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+
+                  {/* SECTION 2 */}
+                  <section>
+                    <div className="flex items-center gap-2.5 mb-3">
+                      <span className="w-6 h-6 rounded-full bg-[#0B1221] text-white text-xs font-semibold flex items-center justify-center shrink-0">
+                        2
+                      </span>
+                      <h3 className="text-[15px] font-semibold text-[#0B1221]">
+                        Additional Contact Details{" "}
+                        <span className="text-xs font-normal text-slate-500">
+                          (Optional)
+                        </span>
+                      </h3>
+                    </div>
+
+                    <div className="card-surface rounded-2xl p-5 sm:p-6 space-y-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-700 uppercase tracking-wider mb-1.5">
+                            Client Gmail / Email
+                          </label>
+                          <input
+                            type="email"
+                            value={newClient.email}
+                            onChange={(e) =>
+                              setNewClient({
+                                ...newClient,
+                                email: e.target.value,
+                              })
+                            }
+                            placeholder="e.g. client@gmail.com"
+                            className="field-input px-3.5 py-2.5 text-sm placeholder:text-slate-400"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-700 uppercase tracking-wider mb-1.5">
+                            Residential / Office Address
+                          </label>
+                          <input
+                            type="text"
+                            value={newClient.address}
+                            onChange={(e) =>
+                              setNewClient({
+                                ...newClient,
+                                address: e.target.value,
+                              })
+                            }
+                            placeholder="Enter client address..."
+                            className="field-input px-3.5 py-2.5 text-sm placeholder:text-slate-400"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+
+                  <div className="flex justify-end pt-1">
+                    <button
+                      type="submit"
+                      disabled={isSending}
+                      className="btn-primary px-7 py-3 rounded-xl text-xs font-medium inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                    >
+                      <span>
+                        {isSending ? "Saving..." : "Save Client & Deal"}
+                      </span>
+                      <span>→</span>
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                /* =============================================== */
+                /* TABBED CLIENT WORKSPACE                         */
+                /* =============================================== */
+                <div
+                  key={`${selectedClientId}-${activeTab}`}
+                  className="animate-enter"
+                >
+                  {/* TAB 1: PAYMENTS */}
+                  {activeTab === "payments" && (
+                    <div className="space-y-5">
+                      {selectedClient.balance > 0 && (
+                        <div className="card-surface rounded-2xl p-5 sm:p-6 space-y-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                              <h3 className="text-[15px] font-semibold text-[#0B1221]">
+                                Record New Payment
+                              </h3>
+                              <p className="text-xs text-slate-600 mt-0.5">
+                                Enter the amount received from the client.
+                              </p>
+                            </div>
+
+                            <label className="inline-flex items-center gap-2 cursor-pointer select-none group">
+                              <input
+                                type="checkbox"
+                                checked={sendPaymentWhatsApp}
+                                onChange={(e) =>
+                                  setSendPaymentWhatsApp(e.target.checked)
+                                }
+                                className="sr-only"
+                              />
+                              <span
+                                className={`w-4 h-4 rounded flex items-center justify-center border transition-all duration-150 ${
+                                  sendPaymentWhatsApp
+                                    ? "bg-[#0B1221] border-[#0B1221] text-white"
+                                    : "bg-white border-slate-400 text-transparent group-hover:border-[#0B1221]"
+                                }`}
+                              >
+                                <svg
+                                  className="w-2.5 h-2.5"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  viewBox="0 0 24 24"
+                                  strokeWidth="3"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    d="M5 13l4 4L19 7"
+                                  />
+                                </svg>
+                              </span>
+                              <span className="text-xs font-medium text-slate-700 group-hover:text-[#0B1221]">
+                                Send WhatsApp message to client
+                              </span>
+                            </label>
+                          </div>
+
+                          <form
+                            onSubmit={handleAddPayment}
+                            className="flex flex-col sm:flex-row gap-3"
+                          >
+                            <input
+                              type="number"
+                              max={selectedClient.balance}
+                              value={paymentAmount}
+                              onChange={(e) => setPaymentAmount(e.target.value)}
+                              disabled={isSending}
+                              placeholder={`Amount received (Max ₹${selectedClient.balance})`}
+                              className="field-input flex-1 px-4 py-2.5 text-sm placeholder:text-slate-400 disabled:opacity-50"
+                            />
+                            <button
+                              type="submit"
+                              disabled={isSending}
+                              className="btn-primary px-6 py-2.5 rounded-xl text-xs font-medium cursor-pointer disabled:opacity-60 shrink-0"
+                            >
+                              {paymentStatus || "Record Payment"}
+                            </button>
+                          </form>
+                        </div>
+                      )}
+
+                      <div className="card-surface rounded-2xl p-5 sm:p-6">
+                        <div className="flex items-center justify-between mb-4">
+                          <h3 className="text-[15px] font-semibold text-[#0B1221]">
+                            Payment History
+                          </h3>
+                          <span className="text-xs font-medium text-slate-500">
+                            {(selectedClient.history || []).length} receipts
+                          </span>
+                        </div>
+
+                        {!selectedClient.history ||
+                        selectedClient.history.length === 0 ? (
+                          <p className="text-xs text-slate-500 py-6 text-center border border-dashed border-slate-300 rounded-xl bg-slate-50/70">
+                            No payments recorded yet.
+                          </p>
+                        ) : (
+                          <div className="border border-slate-200 rounded-xl divide-y divide-slate-200 overflow-hidden">
+                            {selectedClient.history.map((payment) => {
+                              const { date, time } = formatDateTime(
+                                payment.date,
+                              );
+                              return (
+                                <div
+                                  key={payment.id}
+                                  className="flex items-center justify-between px-4 py-3.5 bg-white hover:bg-slate-50/80 transition-colors"
+                                >
+                                  <div>
+                                    <p className="text-sm font-semibold text-[#0B1221] tabular-nums">
+                                      ₹
+                                      {Number(payment.amount).toLocaleString(
+                                        "en-IN",
+                                      )}
+                                    </p>
+                                    <p className="text-xs text-slate-500 mt-0.5">
+                                      {date} • {time}
+                                    </p>
+                                  </div>
+                                  <span className="text-[11px] font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                                    Received
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* TAB 2: CHARGES BREAKUP */}
+                  {activeTab === "charges" && (
+                    <div className="card-surface rounded-2xl p-6 space-y-5">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <div className="flex items-center gap-2.5">
+                            <h3 className="text-[15px] font-semibold text-[#0B1221]">
+                              Charges Breakup
+                            </h3>
+                            {chargeFeedback && (
+                              <span className="animate-chip text-[11px] font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                                {chargeFeedback}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-slate-600 mt-0.5">
+                            Pick a saved template to load items with blank
+                            amounts, or add custom charges below.
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <select
+                            value={selectedClient.chargeTemplateId || ""}
+                            onChange={(e) =>
+                              handleApplyChargeTemplate(e.target.value)
+                            }
+                            className="text-xs font-medium text-[#0B1221] bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 outline-none focus:border-[#0B1221] transition-colors cursor-pointer"
+                            title="Apply a saved charges template"
+                          >
+                            <option value="" disabled>
+                              Apply Saved Template...
+                            </option>
+                            {chargeTemplates.map((tpl) => (
+                              <option key={tpl.id} value={tpl.id}>
+                                {tpl.name} ({tpl.items.length})
+                              </option>
+                            ))}
+                          </select>
+
                           <button
                             type="button"
-                            onClick={handleAddPayment}
-                            disabled={isSending}
-                            className="btn-premium px-6 py-2.5 rounded-xl border border-slate-800/80 text-xs text-white uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70 shrink-0"
+                            onClick={() => setShowChargeTemplateModal(true)}
+                            className="text-xs font-medium px-3.5 py-2 rounded-xl border border-slate-300 hover:border-[#0B1221] text-[#0B1221] bg-white transition-colors cursor-pointer"
                           >
-                            <span className="relative z-10">
-                              {paymentStatus || "Save Payment"}
-                            </span>
+                            + New Template
                           </button>
                         </div>
                       </div>
-                    )}
 
-                    {/* 3. WORK STATUS BAR */}
-                    <div className="bg-slate-50/70 border border-slate-200/80 p-5 rounded-2xl">
-                      <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
-                        <div className="flex items-center gap-2.5">
-                          <h2 className="text-xs uppercase tracking-wider text-[#0F172A]">
-                            Work Status
-                          </h2>
-                          <span className="text-[10.5px] text-[#0B1221] bg-white border border-slate-200/80 px-2.5 py-0.5 rounded-full">
-                            {completedCount}/{statusSteps.length} Done
-                          </span>
-                          {statusFeedback && (
-                            <span className="text-[10.5px] text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2.5 py-0.5 rounded-full animate-enter">
-                              {statusFeedback}
+                      <form
+                        onSubmit={handleAddChargeItem}
+                        className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end"
+                      >
+                        <div className="sm:col-span-7">
+                          <label className="block text-[11px] font-medium text-slate-700 uppercase tracking-wider mb-1.5">
+                            Add Charge Item
+                          </label>
+                          <input
+                            ref={chargeLabelRef}
+                            type="text"
+                            value={chargeLabel}
+                            onChange={(e) => setChargeLabel(e.target.value)}
+                            placeholder="e.g. Stamp Duty, Registration, Drafting Fee"
+                            className="field-input px-3.5 py-2.5 text-sm placeholder:text-slate-400"
+                          />
+                        </div>
+                        <div className="sm:col-span-3">
+                          <label className="block text-[11px] font-medium text-slate-700 uppercase tracking-wider mb-1.5">
+                            Amount (₹){" "}
+                            <span className="text-slate-500 normal-case">
+                              (Optional)
                             </span>
-                          )}
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            value={chargeAmount}
+                            onChange={(e) => setChargeAmount(e.target.value)}
+                            placeholder="Leave blank"
+                            className="field-input px-3.5 py-2.5 text-sm placeholder:text-slate-400"
+                          />
+                        </div>
+                        <div className="sm:col-span-2">
+                          <button
+                            type="submit"
+                            className="btn-primary w-full py-2.5 px-3 rounded-xl text-xs font-medium cursor-pointer"
+                          >
+                            + Add
+                          </button>
+                        </div>
+                      </form>
+
+                      {clientCharges.length === 0 ? (
+                        <p className="text-xs text-slate-500 py-6 text-center border border-dashed border-slate-300 rounded-xl bg-slate-50/70">
+                          No charges added yet. Apply a saved template above or
+                          add a charge item.
+                        </p>
+                      ) : (
+                        <div className="border border-slate-200 rounded-xl divide-y divide-slate-200 overflow-hidden">
+                          {clientCharges.map((item, idx) => (
+                            <div
+                              key={item.id}
+                              className="flex items-center justify-between gap-3 px-4 py-3 bg-white hover:bg-slate-50/80 transition-colors"
+                            >
+                              <div className="flex items-center gap-3 min-w-0 flex-1">
+                                <span className="text-[11px] font-medium text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md shrink-0 tabular-nums">
+                                  #{idx + 1}
+                                </span>
+                                <span className="text-sm font-medium text-[#0B1221] truncate">
+                                  {item.label}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-2.5 shrink-0">
+                                <div className="relative">
+                                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-500">
+                                    ₹
+                                  </span>
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    value={item.amount}
+                                    onChange={(e) =>
+                                      handleChargeAmountChange(
+                                        item.id,
+                                        e.target.value,
+                                      )
+                                    }
+                                    onBlur={handleChargeAmountBlur}
+                                    placeholder="0"
+                                    className="field-input w-32 pl-7 pr-3 py-1.5 text-sm font-semibold text-right tabular-nums placeholder:text-slate-400"
+                                  />
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleRemoveChargeItem(item.id)
+                                  }
+                                  className="w-7 h-7 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition-colors cursor-pointer"
+                                  title="Remove item"
+                                >
+                                  ✕
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+
+                          <div className="flex items-center justify-between px-4 py-3.5 bg-slate-50">
+                            <span className="text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                              Total Breakup
+                            </span>
+                            <span className="text-sm font-semibold text-[#0B1221] tabular-nums">
+                              ₹{breakupTotal.toLocaleString("en-IN")}
+                            </span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* TAB 3: WORK STATUS */}
+                  {activeTab === "status" && (
+                    <div className="card-surface rounded-2xl p-6 space-y-6">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <div className="flex items-center gap-2.5">
+                            <h3 className="text-[15px] font-semibold text-[#0B1221]">
+                              Work Status
+                            </h3>
+                            {statusFeedback && (
+                              <span className="animate-chip text-[11px] font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                                {statusFeedback}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-slate-600 mt-0.5">
+                            Click any step to mark it completed or pending.
+                          </p>
                         </div>
 
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-3">
+                          <label className="inline-flex items-center gap-2 cursor-pointer select-none group">
+                            <input
+                              type="checkbox"
+                              checked={sendStatusWhatsApp}
+                              onChange={(e) =>
+                                setSendStatusWhatsApp(e.target.checked)
+                              }
+                              className="sr-only"
+                            />
+                            <span
+                              className={`w-4 h-4 rounded flex items-center justify-center border transition-all duration-150 ${
+                                sendStatusWhatsApp
+                                  ? "bg-[#0B1221] border-[#0B1221] text-white"
+                                  : "bg-white border-slate-400 text-transparent group-hover:border-[#0B1221]"
+                              }`}
+                            >
+                              <svg
+                                className="w-2.5 h-2.5"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                                strokeWidth="3"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  d="M5 13l4 4L19 7"
+                                />
+                              </svg>
+                            </span>
+                            <span className="text-xs font-medium text-slate-700 group-hover:text-[#0B1221]">
+                              Send WhatsApp
+                            </span>
+                          </label>
+
                           <select
                             value={
                               selectedClient.statusTemplateId ||
@@ -1446,8 +2372,7 @@ function ClientPayments() {
                             onChange={(e) =>
                               handleSelectTemplateForClient(e.target.value)
                             }
-                            className="text-xs text-slate-700 bg-white border border-slate-200/90 rounded-lg px-2.5 py-1 outline-none focus:border-[#0B1221] cursor-pointer"
-                            title="Select Status Path Template"
+                            className="text-xs font-medium text-[#0B1221] bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 outline-none focus:border-[#0B1221] transition-colors cursor-pointer"
                           >
                             {statusTemplates.map((tpl) => (
                               <option key={tpl.id} value={tpl.id}>
@@ -1459,16 +2384,14 @@ function ClientPayments() {
                           <button
                             type="button"
                             onClick={() => setShowTemplateModal(true)}
-                            className="text-[11px] uppercase tracking-wider px-2.5 py-1 rounded-lg bg-white border border-slate-200/90 text-[#0B1221] hover:border-[#0B1221] transition-colors cursor-pointer"
-                            title="Create New Reusable Status Path"
+                            className="text-xs font-medium px-3 py-1.5 rounded-xl border border-slate-300 hover:border-[#0B1221] text-[#0B1221] bg-white transition-colors cursor-pointer"
                           >
-                            + New
+                            + New Path
                           </button>
                         </div>
                       </div>
 
-                      {/* SMOOTH HORIZONTAL STEPPER */}
-                      <div className="w-full px-1 pt-1 pb-1">
+                      <div className="pt-2">
                         <div className="flex items-center w-full">
                           {statusSteps.map((step, index) => {
                             const isCompleted = Boolean(step.completed);
@@ -1491,19 +2414,19 @@ function ClientPayments() {
                                   type="button"
                                   disabled={isUpdatingStatus}
                                   onClick={() => handleToggleStep(index)}
-                                  className="relative flex items-center justify-center group focus:outline-none shrink-0 cursor-pointer"
-                                  title={`Click to mark "${step.title}" as ${
+                                  className="relative flex items-center justify-center shrink-0 cursor-pointer group"
+                                  title={`Mark "${step.title}" as ${
                                     isCompleted ? "pending" : "completed"
                                   }`}
                                 >
                                   {isCompleted ? (
-                                    <div className="w-9 h-9 rounded-full bg-[#0B1221] text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition-all duration-300 ease-out">
+                                    <div className="w-9 h-9 rounded-full bg-[#0B1221] text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform duration-200">
                                       <svg
                                         className="w-4 h-4"
                                         fill="none"
                                         stroke="currentColor"
                                         viewBox="0 0 24 24"
-                                        strokeWidth="2.6"
+                                        strokeWidth="2.5"
                                       >
                                         <path
                                           strokeLinecap="round"
@@ -1513,11 +2436,11 @@ function ClientPayments() {
                                       </svg>
                                     </div>
                                   ) : isCurrent ? (
-                                    <div className="w-9 h-9 rounded-full bg-white border-2 border-[#0B1221] text-[#0B1221] flex items-center justify-center active-step-ring group-hover:scale-105 transition-all duration-300 ease-out">
+                                    <div className="w-9 h-9 rounded-full bg-white border-2 border-[#0B1221] flex items-center justify-center active-step-ring group-hover:scale-105 transition-transform duration-200">
                                       <div className="w-2.5 h-2.5 rounded-full bg-[#0B1221]" />
                                     </div>
                                   ) : (
-                                    <div className="w-9 h-9 rounded-full bg-white border border-slate-200 text-slate-400 text-xs flex items-center justify-center group-hover:border-[#0B1221] group-hover:text-[#0B1221] transition-all duration-300 ease-out">
+                                    <div className="w-9 h-9 rounded-full bg-slate-50 border border-slate-300 text-slate-600 text-xs font-medium flex items-center justify-center group-hover:border-[#0B1221] group-hover:text-[#0B1221] transition-all duration-200">
                                       {index + 1}
                                     </div>
                                   )}
@@ -1526,7 +2449,7 @@ function ClientPayments() {
                                 {index !== statusSteps.length - 1 && (
                                   <div className="flex-1 h-1 mx-2 bg-slate-200 rounded-full overflow-hidden">
                                     <div
-                                      className="h-full bg-[#0B1221] rounded-full transition-all duration-500 ease-out"
+                                      className="h-full bg-[#0B1221] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
                                       style={{
                                         width:
                                           isCompleted && isNextCompleted
@@ -1550,7 +2473,7 @@ function ClientPayments() {
                             return (
                               <div
                                 key={`lbl-${step.id || index}`}
-                                className={`text-[11px] leading-snug max-w-28 transition-colors duration-300 ${
+                                className={`text-xs max-w-28 transition-colors duration-200 ${
                                   index === 0
                                     ? "text-left"
                                     : index === statusSteps.length - 1
@@ -1558,10 +2481,10 @@ function ClientPayments() {
                                       : "text-center"
                                 } ${
                                   isCompleted
-                                    ? "text-[#0B1221]"
+                                    ? "text-[#0B1221] font-semibold"
                                     : isCurrent
-                                      ? "text-slate-800"
-                                      : "text-slate-400"
+                                      ? "text-slate-800 font-medium"
+                                      : "text-slate-500"
                                 }`}
                               >
                                 {step.title}
@@ -1571,49 +2494,90 @@ function ClientPayments() {
                         </div>
                       </div>
                     </div>
-                  </div>
+                  )}
 
-                  {/* RIGHT COLUMN: PAYMENT HISTORY */}
-                  <div className="w-full xl:w-80 bg-slate-50/70 border border-slate-200/80 p-5 rounded-2xl flex flex-col max-h-135">
-                    <h2 className="text-[11px] text-slate-500 uppercase tracking-widest mb-4 border-b border-slate-200/70 pb-2.5 shrink-0">
-                      Payment History
-                    </h2>
-                    <div className="space-y-3.5 flex-1 overflow-y-auto chat-scrollbar pr-1">
-                      {!selectedClient.history ||
-                      selectedClient.history.length === 0 ? (
-                        <p className="text-xs text-slate-400 italic">
-                          No payments recorded.
-                        </p>
-                      ) : (
-                        selectedClient.history.map((payment, i) => {
-                          const { date, time } = formatDateTime(payment.date);
-                          return (
-                            <div key={payment.id} className="relative pl-5">
-                              {i !== selectedClient.history.length - 1 && (
-                                <div className="absolute left-1.5 top-5 -bottom-3.5 w-px bg-slate-200" />
-                              )}
-                              <div className="absolute left-0.5 top-1.5 w-2.5 h-2.5 rounded-full bg-[#0B1221] ring-4 ring-slate-50" />
-                              <div className="bg-white border border-slate-200/80 p-3 rounded-xl">
-                                <div className="flex justify-between items-center mb-1">
-                                  <span className="text-sm font-semibold text-[#0F172A]">
-                                    ₹{payment.amount}
-                                  </span>
-                                  <span className="text-[10px] bg-emerald-50 border border-emerald-200/70 text-emerald-700 px-2 py-0.5 uppercase tracking-wider rounded-full">
-                                    Received
-                                  </span>
-                                </div>
-                                <div className="flex items-center gap-2 text-[10.5px] text-slate-500">
-                                  <span>{date}</span>
-                                  <span>•</span>
-                                  <span>{time}</span>
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })
-                      )}
-                    </div>
-                  </div>
+                  {/* TAB 4: CLIENT INFO */}
+                  {activeTab === "info" && (
+                    <form
+                      onSubmit={handleSaveDetails}
+                      className="card-surface rounded-2xl p-6 space-y-5"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h3 className="text-[15px] font-semibold text-[#0B1221]">
+                            Client Contact Info
+                          </h3>
+                          <p className="text-xs text-slate-600 mt-0.5">
+                            Optional Gmail and address details for this client.
+                          </p>
+                        </div>
+                        {detailsFeedback && (
+                          <span className="animate-chip text-[11px] font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                            {detailsFeedback}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-700 uppercase tracking-wider mb-1.5">
+                            Gmail / Email (Optional)
+                          </label>
+                          <input
+                            type="email"
+                            value={editDetails.email}
+                            onChange={(e) =>
+                              setEditDetails({
+                                ...editDetails,
+                                email: e.target.value,
+                              })
+                            }
+                            placeholder="client@gmail.com"
+                            className="field-input px-3.5 py-2.5 text-sm placeholder:text-slate-400"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-700 uppercase tracking-wider mb-1.5">
+                            Mobile Number
+                          </label>
+                          <input
+                            type="text"
+                            value={`+91 ${selectedClient.phone}`}
+                            disabled
+                            className="w-full px-3.5 py-2.5 text-sm font-medium text-slate-600 border border-slate-200 bg-slate-100 rounded-xl cursor-not-allowed"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-700 uppercase tracking-wider mb-1.5">
+                          Residential / Office Address (Optional)
+                        </label>
+                        <textarea
+                          rows={3}
+                          value={editDetails.address}
+                          onChange={(e) =>
+                            setEditDetails({
+                              ...editDetails,
+                              address: e.target.value,
+                            })
+                          }
+                          placeholder="Enter residential or office address..."
+                          className="field-input px-3.5 py-2.5 text-sm placeholder:text-slate-400 resize-none"
+                        />
+                      </div>
+
+                      <div className="flex justify-end">
+                        <button
+                          type="submit"
+                          className="btn-primary px-6 py-2.5 text-xs font-medium rounded-xl cursor-pointer"
+                        >
+                          Save Contact Info
+                        </button>
+                      </div>
+                    </form>
+                  )}
                 </div>
               )}
             </div>
