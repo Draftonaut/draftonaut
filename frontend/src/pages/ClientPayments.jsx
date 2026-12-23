@@ -52,18 +52,23 @@ function ClientPayments() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Create Client Form
+  // Create Client Form (Added optional occupation)
   const [newClient, setNewClient] = useState({
     name: "",
     workName: "",
     phone: "",
     dealAmount: "",
     email: "",
+    occupation: "",
     address: "",
   });
 
-  // Client Info Tab
-  const [editDetails, setEditDetails] = useState({ email: "", address: "" });
+  // Client Info Tab (Added optional occupation)
+  const [editDetails, setEditDetails] = useState({
+    email: "",
+    occupation: "",
+    address: "",
+  });
   const [detailsFeedback, setDetailsFeedback] = useState("");
 
   // Payments + WhatsApp Tick
@@ -264,6 +269,7 @@ function ClientPayments() {
             return {
               ...c,
               email: c.email || extra.email || "",
+              occupation: c.occupation || extra.occupation || "",
               address: c.address || extra.address || "",
               chargeTemplateId:
                 c.chargeTemplateId || extra.chargeTemplateId || "",
@@ -298,6 +304,9 @@ function ClientPayments() {
       (c) =>
         (c.name || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
         (c.workName || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (c.occupation || "")
+          .toLowerCase()
+          .includes(searchQuery.toLowerCase()) ||
         (c.email || "").toLowerCase().includes(searchQuery.toLowerCase()),
     )
     .slice();
@@ -312,10 +321,16 @@ function ClientPayments() {
     if (selectedClient) {
       setEditDetails({
         email: selectedClient.email || "",
+        occupation: selectedClient.occupation || "",
         address: selectedClient.address || "",
       });
     }
-  }, [selectedClientId, selectedClient?.email, selectedClient?.address]);
+  }, [
+    selectedClientId,
+    selectedClient?.email,
+    selectedClient?.occupation,
+    selectedClient?.address,
+  ]);
 
   const syncClientExtras = async (targetId, payload) => {
     saveLocalExtra(userId, targetId, payload);
@@ -357,6 +372,7 @@ function ClientPayments() {
       workName: newClient.workName.trim(),
       phone: newClient.phone.trim(),
       email: newClient.email.trim(),
+      occupation: newClient.occupation.trim(),
       address: newClient.address.trim(),
       total: dealAmt,
       paid: 0,
@@ -382,6 +398,7 @@ function ClientPayments() {
         const savedClient = {
           ...data.client,
           email: data.client.email ?? clientData.email,
+          occupation: data.client.occupation ?? clientData.occupation,
           address: data.client.address ?? clientData.address,
           charges: Array.isArray(data.client.charges)
             ? data.client.charges
@@ -396,6 +413,7 @@ function ClientPayments() {
 
         saveLocalExtra(userId, savedId, {
           email: savedClient.email,
+          occupation: savedClient.occupation,
           address: savedClient.address,
           charges: savedClient.charges,
           chargeTemplateId: "",
@@ -408,6 +426,7 @@ function ClientPayments() {
           phone: "",
           dealAmount: "",
           email: "",
+          occupation: "",
           address: "",
         });
         setSelectedClientId(savedId);
@@ -425,19 +444,25 @@ function ClientPayments() {
     }
   };
 
-  // Save Gmail & Address
+  // Save Gmail, Occupation & Address
   const handleSaveDetails = async (e) => {
     e.preventDefault();
     if (!selectedClient) return;
 
     const targetId = selectedClient.id || selectedClient._id;
     const updatedEmail = editDetails.email.trim();
+    const updatedOccupation = editDetails.occupation.trim();
     const updatedAddress = editDetails.address.trim();
 
     setClients((prev) =>
       prev.map((c) =>
         (c.id || c._id) === targetId
-          ? { ...c, email: updatedEmail, address: updatedAddress }
+          ? {
+              ...c,
+              email: updatedEmail,
+              occupation: updatedOccupation,
+              address: updatedAddress,
+            }
           : c,
       ),
     );
@@ -446,6 +471,7 @@ function ClientPayments() {
 
     await syncClientExtras(targetId, {
       email: updatedEmail,
+      occupation: updatedOccupation,
       address: updatedAddress,
     });
   };
@@ -619,7 +645,7 @@ function ClientPayments() {
     await syncClientExtras(targetId, { charges: updatedCharges });
   };
 
-  // Record Payment
+  // Record Payment (Strictly respects sendPaymentWhatsApp toggle)
   const handleAddPayment = async (e) => {
     if (e) {
       e.preventDefault();
@@ -639,11 +665,12 @@ function ClientPayments() {
         body: JSON.stringify({
           clientId: selectedClient.id || selectedClient._id,
           clientName: selectedClient.name,
-          phone: selectedClient.phone,
+          phone: sendPaymentWhatsApp ? selectedClient.phone : "",
           finalAmount: selectedClient.total,
           balanceAmountPaid: amt,
-          senderName: senderName.trim(),
+          senderName: sendPaymentWhatsApp ? senderName.trim() : "",
           sendWhatsApp: sendPaymentWhatsApp,
+          skipWhatsApp: !sendPaymentWhatsApp,
         }),
       });
       const data = await response.json();
@@ -789,6 +816,7 @@ function ClientPayments() {
     setTimeout(() => setStatusFeedback(""), 2800);
   };
 
+  // Toggle Work Status Step (Strictly respects sendStatusWhatsApp toggle)
   const handleToggleStep = async (stepIndex) => {
     if (!selectedClient || isUpdatingStatus) return;
 
@@ -837,9 +865,10 @@ function ClientPayments() {
             stepTitle: clickedStep.title,
             clientName: selectedClient.name,
             workName: selectedClient.workName,
-            phone: selectedClient.phone,
-            senderName: senderName.trim(),
+            phone: sendStatusWhatsApp ? selectedClient.phone : "",
+            senderName: sendStatusWhatsApp ? senderName.trim() : "",
             sendWhatsApp: sendStatusWhatsApp,
+            skipWhatsApp: !sendStatusWhatsApp,
             statusSteps: updatedSteps,
           }),
         },
@@ -1711,7 +1740,7 @@ function ClientPayments() {
         </aside>
 
         {/* ========================================================= */}
-        {/* RIGHT CLEAN WHITE WORKSPACE (NO BOTTOM FOOTER BAR)        */}
+        {/* RIGHT CLEAN WHITE WORKSPACE                               */}
         {/* ========================================================= */}
         <div className="flex-1 h-full flex flex-col bg-[#F6F8FB] lg:rounded-l-3xl shadow-2xl overflow-hidden relative z-10">
           {/* TOP HEADER */}
@@ -1736,7 +1765,7 @@ function ClientPayments() {
                 </h2>
                 <p className="text-xs text-slate-600 mt-0.5 truncate">
                   {isViewingClient
-                    ? `${selectedClient.workName || "General Work"} • +91 ${selectedClient.phone}`
+                    ? `${selectedClient.workName || "General Work"} • +91 ${selectedClient.phone}${selectedClient.occupation ? ` • ${selectedClient.occupation}` : ""}`
                     : "Enter client details below to start tracking payments, charges, and workflow."}
                 </p>
               </div>
@@ -1947,7 +1976,7 @@ function ClientPayments() {
                     </div>
                   </section>
 
-                  {/* SECTION 2 */}
+                  {/* SECTION 2 (OPTIONAL: GMAIL, OCCUPATION, ADDRESS) */}
                   <section>
                     <div className="flex items-center gap-2.5 mb-3">
                       <span className="w-6 h-6 rounded-full bg-[#0B1221] text-white text-xs font-semibold flex items-center justify-center shrink-0">
@@ -1983,21 +2012,39 @@ function ClientPayments() {
 
                         <div>
                           <label className="block text-[11px] font-medium text-slate-700 uppercase tracking-wider mb-1.5">
-                            Residential / Office Address
+                            Client Occupation
                           </label>
                           <input
                             type="text"
-                            value={newClient.address}
+                            value={newClient.occupation}
                             onChange={(e) =>
                               setNewClient({
                                 ...newClient,
-                                address: e.target.value,
+                                occupation: e.target.value,
                               })
                             }
-                            placeholder="Enter client address..."
+                            placeholder="e.g. Business, Engineer, Doctor"
                             className="field-input px-3.5 py-2.5 text-sm placeholder:text-slate-400"
                           />
                         </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-700 uppercase tracking-wider mb-1.5">
+                          Residential / Office Address
+                        </label>
+                        <input
+                          type="text"
+                          value={newClient.address}
+                          onChange={(e) =>
+                            setNewClient({
+                              ...newClient,
+                              address: e.target.value,
+                            })
+                          }
+                          placeholder="Enter client address..."
+                          className="field-input px-3.5 py-2.5 text-sm placeholder:text-slate-400"
+                        />
                       </div>
                     </div>
                   </section>
@@ -2496,7 +2543,7 @@ function ClientPayments() {
                     </div>
                   )}
 
-                  {/* TAB 4: CLIENT INFO */}
+                  {/* TAB 4: CLIENT INFO (GMAIL, OCCUPATION, ADDRESS) */}
                   {activeTab === "info" && (
                     <form
                       onSubmit={handleSaveDetails}
@@ -2508,7 +2555,8 @@ function ClientPayments() {
                             Client Contact Info
                           </h3>
                           <p className="text-xs text-slate-600 mt-0.5">
-                            Optional Gmail and address details for this client.
+                            Optional Gmail, occupation, and address details for
+                            this client.
                           </p>
                         </div>
                         {detailsFeedback && (
@@ -2518,7 +2566,7 @@ function ClientPayments() {
                         )}
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
                           <label className="block text-[11px] font-medium text-slate-700 uppercase tracking-wider mb-1.5">
                             Gmail / Email (Optional)
@@ -2533,6 +2581,24 @@ function ClientPayments() {
                               })
                             }
                             placeholder="client@gmail.com"
+                            className="field-input px-3.5 py-2.5 text-sm placeholder:text-slate-400"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-700 uppercase tracking-wider mb-1.5">
+                            Occupation (Optional)
+                          </label>
+                          <input
+                            type="text"
+                            value={editDetails.occupation}
+                            onChange={(e) =>
+                              setEditDetails({
+                                ...editDetails,
+                                occupation: e.target.value,
+                              })
+                            }
+                            placeholder="e.g. Business, Engineer"
                             className="field-input px-3.5 py-2.5 text-sm placeholder:text-slate-400"
                           />
                         </div>

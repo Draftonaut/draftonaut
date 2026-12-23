@@ -827,7 +827,7 @@ function AllDocuments() {
               style={{ animationDelay: "0.12s" }}
             >
               Say goodbye to manual paperwork. Select standalone agreements or
-              combine CIDCO bundles to generate court-ready drafts instantly.
+              combine bundles to generate court-ready drafts instantly.
             </p>
           </div>
 

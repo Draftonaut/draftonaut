@@ -600,7 +600,7 @@ function Dashboard() {
 
   // Hero Typewriter Effect State
   const [typewriterText, setTypewriterText] = useState("");
-  const fullText = "Draft CIDCO Documents in 30 Secs.";
+  const fullText = "Draft Legal Documents in 30 Secs.";
 
   // Randomized Quick Chips for Mobile
   const [mobileChips, setMobileChips] = useState(() =>
@@ -1677,7 +1677,7 @@ function Dashboard() {
                     style={{ animationDelay: "0.2s" }}
                   >
                     India&apos;s Legal Drafting AI — generating precise legal
-                    clauses for advocates, CIDCO documentation, property deeds
+                    clauses for advocates, Legal documentation, property deeds
                     &amp; agreements.
                   </p>
 
