@@ -362,6 +362,44 @@ app.post("/api/clients", async (req, res) => {
   }
 });
 
+// Update optional client details (email, occupation, address) & charges breakup
+app.patch("/api/clients/:id", async (req, res) => {
+  try {
+    const allowedFields = [
+      "name",
+      "workName",
+      "phone",
+      "email",
+      "occupation",
+      "address",
+      "charges",
+      "chargeTemplateId",
+    ];
+
+    const updates = {};
+    for (const field of allowedFields) {
+      if (req.body[field] !== undefined) {
+        updates[field] = req.body[field];
+      }
+    }
+
+    const client = await Client.findByIdAndUpdate(req.params.id, updates, {
+      new: true,
+    });
+
+    if (!client) {
+      return res
+        .status(404)
+        .json({ success: false, error: "Client not found" });
+    }
+
+    res.json({ success: true, client });
+  } catch (error) {
+    console.error("Error updating client:", error);
+    res.status(500).json({ success: false, error: "Failed to update client" });
+  }
+});
+
 app.delete("/api/clients/:id", async (req, res) => {
   try {
     const { id } = req.params;
@@ -384,8 +422,15 @@ app.delete("/api/clients/:id", async (req, res) => {
 // 6. PAYMENT, STATUS & WHATSAPP ROUTES
 // ==========================================
 app.post("/api/update-payment", async (req, res) => {
-  const { clientId, clientName, phone, balanceAmountPaid, senderName } =
-    req.body;
+  const {
+    clientId,
+    clientName,
+    phone,
+    balanceAmountPaid,
+    senderName,
+    sendWhatsApp,
+    skipWhatsApp,
+  } = req.body;
 
   try {
     const client = await Client.findById(clientId);
@@ -407,27 +452,30 @@ app.post("/api/update-payment", async (req, res) => {
 
     await client.save();
 
-    const fromLine = senderName ? `Message from *${senderName}*\n\n` : "";
-    const message =
-      `Hello *${clientName || client.name}*,\n` +
-      fromLine +
-      `We have received your payment of *Rs. ${paidNow}*.\n` +
-      `• Total: Rs. ${client.total}\n` +
-      `• Paid: Rs. ${client.paid}\n` +
-      `• Remaining Balance: *Rs. ${client.balance}*\n\n` +
-      `Thank you!`;
+    // ONLY send WhatsApp if checkbox is ticked
+    const shouldSendWhatsApp = sendWhatsApp !== false && skipWhatsApp !== true;
+    let whatsappSent = false;
 
-    const whatsappSent = await sendWhatsAppMessage(
-      phone || client.phone,
-      message,
-    );
+    if (shouldSendWhatsApp) {
+      const fromLine = senderName ? `Message from *${senderName}*\n\n` : "";
+      const message =
+        `Hello *${clientName || client.name}*,\n` +
+        fromLine +
+        `We have received your payment of *Rs. ${paidNow}*.\n` +
+        `• Total: Rs. ${client.total}\n` +
+        `• Paid: Rs. ${client.paid}\n` +
+        `• Remaining Balance: *Rs. ${client.balance}*\n\n` +
+        `Thank you!`;
+
+      whatsappSent = await sendWhatsAppMessage(phone || client.phone, message);
+    }
 
     return res.status(200).json({
       success: true,
       whatsappSent,
       message: whatsappSent
         ? "Payment updated and WhatsApp message sent!"
-        : "Payment saved to DB (WhatsApp not connected).",
+        : "Payment saved to DB.",
       remainingBalance: client.balance,
       client,
     });
@@ -464,7 +512,7 @@ app.put("/api/clients/:clientId/status-template", async (req, res) => {
   }
 });
 
-// Toggle Status Step & Send WhatsApp Notification
+// Toggle Status Step & Optionally Send WhatsApp Notification
 app.patch("/api/clients/:clientId/status/:stepId", async (req, res) => {
   try {
     const {
@@ -474,6 +522,8 @@ app.patch("/api/clients/:clientId/status/:stepId", async (req, res) => {
       workName,
       phone,
       senderName,
+      sendWhatsApp,
+      skipWhatsApp,
       statusSteps,
     } = req.body;
 
@@ -498,8 +548,12 @@ app.patch("/api/clients/:clientId/status/:stepId", async (req, res) => {
 
     await client.save();
 
+    // ONLY send WhatsApp if step is completed AND checkbox is ticked
+    const shouldSendWhatsApp =
+      Boolean(completed) && sendWhatsApp !== false && skipWhatsApp !== true;
     let whatsappSent = false;
-    if (completed) {
+
+    if (shouldSendWhatsApp) {
       const fromLine = senderName ? `Message from *${senderName}*\n\n` : "";
       const message =
         `Hello *${clientName || client.name}*,\n` +
