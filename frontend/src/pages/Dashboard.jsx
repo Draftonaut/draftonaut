@@ -4,12 +4,12 @@ import axios from "axios";
 import { signOut, onAuthStateChanged } from "firebase/auth";
 import { auth } from "../firebase";
 import whiteLogo from "../assets/wlogo.png";
-import mobileLogo from "../assets/logoblue.png";
 import pcbgImage from "../assets/pcbg.png";
 import mobileBgImage from "../assets/mobilebg.jpg";
 
-// --- SEO CONFIGURATION ---
-const SITE_URL = "https://draftonaut.com"; // Replace with your live domain
+// --- CONFIGURATION ---
+const SITE_URL = "https://draftonaut.in";
+const API_BASE_URL = "https://draftonaut.onrender.com";
 
 const SEO_STRUCTURED_DATA = {
   "@context": "https://schema.org",
@@ -66,6 +66,13 @@ const QUICK_PROMPTS = [
   "Leave & License Agreement",
 ];
 
+const LOADING_STEPS = [
+  "Analyzing your request...",
+  "Reviewing Indian legal context...",
+  "Drafting structured clauses...",
+  "Formatting final output...",
+];
+
 const shuffleArray = (items) => {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i--) {
@@ -74,6 +81,55 @@ const shuffleArray = (items) => {
   }
   return copy;
 };
+
+const formatFileSize = (bytes) => {
+  if (!bytes) return "0 KB";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+};
+
+const readFileAsData = (file) =>
+  new Promise((resolve, reject) => {
+    const isTextLike =
+      file.type.startsWith("text/") ||
+      /\.(txt|md|csv|json|html)$/i.test(file.name);
+    const isImage = file.type.startsWith("image/");
+
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Failed to read file"));
+    reader.onload = () => {
+      if (isTextLike) {
+        resolve({
+          name: file.name,
+          type: file.type || "text/plain",
+          size: file.size,
+          textContent: String(reader.result || "").slice(0, 30000),
+          base64: null,
+          previewUrl: null,
+        });
+      } else {
+        const resultStr = String(reader.result || "");
+        const base64 = resultStr.includes(",")
+          ? resultStr.split(",")[1]
+          : resultStr;
+        resolve({
+          name: file.name,
+          type: file.type || "application/octet-stream",
+          size: file.size,
+          textContent: null,
+          base64,
+          previewUrl: isImage ? resultStr : null,
+        });
+      }
+    };
+
+    if (isTextLike) {
+      reader.readAsText(file);
+    } else {
+      reader.readAsDataURL(file);
+    }
+  });
 
 // --- EXPORT HELPERS (Print-Ready Legal Formatting for Word & PDF) ---
 
@@ -280,12 +336,24 @@ const normalizeResponseHtml = (raw) => {
   return html;
 };
 
-const buildFallbackDocument = (prompt) => {
+const buildFallbackDocument = (prompt, attachment) => {
   const today = new Date().toLocaleDateString("en-IN", {
     day: "numeric",
     month: "long",
     year: "numeric",
   });
+
+  if (attachment) {
+    return `
+      <h1>Document Analysis: ${attachment.name}</h1>
+      <p><strong>Date:</strong> ${today}</p>
+      <p><strong>Your Query:</strong> ${prompt}</p>
+      <hr />
+      <h2>Attached File Summary</h2>
+      <p>We received <strong>${attachment.name}</strong> (${formatFileSize(attachment.size)}). Connect your backend <code>/api/ai/generate</code> endpoint to parse <code>req.body.attachment</code> (base64/textContent) for live document Q&amp;A and clause extraction.</p>
+    `;
+  }
+
   return `
     <h1>Legal Document Draft</h1>
     <p><strong>Date:</strong> ${today}</p>
@@ -313,6 +381,236 @@ const buildFallbackDocument = (prompt) => {
   `;
 };
 
+// --- COMPOSER COMPONENT (IN-COMPOSER DROPZONE + FILE PREVIEW CARD) ---
+function PromptComposer({
+  inputRef,
+  prompt,
+  setPrompt,
+  attachedFile,
+  isProcessingFile,
+  fileError,
+  isDragging,
+  canSubmit,
+  onSubmit,
+  onAttachClick,
+  onRemoveFile,
+  onNewChat,
+  isChatMode = false,
+}) {
+  const hasFileArea = isProcessingFile || Boolean(attachedFile);
+
+  return (
+    <form onSubmit={onSubmit} className="w-full relative">
+      {fileError && (
+        <div className="mb-2 px-3 py-1.5 rounded-xl bg-red-500/20 border border-red-400/35 backdrop-blur-md text-red-100 text-xs inline-flex items-center gap-2 animate-fade-in-up">
+          <span>{fileError}</span>
+        </div>
+      )}
+
+      <div
+        className={`relative overflow-hidden transition-all duration-300 ease-out ${
+          isDragging
+            ? "rounded-3xl bg-slate-900/90 border-2 border-dashed border-blue-400 shadow-2xl backdrop-blur-2xl min-h-32 flex items-center justify-center"
+            : hasFileArea
+              ? "rounded-3xl bg-white/95 border border-white/85 shadow-xl p-3"
+              : "rounded-full bg-white/95 border border-white/85 shadow-xl p-1.5"
+        }`}
+      >
+        {isDragging ? (
+          <div className="flex flex-col items-center justify-center py-6 px-4 text-center pointer-events-none animate-fade-in-up">
+            <div className="w-10 h-10 rounded-full bg-blue-500/20 border border-blue-400/40 flex items-center justify-center mb-2.5 animate-float-slow">
+              <svg
+                className="w-5 h-5 text-blue-300"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                strokeWidth="2"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"
+                />
+              </svg>
+            </div>
+            <p className="text-sm sm:text-base text-blue-200 font-normal tracking-wide">
+              Drop files here
+            </p>
+            <p className="text-xs text-white/55 mt-0.5">
+              PDF, DOC, DOCX, TXT, MD, PNG, or JPG (up to 10 MB)
+            </p>
+          </div>
+        ) : (
+          <div className="flex flex-col w-full">
+            {hasFileArea && (
+              <div className="px-1.5 pt-1 pb-2.5 flex items-center gap-2.5 animate-card-pop">
+                {isProcessingFile ? (
+                  <div className="w-20 h-20 rounded-2xl bg-slate-100 border border-slate-200 flex flex-col items-center justify-center gap-1.5 shadow-inner">
+                    <svg
+                      className="w-6 h-6 text-[#0169FE] animate-spin"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                    >
+                      <circle
+                        className="opacity-20"
+                        cx="12"
+                        cy="12"
+                        r="9"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                      />
+                      <path
+                        className="opacity-95"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        d="M12 3a9 9 0 019 9"
+                      />
+                    </svg>
+                    <span className="text-xs text-slate-400">Reading...</span>
+                  </div>
+                ) : (
+                  attachedFile && (
+                    <div className="group relative w-24 h-20 rounded-2xl bg-slate-100 border border-slate-200 overflow-hidden flex flex-col items-center justify-center p-2 shadow-xs transition-all duration-200 hover:border-blue-400">
+                      <button
+                        type="button"
+                        onClick={onRemoveFile}
+                        aria-label="Remove attached file"
+                        className="absolute top-1.5 right-1.5 z-10 w-5 h-5 rounded-full bg-slate-900/75 text-white text-xs flex items-center justify-center opacity-85 hover:opacity-100 hover:bg-slate-900 transition-all cursor-pointer"
+                      >
+                        ✕
+                      </button>
+
+                      {attachedFile.previewUrl ? (
+                        <img
+                          src={attachedFile.previewUrl}
+                          alt={attachedFile.name}
+                          className="w-full h-full object-cover rounded-xl"
+                        />
+                      ) : (
+                        <>
+                          <div className="w-8 h-8 rounded-xl bg-blue-500/10 text-[#0169FE] flex items-center justify-center mb-1">
+                            <svg
+                              className="w-4 h-4"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                              strokeWidth="2"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M7 3h7l5 5v13a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1z"
+                              />
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M14 3v5h5"
+                              />
+                            </svg>
+                          </div>
+                          <span
+                            title={attachedFile.name}
+                            className="w-full text-xs text-slate-700 truncate text-center px-0.5"
+                          >
+                            {attachedFile.name}
+                          </span>
+                          <span className="text-xs text-slate-400">
+                            {formatFileSize(attachedFile.size)}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  )
+                )}
+              </div>
+            )}
+
+            <div className="flex items-center gap-1.5 w-full">
+              {isChatMode && (
+                <button
+                  type="button"
+                  onClick={onNewChat}
+                  title="New Chat"
+                  aria-label="Start new chat"
+                  className="w-9 h-9 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-all duration-200 active:scale-95 shrink-0 cursor-pointer text-xl font-light"
+                >
+                  +
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={onAttachClick}
+                title="Upload document (PDF, DOC, TXT, Image)"
+                aria-label="Upload document"
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-[#0169FE] transition-all duration-200 active:scale-95 shrink-0 cursor-pointer"
+              >
+                <svg
+                  className="w-4.5 h-4.5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  strokeWidth="1.9"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"
+                  />
+                </svg>
+              </button>
+
+              <input
+                ref={inputRef}
+                type="text"
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                placeholder={
+                  attachedFile
+                    ? "Ask anything about this document..."
+                    : isChatMode
+                      ? "Reply to continue..."
+                      : "Ask Draftonaut AI to draft or drop a document..."
+                }
+                aria-label="Ask Draftonaut Legal Drafting AI"
+                className="flex-1 min-w-0 bg-transparent border-none text-slate-900 py-2 px-1 text-sm sm:text-base outline-none placeholder:text-slate-400 font-normal w-full font-questrial"
+              />
+
+              <button
+                type="submit"
+                disabled={!canSubmit}
+                title={isChatMode ? "Send" : "Generate Document"}
+                aria-label={isChatMode ? "Send message" : "Generate Document"}
+                className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 transition-all duration-200 active:scale-95 ${
+                  canSubmit
+                    ? "bg-[#0169FE] text-white hover:bg-[#0153CB] shadow-md cursor-pointer"
+                    : "bg-slate-100 text-slate-400 cursor-not-allowed"
+                }`}
+              >
+                <svg
+                  className="w-4.5 h-4.5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  strokeWidth="2"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M5 12h14M13 6l6 6-6 6"
+                  />
+                </svg>
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </form>
+  );
+}
+
 // --- NAVBAR ---
 function Navbar({ currentUser, onMyWorkClick, sidebarOpen, onOpenSidebar }) {
   const navigate = useNavigate();
@@ -338,13 +636,12 @@ function Navbar({ currentUser, onMyWorkClick, sidebarOpen, onOpenSidebar }) {
         aria-label="Primary Navigation"
         className="w-full h-18 sm:h-20 md:h-24 flex items-center justify-between max-w-360 mx-auto gap-3"
       >
-        {/* Left Side White Logo Image: Click to open Sidebar */}
         <button
           type="button"
           onClick={onOpenSidebar}
           title="Open Sidebar"
           aria-label="Open Draftonaut Sidebar"
-          className={`shrink-0 flex items-center gap-2.5 justify-start cursor-pointer group transition-all duration-300 ease-in-out bg-transparent border-0 p-0 ${
+          className={`shrink-0 flex items-center gap-2.5 justify-start cursor-pointer group transition-all duration-300 ease-out bg-transparent border-0 p-0 ${
             sidebarOpen
               ? "md:opacity-0 md:pointer-events-none md:-translate-x-4"
               : "opacity-100 translate-x-0"
@@ -359,9 +656,9 @@ function Navbar({ currentUser, onMyWorkClick, sidebarOpen, onOpenSidebar }) {
           />
         </button>
 
-        {/* Desktop Navigation (Crawlable <Link> tags for SEO) */}
+        {/* Desktop Navigation */}
         <div className="hidden md:flex items-center justify-end gap-3 ml-auto shrink-0">
-          <div className="flex items-center gap-1 bg-white/6 backdrop-blur-md border border-white/10 rounded-full px-2 py-1.5 text-[13px] lg:text-[13.5px] font-normal shadow-[0_8px_32px_rgba(0,0,0,0.12)]">
+          <div className="flex items-center gap-1 bg-white/10 backdrop-blur-md border border-white/15 rounded-full px-2 py-1.5 text-sm font-normal shadow-lg">
             <Link
               to="/all-documents"
               className="whitespace-nowrap shrink-0 text-white/85 hover:text-white hover:bg-white/10 px-3.5 py-1.5 rounded-full transition-all duration-200 cursor-pointer"
@@ -395,7 +692,6 @@ function Navbar({ currentUser, onMyWorkClick, sidebarOpen, onOpenSidebar }) {
             </Link>
           </div>
 
-          {/* Desktop Auth Circle */}
           <div className="relative ml-1 shrink-0">
             {userEmail ? (
               <>
@@ -403,17 +699,17 @@ function Navbar({ currentUser, onMyWorkClick, sidebarOpen, onOpenSidebar }) {
                   type="button"
                   onClick={() => setOpen(!open)}
                   aria-label="Account Menu"
-                  className="w-10 h-10 bg-linear-to-br from-[#2B82FF] to-[#0153CB] text-white font-normal text-sm hover:brightness-110 transition-all rounded-full flex items-center justify-center ring-2 ring-white/25 shadow-lg cursor-pointer"
+                  className="w-10 h-10 bg-linear-to-br from-[#2B82FF] to-[#0153CB] text-white font-normal text-sm hover:brightness-110 active:scale-95 transition-all rounded-full flex items-center justify-center ring-2 ring-white/25 shadow-lg cursor-pointer"
                 >
                   {firstLetter}
                 </button>
                 {open && (
-                  <div className="absolute right-0 top-13 w-64 bg-white/95 backdrop-blur-2xl shadow-2xl border border-white/60 rounded-2xl overflow-hidden z-50 animate-fade-in-up">
+                  <div className="absolute right-0 top-13 w-64 bg-white/95 backdrop-blur-2xl shadow-2xl border border-white/60 rounded-2xl overflow-hidden z-50 animate-modal-pop">
                     <div className="p-4 border-b border-slate-100 bg-slate-50/70">
-                      <p className="text-[11px] uppercase tracking-wider text-slate-400 mb-0.5">
+                      <p className="text-xs uppercase tracking-wider text-slate-400 mb-0.5">
                         Signed in as
                       </p>
-                      <p className="text-sm font-normal text-[#111111] truncate">
+                      <p className="text-sm font-normal text-neutral-900 truncate">
                         {userEmail}
                       </p>
                     </div>
@@ -430,7 +726,7 @@ function Navbar({ currentUser, onMyWorkClick, sidebarOpen, onOpenSidebar }) {
             ) : (
               <Link
                 to="/login"
-                className="inline-block px-5 py-2.5 bg-white text-[#0A0F1C] hover:bg-white/90 text-[13px] rounded-full transition-all shadow-lg cursor-pointer"
+                className="inline-block px-5 py-2.5 bg-white text-slate-950 hover:bg-white/90 text-sm rounded-full transition-all shadow-lg cursor-pointer"
               >
                 Sign in
               </Link>
@@ -444,7 +740,7 @@ function Navbar({ currentUser, onMyWorkClick, sidebarOpen, onOpenSidebar }) {
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label="Toggle menu"
-            className="w-10 h-10 flex items-center justify-center text-white bg-white/10 backdrop-blur-md border border-white/15 focus:outline-none hover:bg-white/20 transition-all rounded-full"
+            className="w-10 h-10 flex items-center justify-center text-white bg-white/10 backdrop-blur-md border border-white/15 focus:outline-none hover:bg-white/20 active:scale-95 transition-all rounded-full"
           >
             <svg
               className="w-5 h-5"
@@ -473,7 +769,7 @@ function Navbar({ currentUser, onMyWorkClick, sidebarOpen, onOpenSidebar }) {
 
       {/* Mobile Dropdown */}
       {mobileMenuOpen && (
-        <div className="md:hidden absolute top-18 sm:top-20 left-4 right-4 bg-white/98 backdrop-blur-2xl shadow-2xl border border-white/70 flex flex-col rounded-2xl overflow-hidden z-50 animate-fade-in-up">
+        <div className="md:hidden absolute top-18 sm:top-20 left-4 right-4 bg-white/95 backdrop-blur-2xl shadow-2xl border border-white/70 flex flex-col rounded-2xl overflow-hidden z-50 animate-modal-pop">
           {userEmail && (
             <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/80 flex items-center gap-3">
               <div className="w-8 h-8 rounded-full bg-[#0169FE] text-white text-xs flex items-center justify-center shrink-0">
@@ -485,7 +781,7 @@ function Navbar({ currentUser, onMyWorkClick, sidebarOpen, onOpenSidebar }) {
           <Link
             to="/all-documents"
             onClick={() => setMobileMenuOpen(false)}
-            className="p-3.5 border-b border-slate-100 text-left font-normal text-sm text-[#111111] hover:bg-slate-50 transition-colors"
+            className="p-3.5 border-b border-slate-100 text-left font-normal text-sm text-neutral-900 hover:bg-slate-50 transition-colors"
           >
             Templates
           </Link>
@@ -495,28 +791,28 @@ function Navbar({ currentUser, onMyWorkClick, sidebarOpen, onOpenSidebar }) {
               onMyWorkClick();
               setMobileMenuOpen(false);
             }}
-            className="p-3.5 border-b border-slate-100 text-left font-normal text-sm text-[#111111] hover:bg-slate-50 transition-colors"
+            className="p-3.5 border-b border-slate-100 text-left font-normal text-sm text-neutral-900 hover:bg-slate-50 transition-colors"
           >
             My Work
           </button>
           <Link
             to="/client-payments"
             onClick={() => setMobileMenuOpen(false)}
-            className="p-3.5 border-b border-slate-100 text-left font-normal text-sm text-[#111111] hover:bg-slate-50 transition-colors"
+            className="p-3.5 border-b border-slate-100 text-left font-normal text-sm text-neutral-900 hover:bg-slate-50 transition-colors"
           >
             Client Payments
           </Link>
           <Link
             to="/pricing"
             onClick={() => setMobileMenuOpen(false)}
-            className="p-3.5 border-b border-slate-100 text-left font-normal text-sm text-[#111111] hover:bg-slate-50 transition-colors"
+            className="p-3.5 border-b border-slate-100 text-left font-normal text-sm text-neutral-900 hover:bg-slate-50 transition-colors"
           >
             Pricing
           </Link>
           <Link
             to="/contact-us"
             onClick={() => setMobileMenuOpen(false)}
-            className="p-3.5 border-b border-slate-100 text-left font-normal text-sm text-[#111111] hover:bg-slate-50 transition-colors"
+            className="p-3.5 border-b border-slate-100 text-left font-normal text-sm text-neutral-900 hover:bg-slate-50 transition-colors"
           >
             Contact Us
           </Link>
@@ -554,6 +850,8 @@ function Dashboard() {
   const typingTimerRef = useRef(null);
   const searchInputRef = useRef(null);
   const heroInputRef = useRef(null);
+  const fileInputRef = useRef(null);
+  const dragCounterRef = useRef(0);
 
   // Reactive Firebase Auth State
   const [currentUser, setCurrentUser] = useState(null);
@@ -567,7 +865,7 @@ function Dashboard() {
   );
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
 
-  // Sidebar State (Collapsed by default; click logo to open)
+  // Sidebar State
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showSidebarSearch, setShowSidebarSearch] = useState(false);
   const [sidebarSearch, setSidebarSearch] = useState("");
@@ -577,9 +875,16 @@ function Dashboard() {
   const [showHelpContact, setShowHelpContact] = useState(false);
   const [copiedPhone, setCopiedPhone] = useState(false);
 
+  // File Attachment & Drag-and-Drop State
+  const [attachedFile, setAttachedFile] = useState(null);
+  const [isProcessingFile, setIsProcessingFile] = useState(false);
+  const [fileError, setFileError] = useState("");
+  const [isDragging, setIsDragging] = useState(false);
+
   // Multi-turn Chat Sessions State
   const [prompt, setPrompt] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
+  const [loadingStepIdx, setLoadingStepIdx] = useState(0);
   const [sessions, setSessions] = useState(() => {
     try {
       const saved = JSON.parse(
@@ -618,6 +923,18 @@ function Dashboard() {
     )
     .slice();
   if (sortOldestFirst) visibleSessions.reverse();
+
+  // Cycle loading status text while generating
+  useEffect(() => {
+    if (!isGenerating) {
+      setLoadingStepIdx(0);
+      return;
+    }
+    const interval = setInterval(() => {
+      setLoadingStepIdx((prev) => (prev + 1) % LOADING_STEPS.length);
+    }, 1400);
+    return () => clearInterval(interval);
+  }, [isGenerating]);
 
   // --- SEO META & JSON-LD INJECTION ---
   useEffect(() => {
@@ -683,9 +1000,7 @@ function Dashboard() {
   // --- ACCOUNT SYNC HELPERS ---
   const fetchAccountSessions = async (uid) => {
     try {
-      const res = await axios.get(
-        `https://draftonaut.onrender.com/api/ai/chats/${uid}`,
-      );
+      const res = await axios.get(`${API_BASE_URL}/api/ai/chats/${uid}`);
       if (res.data?.success && Array.isArray(res.data.sessions)) {
         setSessions(res.data.sessions);
       }
@@ -695,10 +1010,10 @@ function Dashboard() {
   };
 
   const saveSessionToAccount = async (sessionObj) => {
-    const uid = auth.currentUser?.uid;
+    const uid = currentUser?.uid || auth.currentUser?.uid;
     if (!uid || !sessionObj) return;
     try {
-      await axios.post("https://draftonaut.onrender.com/api/ai/chats", {
+      await axios.post(`${API_BASE_URL}/api/ai/chats`, {
         uid,
         session: sessionObj,
       });
@@ -758,9 +1073,7 @@ function Dashboard() {
 
   const getDrafts = async (uid) => {
     try {
-      const response = await axios.get(
-        `https://draftonaut.onrender.com/api/drafts/${uid}`,
-      );
+      const response = await axios.get(`${API_BASE_URL}/api/drafts/${uid}`);
       setDrafts(response.data.drafts || []);
     } catch (error) {
       console.log(error);
@@ -787,6 +1100,79 @@ function Dashboard() {
     navigator.clipboard.writeText("8976501705");
     setCopiedPhone(true);
     setTimeout(() => setCopiedPhone(false), 2000);
+  };
+
+  // --- FILE UPLOAD & DRAG-AND-DROP HANDLERS ---
+  const processFile = async (file) => {
+    if (!file) return;
+
+    setFileError("");
+    const maxSizeBytes = 10 * 1024 * 1024; // 10 MB limit
+    if (file.size > maxSizeBytes) {
+      setFileError("File is too large. Please upload a file under 10 MB.");
+      return;
+    }
+
+    setIsProcessingFile(true);
+    try {
+      const [parsed] = await Promise.all([
+        readFileAsData(file),
+        new Promise((r) => setTimeout(r, 380)),
+      ]);
+      setAttachedFile(parsed);
+      heroInputRef.current?.focus();
+    } catch {
+      setFileError("Could not read the selected file.");
+    } finally {
+      setIsProcessingFile(false);
+    }
+  };
+
+  const handleFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    await processFile(file);
+  };
+
+  const handleDragEnter = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragCounterRef.current += 1;
+    if (e.dataTransfer?.types?.includes("Files")) {
+      setIsDragging(true);
+    }
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragCounterRef.current -= 1;
+    if (dragCounterRef.current <= 0) {
+      dragCounterRef.current = 0;
+      setIsDragging(false);
+    }
+  };
+
+  const handleDrop = async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragCounterRef.current = 0;
+    setIsDragging(false);
+
+    const file = e.dataTransfer?.files?.[0];
+    if (file) {
+      await processFile(file);
+    }
+  };
+
+  const removeAttachedFile = () => {
+    setAttachedFile(null);
+    setFileError("");
   };
 
   const startTypingEffect = (msgId, fullHtml) => {
@@ -819,21 +1205,32 @@ function Dashboard() {
   const handleGenerate = async (e) => {
     e?.preventDefault();
 
-    if (!currentUser && !auth.currentUser) {
+    const activeUser = currentUser || auth.currentUser;
+    if (!activeUser) {
       openLoginModal(
         "Please log in to use Draftonaut AI, generate legal documents, and save your chat history.",
       );
       return;
     }
 
-    if (!prompt.trim() || isGenerating) return;
+    if ((!prompt.trim() && !attachedFile) || isGenerating || isProcessingFile) {
+      return;
+    }
 
     if (typingTimerRef.current) clearInterval(typingTimerRef.current);
     setTypingMsgId(null);
     setTypedHtml("");
 
-    const currentPrompt = prompt.trim();
+    const currentAttachment = attachedFile;
+    const currentPrompt =
+      prompt.trim() ||
+      (currentAttachment
+        ? `Analyze this document (${currentAttachment.name}) and explain what it is.`
+        : "");
+
     setPrompt("");
+    setAttachedFile(null);
+    setFileError("");
     setIsGenerating(true);
 
     const existingMessages = activeSession ? activeSession.messages : [];
@@ -846,6 +1243,13 @@ function Dashboard() {
       id: `user_${Date.now()}`,
       role: "user",
       content: currentPrompt,
+      attachment: currentAttachment
+        ? {
+            name: currentAttachment.name,
+            size: currentAttachment.size,
+            type: currentAttachment.type,
+          }
+        : null,
     };
 
     let targetSessionId = activeSessionId;
@@ -855,7 +1259,9 @@ function Dashboard() {
       targetSessionId = `session_${Date.now()}`;
       updatedSessionObj = {
         id: targetSessionId,
-        promptTitle: currentPrompt,
+        promptTitle: currentAttachment
+          ? `${currentAttachment.name} — ${currentPrompt}`
+          : currentPrompt,
         createdAt: new Date().toLocaleDateString("en-IN", {
           day: "numeric",
           month: "short",
@@ -883,14 +1289,21 @@ function Dashboard() {
       }`;
 
       try {
-        const res = await axios.post(
-          "https://draftonaut.onrender.com/api/ai/generate",
-          {
-            prompt: currentPrompt,
-            conversationHistory,
-            uid: auth.currentUser?.uid || null,
-          },
-        );
+        const res = await axios.post(`${API_BASE_URL}/api/ai/generate`, {
+          prompt: currentPrompt,
+          conversationHistory,
+          uid: activeUser.uid || null,
+          userEmail: activeUser.email || "Anonymous",
+          attachment: currentAttachment
+            ? {
+                name: currentAttachment.name,
+                type: currentAttachment.type,
+                size: currentAttachment.size,
+                textContent: currentAttachment.textContent,
+                base64: currentAttachment.base64,
+              }
+            : null,
+        });
         const rawOutput = res.data.html || res.data.content || "";
         generatedHtml = normalizeResponseHtml(rawOutput);
         if (res.data.title) generatedTitle = res.data.title;
@@ -899,8 +1312,8 @@ function Dashboard() {
           "AI endpoint unreachable, using structured fallback:",
           apiError.message,
         );
-        await new Promise((r) => setTimeout(r, 700));
-        generatedHtml = buildFallbackDocument(currentPrompt);
+        await new Promise((r) => setTimeout(r, 900));
+        generatedHtml = buildFallbackDocument(currentPrompt, currentAttachment);
       }
 
       const aiMsgId = `ai_${Date.now()}`;
@@ -939,6 +1352,8 @@ function Dashboard() {
     setTypedHtml("");
     setActiveSessionId(null);
     setPrompt("");
+    setAttachedFile(null);
+    setFileError("");
     setMobileChips(shuffleArray(QUICK_PROMPTS).slice(0, 6));
     if (isMobile) setSidebarOpen(false);
   };
@@ -953,7 +1368,7 @@ function Dashboard() {
     setTypedHtml("");
     setActiveSessionId(sessionId);
     if (isMobile) setSidebarOpen(false);
-    setTimeout(() => scrollToBottom("auto"), 50);
+    setTimeout(() => scrollToBottom("smooth"), 60);
   };
 
   const handleDeleteSession = async (id, e) => {
@@ -966,12 +1381,10 @@ function Dashboard() {
       setTypedHtml("");
     }
 
-    const uid = auth.currentUser?.uid;
+    const uid = currentUser?.uid || auth.currentUser?.uid;
     if (uid) {
       try {
-        await axios.delete(
-          `https://draftonaut.onrender.com/api/ai/chats/${uid}/${id}`,
-        );
+        await axios.delete(`${API_BASE_URL}/api/ai/chats/${uid}/${id}`);
       } catch (error) {
         console.warn("Could not delete AI chat from account:", error.message);
       }
@@ -1014,12 +1427,18 @@ function Dashboard() {
     }
   };
 
+  const canSubmit =
+    (prompt.trim().length > 0 || !!attachedFile) &&
+    !isGenerating &&
+    !isProcessingFile;
+
   return (
     <>
       <style>
         {`
           @import url('https://fonts.googleapis.com/css2?family=Questrial&display=swap');
 
+          html { scroll-behavior: smooth; }
           body { overflow: hidden; margin: 0; padding: 0; }
           .font-questrial {
             font-family: "Questrial", system-ui, -apple-system, sans-serif;
@@ -1032,16 +1451,44 @@ function Dashboard() {
           .hide-scrollbar::-webkit-scrollbar { display: none; }
           .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-          .chat-scrollbar::-webkit-scrollbar { width: 0.35rem; }
+          .chat-scrollbar {
+            scroll-behavior: smooth;
+            overscroll-behavior: contain;
+          }
+          .chat-scrollbar::-webkit-scrollbar { width: 0.3rem; }
           .chat-scrollbar::-webkit-scrollbar-track { background: transparent; }
-          .chat-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.22); border-radius: 0.5rem; }
-          .chat-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.42); }
+          .chat-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.16);
+            border-radius: 999px;
+            transition: background 0.2s ease;
+          }
+          .chat-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.34);
+          }
 
           @keyframes fadeInUp {
-            0% { opacity: 0; transform: translateY(0.85rem); }
+            0% { opacity: 0; transform: translateY(0.7rem); }
             100% { opacity: 1; transform: translateY(0); }
           }
-          .animate-fade-in-up { animation: fadeInUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+          .animate-fade-in-up {
+            animation: fadeInUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+          }
+
+          @keyframes cardPop {
+            0% { opacity: 0; transform: scale(0.92) translateY(0.4rem); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+          }
+          .animate-card-pop {
+            animation: cardPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+          }
+
+          @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-4px); }
+          }
+          .animate-float-slow {
+            animation: floatSlow 2s ease-in-out infinite;
+          }
 
           @keyframes backdropIn {
             0% { opacity: 0; }
@@ -1050,10 +1497,12 @@ function Dashboard() {
           .animate-backdrop-in { animation: backdropIn 0.25s ease-out forwards; }
 
           @keyframes modalPopIn {
-            0% { opacity: 0; transform: translateY(1rem) scale(0.96); }
+            0% { opacity: 0; transform: translateY(0.85rem) scale(0.96); }
             100% { opacity: 1; transform: translateY(0) scale(1); }
           }
-          .animate-modal-pop { animation: modalPopIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+          .animate-modal-pop {
+            animation: modalPopIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+          }
 
           @keyframes blink {
             0%, 100% { opacity: 1; }
@@ -1061,40 +1510,39 @@ function Dashboard() {
           }
           .animate-blink { animation: blink 0.9s step-end infinite; }
 
-          @keyframes skeletonWave {
-            0% { background-position: 200% 0; }
-            100% { background-position: -200% 0; }
+          @keyframes spinSlow {
+            0% { transform: rotate(0deg) scale(1); }
+            50% { transform: rotate(180deg) scale(1.08); }
+            100% { transform: rotate(360deg) scale(1); }
           }
-          .skeleton-bar {
-            background: linear-gradient(90deg, #eff2f6 25%, #e2e8f0 50%, #eff2f6 75%);
-            background-size: 200% 100%;
-            animation: skeletonWave 1.5s infinite linear;
+          .animate-sparkle-spin {
+            animation: spinSlow 2.6s ease-in-out infinite;
           }
 
           .ai-response-body {
             font-family: "Questrial", system-ui, -apple-system, sans-serif;
-            color: #111111;
+            color: rgba(255, 255, 255, 0.94);
             font-size: 0.95rem;
             font-weight: 400;
-            line-height: 1.7;
+            line-height: 1.72;
             letter-spacing: 0.01em;
             word-wrap: break-word;
-            text-shadow: none;
+            text-shadow: 0 1px 6px rgba(0, 0, 0, 0.28);
           }
           .ai-response-body h1 {
             font-size: 1.3rem;
             font-weight: 600;
-            color: #000000;
+            color: #ffffff;
             line-height: 1.35;
             margin-top: 0.25rem;
             margin-bottom: 0.85rem;
             padding-bottom: 0.4rem;
-            border-bottom: 0.0625rem solid rgba(0, 0, 0, 0.1);
+            border-bottom: 0.0625rem solid rgba(255, 255, 255, 0.22);
           }
           .ai-response-body h2 {
             font-size: 1.12rem;
             font-weight: 600;
-            color: #000000;
+            color: #ffffff;
             line-height: 1.4;
             margin-top: 1.25rem;
             margin-bottom: 0.5rem;
@@ -1102,54 +1550,42 @@ function Dashboard() {
           .ai-response-body h3 {
             font-size: 1.02rem;
             font-weight: 600;
-            color: #000000;
+            color: #ffffff;
             line-height: 1.45;
             margin-top: 1rem;
             margin-bottom: 0.35rem;
           }
           .ai-response-body p {
-            color: #1e293b;
+            color: rgba(255, 255, 255, 0.9);
             margin-top: 0;
             margin-bottom: 0.8rem;
           }
-          .ai-response-body p:last-child {
-            margin-bottom: 0;
-          }
+          .ai-response-body p:last-child { margin-bottom: 0; }
           .ai-response-body strong,
-          .ai-response-body b {
-            font-weight: 600;
-            color: #0f172a;
-          }
+          .ai-response-body b { font-weight: 600; color: #ffffff; }
           .ai-response-body em,
-          .ai-response-body i {
-            color: #334155;
-            font-style: italic;
-          }
+          .ai-response-body i { color: rgba(255, 255, 255, 0.82); font-style: italic; }
           .ai-response-body ul,
           .ai-response-body ol {
             padding-left: 1.35rem;
             margin-top: 0.25rem;
             margin-bottom: 0.85rem;
-            color: #1e293b;
+            color: rgba(255, 255, 255, 0.9);
           }
           .ai-response-body ul { list-style-type: disc; }
           .ai-response-body ol { list-style-type: decimal; }
-          .ai-response-body li {
-            color: #1e293b;
-            margin-bottom: 0.4rem;
-          }
+          .ai-response-body li { color: rgba(255, 255, 255, 0.9); margin-bottom: 0.4rem; }
           .ai-response-body hr {
             border: none;
-            border-top: 0.0625rem solid rgba(0, 0, 0, 0.08);
+            border-top: 0.0625rem solid rgba(255, 255, 255, 0.18);
             margin: 1.15rem 0;
           }
           .ai-response-body blockquote {
-            border-left: 0.2rem solid #0169FE;
+            border-left: 0.2rem solid rgba(255, 255, 255, 0.55);
             padding: 0.45rem 0.9rem;
             margin: 0.85rem 0;
-            color: #1e293b;
-            background: #f8fafc;
-            border-radius: 0 0.5rem 0.5rem 0;
+            color: rgba(255, 255, 255, 0.9);
+            background: transparent;
           }
           .ai-response-body table {
             width: 100%;
@@ -1159,22 +1595,37 @@ function Dashboard() {
           }
           .ai-response-body th,
           .ai-response-body td {
-            border: 0.0625rem solid rgba(15, 23, 42, 0.14);
+            border: 0.0625rem solid rgba(255, 255, 255, 0.25);
             padding: 0.55rem 0.75rem;
             text-align: left;
             vertical-align: top;
-            color: #1e293b;
+            color: rgba(255, 255, 255, 0.92);
           }
           .ai-response-body th {
-            background: #f8fafc;
+            background: rgba(255, 255, 255, 0.08);
             font-weight: 600;
-            color: #0f172a;
+            color: #ffffff;
           }
         `}
       </style>
 
-      {/* Main Split Screen Container */}
-      <div className="h-dvh w-full flex relative font-questrial overflow-hidden bg-black">
+      {/* Hidden Shared File Input */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".pdf,.doc,.docx,.txt,.md,.png,.jpg,.jpeg"
+        onChange={handleFileChange}
+        className="hidden"
+      />
+
+      {/* Main Split Screen Container with Smooth Drag & Drop */}
+      <div
+        onDragEnter={handleDragEnter}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+        className="h-dvh w-full flex relative font-questrial overflow-hidden bg-black"
+      >
         {/* Background Image */}
         <div
           className="absolute inset-0 z-0"
@@ -1186,19 +1637,19 @@ function Dashboard() {
           }}
         />
 
-        {/* Subtle Ambient Vignette for Crisp Contrast */}
+        {/* Subtle Ambient Vignette */}
         <div
           className="absolute inset-0 z-0 pointer-events-none"
           style={{
             background:
-              "radial-gradient(circle at 50% 42%, rgba(255,255,255,0.03) 0%, rgba(0,0,0,0.22) 100%)",
+              "radial-gradient(circle at 50% 42%, rgba(255,255,255,0.03) 0%, rgba(0,0,0,0.24) 100%)",
           }}
         />
 
         {/* Mobile Sidebar Backdrop */}
         <div
           onClick={() => setSidebarOpen(false)}
-          className={`fixed inset-0 bg-black/50 backdrop-blur-sm z-40 md:hidden transition-opacity duration-300 ease-in-out ${
+          className={`fixed inset-0 bg-black/50 backdrop-blur-xs z-40 md:hidden transition-opacity duration-300 ease-out ${
             sidebarOpen
               ? "opacity-100 pointer-events-auto"
               : "opacity-0 pointer-events-none"
@@ -1206,33 +1657,33 @@ function Dashboard() {
         />
 
         {/* ========================================================= */}
-        {/* ELEVATED WHITE SIDEBAR                                    */}
+        {/* TRANSPARENT CLEAN SIDEBAR                                 */}
         {/* ========================================================= */}
         <aside
           aria-label="Workspace Sidebar"
-          className={`fixed md:relative z-50 md:z-20 top-0 left-0 h-full shrink-0 bg-white/98 backdrop-blur-xl border-r border-slate-200/80 flex flex-col overflow-hidden transition-all duration-300 ease-in-out font-questrial shadow-2xl md:shadow-sm ${
+          className={`fixed md:relative z-50 md:z-20 top-0 left-0 h-full shrink-0 bg-black/35 backdrop-blur-2xl border-r border-white/15 flex flex-col overflow-hidden transition-all duration-300 ease-out font-questrial ${
             sidebarOpen
-              ? "w-4/5 sm:w-72 md:w-72 translate-x-0 opacity-100"
-              : "w-4/5 sm:w-72 md:w-0 -translate-x-full md:translate-x-0 opacity-0 border-r-0 pointer-events-none"
+              ? "w-4/5 sm:w-68 md:w-68 translate-x-0 opacity-100"
+              : "w-4/5 sm:w-68 md:w-0 -translate-x-full md:translate-x-0 opacity-0 border-r-0 pointer-events-none"
           }`}
         >
-          <div className="w-72 max-w-full h-full flex flex-col bg-white">
+          <div className="w-68 max-w-full h-full flex flex-col text-white">
             {/* Top Header Row */}
-            <div className="h-18 md:h-24 px-5 flex items-center justify-between shrink-0 border-b border-slate-100">
+            <div className="h-20 px-4 flex items-center justify-between shrink-0">
               <Link
                 to="/"
-                className="flex items-center gap-2 cursor-pointer hover:opacity-85 transition-opacity"
+                className="flex items-center cursor-pointer hover:opacity-90 transition-opacity pl-1"
               >
                 <img
-                  src={mobileLogo}
+                  src={whiteLogo}
                   alt="Draftonaut Legal Drafting AI"
-                  width="130"
-                  height="44"
-                  className="h-9 md:h-11 object-contain object-left"
+                  width="150"
+                  height="48"
+                  className="h-11 md:h-12 w-auto object-contain object-left select-none"
                 />
               </Link>
 
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-0.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => {
@@ -1241,10 +1692,10 @@ function Dashboard() {
                   }}
                   title="Search chats"
                   aria-label="Search chat history"
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
+                  className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
                     showSidebarSearch
-                      ? "bg-[#0169FE]/10 text-[#0169FE]"
-                      : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                      ? "bg-white/15 text-white"
+                      : "text-white/70 hover:bg-white/10 hover:text-white"
                   }`}
                 >
                   <svg
@@ -1268,7 +1719,7 @@ function Dashboard() {
                   onClick={() => setSidebarOpen(false)}
                   title="Close sidebar"
                   aria-label="Close sidebar"
-                  className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer"
+                  className="w-9 h-9 rounded-full flex items-center justify-center text-white/70 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
                 >
                   <svg
                     className="w-4.5 h-4.5"
@@ -1284,23 +1735,23 @@ function Dashboard() {
               </div>
             </div>
 
-            {/* Expandable Search Bar */}
+            {/* Expandable Search Input */}
             {showSidebarSearch && (
-              <div className="px-3.5 pt-3 pb-1 shrink-0 animate-fade-in-up">
-                <div className="flex items-center bg-slate-50 rounded-xl px-3 py-2 border border-slate-200 focus-within:border-[#0169FE]/60 focus-within:bg-white transition-all">
+              <div className="px-3 pb-2 shrink-0 animate-fade-in-up">
+                <div className="flex items-center bg-white/10 rounded-full px-3.5 py-2 border border-white/15 focus-within:border-white/35 transition-colors">
                   <input
                     ref={searchInputRef}
                     type="text"
                     value={sidebarSearch}
                     onChange={(e) => setSidebarSearch(e.target.value)}
-                    placeholder="Search history..."
-                    className="flex-1 bg-transparent text-sm text-[#111111] placeholder:text-slate-400 outline-none font-normal"
+                    placeholder="Search chats..."
+                    className="flex-1 bg-transparent text-xs text-white placeholder:text-white/50 outline-none font-normal"
                   />
                   {sidebarSearch && (
                     <button
                       type="button"
                       onClick={() => setSidebarSearch("")}
-                      className="text-slate-400 hover:text-black text-xs pl-1 cursor-pointer"
+                      className="text-white/60 hover:text-white text-xs pl-1.5 cursor-pointer"
                     >
                       ✕
                     </button>
@@ -1309,29 +1760,32 @@ function Dashboard() {
               </div>
             )}
 
-            {/* Primary Action + Nav Items */}
-            <div className="px-3.5 pt-3.5 pb-2 space-y-1 shrink-0">
+            {/* Primary Navigation Items */}
+            <nav className="px-2.5 pt-1 pb-2 space-y-0.5 shrink-0">
               <button
                 type="button"
                 onClick={handleNewDocument}
-                className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm text-white bg-linear-to-r from-[#0169FE] to-[#0055D4] hover:brightness-105 shadow-sm transition-all cursor-pointer text-left mb-2"
+                className="w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-full text-sm text-white/90 hover:bg-white/10 hover:text-white transition-colors cursor-pointer text-left"
               >
-                <span className="flex items-center gap-2.5">
-                  <svg
-                    className="w-4 h-4 shrink-0"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                    strokeWidth="2"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M12 5v14M5 12h14"
-                    />
-                  </svg>
-                  <span>New Draft Chat</span>
-                </span>
+                <svg
+                  className="w-4.5 h-4.5 text-white/70 shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  strokeWidth="1.75"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M11 4H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2v-5"
+                  />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"
+                  />
+                </svg>
+                <span>New chat</span>
               </button>
 
               <Link
@@ -1339,55 +1793,51 @@ function Dashboard() {
                 onClick={() => {
                   if (isMobile) setSidebarOpen(false);
                 }}
-                className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-normal text-slate-700 hover:bg-slate-100 hover:text-slate-950 transition-colors cursor-pointer text-left"
+                className="w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-full text-sm text-white/90 hover:bg-white/10 hover:text-white transition-colors cursor-pointer text-left"
               >
                 <svg
-                  className="w-4 h-4 text-slate-500 shrink-0"
+                  className="w-4.5 h-4.5 text-white/70 shrink-0"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
                   strokeWidth="1.75"
                 >
-                  <rect x="4" y="4" width="6" height="6" rx="1" />
-                  <rect x="14" y="4" width="6" height="6" rx="1" />
-                  <rect x="4" y="14" width="6" height="6" rx="1" />
-                  <rect x="14" y="14" width="6" height="6" rx="1" />
+                  <rect x="4" y="4" width="6" height="6" rx="1.2" />
+                  <rect x="14" y="4" width="6" height="6" rx="1.2" />
+                  <rect x="4" y="14" width="6" height="6" rx="1.2" />
+                  <rect x="14" y="14" width="6" height="6" rx="1.2" />
                 </svg>
                 <span>Templates</span>
               </Link>
 
-              <Link
-                to="/client-payments"
+              <button
+                type="button"
                 onClick={() => {
+                  handleProtectedAction(() => setShowPopup(true));
                   if (isMobile) setSidebarOpen(false);
                 }}
-                className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-normal text-slate-700 hover:bg-slate-100 hover:text-slate-950 transition-colors cursor-pointer text-left"
+                className="w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-full text-sm text-white/90 hover:bg-white/10 hover:text-white transition-colors cursor-pointer text-left"
               >
                 <svg
-                  className="w-4 h-4 text-slate-500 shrink-0"
+                  className="w-4.5 h-4.5 text-white/70 shrink-0"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
                   strokeWidth="1.75"
                 >
-                  <circle cx="12" cy="12" r="9" />
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    d="M12 7v5l3 2"
+                    d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"
                   />
                 </svg>
-                <span>Client Payments</span>
-              </Link>
-            </div>
+                <span>My Work</span>
+              </button>
+            </nav>
 
-            <div className="mx-4 my-1.5 border-t border-slate-100 shrink-0" />
-
-            {/* Chat History Header */}
-            <div className="px-4 pt-2 pb-1.5 flex items-center justify-between shrink-0">
-              <span className="text-[11px] uppercase tracking-widest text-slate-400">
-                Recent Chats
-              </span>
+            {/* History Section Header */}
+            <div className="px-5 pt-4 pb-2 flex items-center justify-between shrink-0">
+              <span className="text-xs text-white/55">All</span>
               <button
                 type="button"
                 onClick={() => setSortOldestFirst((prev) => !prev)}
@@ -1397,14 +1847,14 @@ function Dashboard() {
                     : "Showing newest first"
                 }
                 aria-label="Sort chat history"
-                className={`p-1.5 rounded-md transition-colors cursor-pointer ${
+                className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
                   sortOldestFirst
-                    ? "bg-[#0169FE]/10 text-[#0169FE]"
-                    : "text-slate-400 hover:bg-slate-100 hover:text-slate-800"
+                    ? "bg-white/15 text-white"
+                    : "text-white/55 hover:bg-white/10 hover:text-white"
                 }`}
               >
                 <svg
-                  className="w-3.5 h-3.5"
+                  className="w-4 h-4"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -1419,13 +1869,13 @@ function Dashboard() {
               </button>
             </div>
 
-            {/* Chat History List */}
-            <div className="flex-1 overflow-y-auto px-3.5 pb-3 space-y-1.5 chat-scrollbar">
+            {/* Clean Single-Line Chat History List */}
+            <div className="flex-1 overflow-y-auto px-2.5 pb-3 space-y-0.5 chat-scrollbar">
               {visibleSessions.length === 0 ? (
-                <div className="px-3 py-6 text-center text-xs bg-slate-50 rounded-xl text-slate-500 border border-slate-100">
+                <div className="px-3.5 py-6 text-xs text-white/45">
                   {sidebarSearch
-                    ? "No matching chats found."
-                    : "Your recent chats will appear here."}
+                    ? "No matching chats."
+                    : "No recent drafts yet."}
                 </div>
               ) : (
                 visibleSessions.map((item) => {
@@ -1434,30 +1884,23 @@ function Dashboard() {
                     <div
                       key={item.id}
                       onClick={() => handleSelectSession(item.id)}
-                      className={`group flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl cursor-pointer transition-all duration-150 ${
+                      className={`group flex items-center justify-between gap-2 px-3.5 py-2 rounded-full cursor-pointer transition-colors ${
                         isSelected
-                          ? "bg-[#0169FE]/8 text-[#0169FE] border border-[#0169FE]/25"
-                          : "bg-slate-50/70 hover:bg-slate-100 text-[#111111] border border-transparent"
+                          ? "bg-white/15 text-white"
+                          : "bg-transparent text-white/80 hover:bg-white/10 hover:text-white"
                       }`}
                     >
-                      <div className="min-w-0 flex-1">
-                        <p
-                          className="text-xs truncate"
-                          title={item.promptTitle}
-                        >
-                          {item.promptTitle}
-                        </p>
-                        {item.createdAt && (
-                          <span className="text-[11px] text-slate-400 block mt-0.5">
-                            {item.createdAt}
-                          </span>
-                        )}
-                      </div>
+                      <p
+                        className="text-sm truncate flex-1 min-w-0"
+                        title={item.promptTitle}
+                      >
+                        {item.promptTitle}
+                      </p>
                       <button
                         type="button"
                         onClick={(e) => handleDeleteSession(item.id, e)}
                         title="Delete chat"
-                        className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-500 text-xs px-1 transition-opacity duration-150 cursor-pointer shrink-0"
+                        className="opacity-0 group-hover:opacity-100 text-white/55 hover:text-red-300 text-xs px-1 transition-opacity cursor-pointer shrink-0"
                       >
                         ✕
                       </button>
@@ -1467,18 +1910,18 @@ function Dashboard() {
               )}
             </div>
 
-            {/* BOTTOM PINNED: NEED HELP? */}
-            <div className="p-3.5 border-t border-slate-100 bg-white shrink-0">
+            {/* Bottom Pinned: Need Help? */}
+            <div className="p-2.5 shrink-0">
               {showHelpContact && (
-                <div className="mb-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 animate-fade-in-up">
+                <div className="mb-2 mx-1 p-3 rounded-2xl bg-black/70 backdrop-blur-xl border border-white/15 animate-modal-pop">
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-[11px] uppercase tracking-wider text-[#0169FE]">
-                      Contact Us
+                    <span className="text-xs uppercase tracking-wider text-white/60">
+                      Support
                     </span>
                     <button
                       type="button"
                       onClick={() => setShowHelpContact(false)}
-                      className="text-slate-400 hover:text-slate-700 text-xs cursor-pointer"
+                      className="text-white/60 hover:text-white text-xs cursor-pointer"
                     >
                       ✕
                     </button>
@@ -1486,10 +1929,10 @@ function Dashboard() {
                   <div className="flex items-center justify-between gap-2">
                     <a
                       href="tel:+918976501705"
-                      className="text-sm text-slate-900 hover:text-[#0169FE] transition-colors flex items-center gap-1.5"
+                      className="text-sm text-white hover:text-white/80 transition-colors flex items-center gap-1.5"
                     >
                       <svg
-                        className="w-3.5 h-3.5 text-[#0169FE]"
+                        className="w-3.5 h-3.5 text-white/70"
                         fill="none"
                         stroke="currentColor"
                         viewBox="0 0 24 24"
@@ -1506,7 +1949,7 @@ function Dashboard() {
                     <button
                       type="button"
                       onClick={handleCopySupportPhone}
-                      className="text-[10px] uppercase tracking-wider px-2 py-1 rounded-md bg-white border border-slate-200 text-slate-600 hover:border-[#0169FE] hover:text-[#0169FE] transition-colors cursor-pointer"
+                      className="text-xs px-2 py-1 rounded-md bg-white/10 text-white/90 hover:bg-white/20 transition-colors cursor-pointer"
                     >
                       {copiedPhone ? "Copied" : "Copy"}
                     </button>
@@ -1517,9 +1960,9 @@ function Dashboard() {
                       setShowHelpContact(false);
                       if (isMobile) setSidebarOpen(false);
                     }}
-                    className="mt-2.5 block text-center w-full py-1.5 rounded-lg bg-[#0169FE] text-white text-xs uppercase tracking-wider hover:bg-[#0153CB] transition-colors cursor-pointer"
+                    className="mt-2.5 block text-center w-full py-1.5 rounded-full bg-white text-black text-xs hover:bg-white/90 transition-colors cursor-pointer"
                   >
-                    Open Contact Page
+                    Contact Page
                   </Link>
                 </div>
               )}
@@ -1527,19 +1970,19 @@ function Dashboard() {
               <button
                 type="button"
                 onClick={() => setShowHelpContact((prev) => !prev)}
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm transition-colors cursor-pointer ${
+                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-full text-sm transition-colors cursor-pointer ${
                   showHelpContact
-                    ? "bg-[#0169FE]/10 text-[#0169FE]"
-                    : "text-slate-700 hover:bg-slate-100"
+                    ? "bg-white/15 text-white"
+                    : "text-white/75 hover:bg-white/10 hover:text-white"
                 }`}
               >
-                <span className="flex items-center gap-2.5">
+                <span className="flex items-center gap-3">
                   <svg
-                    className="w-4 h-4 shrink-0"
+                    className="w-4.5 h-4.5 shrink-0"
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
-                    strokeWidth="1.8"
+                    strokeWidth="1.75"
                   >
                     <circle cx="12" cy="12" r="9" />
                     <path
@@ -1571,7 +2014,7 @@ function Dashboard() {
         </aside>
 
         {/* --- RIGHT MAIN WORKSPACE --- */}
-        <div className="flex-1 h-full flex flex-col relative z-10 overflow-hidden transition-all duration-300 ease-in-out font-questrial">
+        <div className="flex-1 h-full flex flex-col relative z-10 overflow-hidden transition-all duration-300 ease-out font-questrial">
           <Navbar
             currentUser={currentUser}
             onMyWorkClick={() =>
@@ -1583,16 +2026,12 @@ function Dashboard() {
 
           {/* CENTERED CONTENT AREA */}
           <main className="flex-1 flex flex-col w-full overflow-hidden px-4 sm:px-8 md:px-12">
-            <div
-              className={`w-full max-w-225 mx-auto h-full flex flex-col transition-all duration-300 ease-in-out ${
-                activeSession ? "overflow-hidden" : "overflow-visible"
-              }`}
-            >
+            <div className="w-full max-w-225 mx-auto h-full flex flex-col transition-all duration-300 ease-in-out">
               {!activeSession ? (
                 <div className="flex-1 flex flex-col justify-center pb-8 sm:pb-14 md:pb-20">
-                  {/* Hero Heading: Static SEO H1 for Crawlers + Visual Typewriter */}
+                  {/* Hero Heading */}
                   <div className="w-full mb-4 sm:mb-6 px-0.5 sm:px-1.5">
-                    <h1 className="text-[1.75rem] sm:whitespace-nowrap sm:text-[clamp(1.6rem,4.1vw,3.55rem)] text-white font-normal tracking-tight leading-[1.15] sm:leading-tight min-h-[2.3em] sm:min-h-[1.25em] drop-shadow-[0_2px_18px_rgba(0,0,0,0.28)]">
+                    <h1 className="text-3xl sm:whitespace-nowrap sm:text-[clamp(1.6rem,4.1vw,3.55rem)] text-white font-normal tracking-tight leading-tight min-h-[2.3em] sm:min-h-[1.25em] drop-shadow-md">
                       <span className="sr-only">
                         Legal Drafting AI — Draft CIDCO &amp; Indian Legal
                         Documents in 30 Seconds
@@ -1604,81 +2043,35 @@ function Dashboard() {
                     </h1>
                   </div>
 
-                  {/* Command Bar */}
-                  <form
-                    onSubmit={handleGenerate}
-                    className="w-full px-0.5 sm:px-1.5 relative animate-fade-in-up"
+                  {/* Hero Composer */}
+                  <div
+                    className="w-full animate-fade-in-up"
                     style={{ animationDelay: "0.12s" }}
                   >
-                    <div className="group bg-white/98 backdrop-blur-xl rounded-full h-12 sm:h-14 md:h-15 pl-2.5 sm:pl-5 pr-1.5 sm:pr-2.5 flex items-center gap-2 sm:gap-3 border border-white/80 shadow-[0_20px_50px_rgba(0,0,0,0.28)] focus-within:ring-4 focus-within:ring-white/25 transition-all duration-300">
-                      <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#0169FE]/10 text-[#0169FE] flex items-center justify-center shrink-0">
-                        <svg
-                          className="w-4 h-4"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                          strokeWidth="1.8"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z"
-                          />
-                        </svg>
-                      </div>
-
-                      <input
-                        ref={heroInputRef}
-                        type="text"
-                        value={prompt}
-                        onChange={(e) => setPrompt(e.target.value)}
-                        placeholder="Ask Draftonaut AI to draft..."
-                        aria-label="Ask Draftonaut Legal Drafting AI to draft any document"
-                        className="flex-1 min-w-0 bg-transparent border-none text-[#0F172A] py-2 pr-1 text-[14px] sm:text-base md:text-[17px] outline-none placeholder:text-slate-400 font-normal w-full font-questrial"
-                      />
-
-                      {!prompt.trim() && (
-                        <span className="hidden sm:inline-flex items-center px-2 py-0.5 text-[11px] text-slate-400 bg-slate-100 rounded-md border border-slate-200/80 select-none shrink-0">
-                          Enter ↵
-                        </span>
-                      )}
-
-                      <button
-                        type="submit"
-                        disabled={!prompt.trim()}
-                        title="Generate Document"
-                        aria-label="Generate Legal Document"
-                        className={`w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0 transition-all duration-200 ${
-                          prompt.trim()
-                            ? "bg-[#0169FE] text-white hover:bg-[#0153CB] shadow-md scale-100 cursor-pointer"
-                            : "bg-slate-100 text-slate-400 cursor-not-allowed"
-                        }`}
-                      >
-                        <svg
-                          className="w-4.5 h-4.5 sm:w-5 sm:h-5"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                          strokeWidth="2"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M5 12h14M13 6l6 6-6 6"
-                          />
-                        </svg>
-                      </button>
-                    </div>
-                  </form>
+                    <PromptComposer
+                      inputRef={heroInputRef}
+                      prompt={prompt}
+                      setPrompt={setPrompt}
+                      attachedFile={attachedFile}
+                      isProcessingFile={isProcessingFile}
+                      fileError={fileError}
+                      isDragging={isDragging}
+                      canSubmit={canSubmit}
+                      onSubmit={handleGenerate}
+                      onAttachClick={() => fileInputRef.current?.click()}
+                      onRemoveFile={removeAttachedFile}
+                      onNewChat={handleNewDocument}
+                      isChatMode={false}
+                    />
+                  </div>
 
                   {/* Subtext */}
                   <p
-                    className="w-full text-left px-1 sm:px-3 text-white/80 text-xs sm:text-[13.5px] mt-3 sm:mt-4 font-normal leading-relaxed animate-fade-in-up"
+                    className="w-full text-left px-1 sm:px-3 text-white/80 text-xs sm:text-sm mt-3 sm:mt-4 font-normal leading-relaxed animate-fade-in-up"
                     style={{ animationDelay: "0.2s" }}
                   >
-                    India&apos;s Legal Drafting AI — generating precise legal
-                    clauses for advocates, Legal documentation, property deeds
-                    &amp; agreements.
+                    India&apos;s Legal Drafting AI — draft clauses, or drag and
+                    drop any document to analyze, summarize, and ask questions.
                   </p>
 
                   {/* Mobile: Randomly Shuffled Pill Chips */}
@@ -1691,7 +2084,7 @@ function Dashboard() {
                         key={item}
                         type="button"
                         onClick={() => handleQuickPrompt(item)}
-                        className="px-3.5 py-2 rounded-full text-xs text-white bg-white/12 hover:bg-white/20 backdrop-blur-md border border-white/25 transition-all duration-200 cursor-pointer"
+                        className="px-3.5 py-2 rounded-full text-xs text-white bg-white/15 hover:bg-white/20 active:scale-95 backdrop-blur-md border border-white/25 transition-all duration-200 cursor-pointer"
                       >
                         {item}
                       </button>
@@ -1708,7 +2101,7 @@ function Dashboard() {
                         key={item}
                         type="button"
                         onClick={() => handleQuickPrompt(item)}
-                        className="px-3.5 py-1.5 rounded-full text-[13px] text-white/90 bg-white/8 hover:bg-white/16 backdrop-blur-md border border-white/[0.14] hover:border-white/30 transition-all duration-200 cursor-pointer flex items-center gap-1.5"
+                        className="px-3.5 py-1.5 rounded-full text-sm text-white/90 bg-white/10 hover:bg-white/15 active:scale-95 backdrop-blur-md border border-white/15 hover:border-white/30 transition-all duration-200 cursor-pointer flex items-center gap-1.5"
                       >
                         <span className="opacity-70">+</span>
                         <span>{item}</span>
@@ -1722,16 +2115,36 @@ function Dashboard() {
                     <div
                       ref={scrollContainerRef}
                       onScroll={handleScroll}
-                      className="h-full overflow-y-auto scroll-smooth chat-scrollbar px-1 sm:px-2 space-y-4 sm:space-y-5 pt-2 pb-6 font-questrial"
+                      className="h-full overflow-y-auto scroll-smooth chat-scrollbar px-1 sm:px-2 space-y-5 sm:space-y-6 pt-2 pb-6 font-questrial"
                     >
                       {activeSession.messages.map((msg) => {
                         if (msg.role === "user") {
                           return (
                             <div
                               key={msg.id}
-                              className="flex justify-end animate-fade-in-up"
+                              className="flex flex-col items-end gap-1.5 animate-fade-in-up"
                             >
-                              <div className="max-w-[88%] sm:max-w-3/4 bg-white/95 backdrop-blur-md text-[#0F172A] px-4 sm:px-5 py-3 sm:py-3.5 rounded-2xl rounded-tr-sm border border-white/60 text-sm sm:text-base leading-relaxed font-normal whitespace-pre-wrap shadow-lg">
+                              {msg.attachment && (
+                                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white text-xs">
+                                  <svg
+                                    className="w-3.5 h-3.5 shrink-0"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                    strokeWidth="2"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"
+                                    />
+                                  </svg>
+                                  <span className="max-w-52 truncate">
+                                    {msg.attachment.name}
+                                  </span>
+                                </div>
+                              )}
+                              <div className="max-w-[88%] sm:max-w-3/4 bg-transparent text-white px-2 py-1 text-sm sm:text-base leading-relaxed font-normal whitespace-pre-wrap text-right drop-shadow-sm">
                                 {msg.content}
                               </div>
                             </div>
@@ -1746,12 +2159,12 @@ function Dashboard() {
                         return (
                           <article
                             key={msg.id}
-                            className="bg-white/98 backdrop-blur-xl rounded-2xl border border-white/70 shadow-xl overflow-hidden animate-fade-in-up"
+                            className="bg-transparent overflow-hidden animate-fade-in-up"
                           >
-                            <div className="px-4 sm:px-7 py-2.5 sm:py-3 bg-slate-50/90 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                            <div className="px-1 sm:px-2 py-2 border-b border-white/15 flex flex-wrap items-center justify-between gap-2">
                               <div className="flex items-center gap-2 min-w-0">
-                                <span className="w-2 h-2 rounded-full bg-[#0169FE] shrink-0" />
-                                <span className="text-xs sm:text-sm text-slate-600 truncate">
+                                <span className="w-2 h-2 rounded-full bg-white shrink-0" />
+                                <span className="text-xs sm:text-sm text-white/80 truncate">
                                   {msg.title || "Legal Draft"}
                                 </span>
                               </div>
@@ -1764,7 +2177,7 @@ function Dashboard() {
                                       handleCopyText(msg.id, msg.html)
                                     }
                                     title="Copy response"
-                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs text-slate-700 hover:bg-slate-200/70 transition-colors cursor-pointer"
+                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs text-white/85 hover:text-white hover:bg-white/10 active:scale-95 transition-all cursor-pointer"
                                   >
                                     {copiedId === msg.id ? "Copied" : "Copy"}
                                   </button>
@@ -1774,7 +2187,7 @@ function Dashboard() {
                                       exportToWord(msg.title, msg.html)
                                     }
                                     title="Download Word (.doc)"
-                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs text-[#0169FE] bg-[#0169FE]/8 hover:bg-[#0169FE]/15 transition-colors cursor-pointer"
+                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs text-white/90 hover:text-white hover:bg-white/10 active:scale-95 transition-all cursor-pointer"
                                   >
                                     Word
                                   </button>
@@ -1784,7 +2197,7 @@ function Dashboard() {
                                       exportToPDF(msg.title, msg.html)
                                     }
                                     title="Print / Save PDF"
-                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs text-slate-700 bg-slate-200/60 hover:bg-slate-200 transition-colors cursor-pointer"
+                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs text-white/90 hover:text-white hover:bg-white/10 active:scale-95 transition-all cursor-pointer"
                                   >
                                     PDF
                                   </button>
@@ -1792,7 +2205,7 @@ function Dashboard() {
                               )}
                             </div>
 
-                            <div className="p-4 sm:p-7 overflow-x-auto">
+                            <div className="px-1 sm:px-2 py-4 overflow-x-auto">
                               <div className="ai-response-body">
                                 <div
                                   dangerouslySetInnerHTML={{
@@ -1800,23 +2213,30 @@ function Dashboard() {
                                   }}
                                 />
                                 {isCurrentlyTyping && (
-                                  <span className="inline-block w-1.5 h-4 bg-[#0169FE] ml-1 align-middle animate-blink"></span>
+                                  <span className="inline-block w-1.5 h-4 bg-white ml-1 align-middle animate-blink"></span>
                                 )}
                               </div>
                             </div>
                           </article>
                         );
                       })}
-
                       {isGenerating && (
                         <div
-                          aria-label="Loading"
-                          className="bg-white/95 backdrop-blur-xl rounded-2xl p-4 sm:p-6 border border-white/70 shadow-xl space-y-3 animate-fade-in-up"
+                          aria-label="Generating response"
+                          className="bg-transparent px-1 sm:px-2 py-3 animate-fade-in-up"
                         >
-                          <div className="h-3.5 w-2/5 rounded-md skeleton-bar"></div>
-                          <div className="h-3 w-full rounded-md skeleton-bar"></div>
-                          <div className="h-3 w-11/12 rounded-md skeleton-bar"></div>
-                          <div className="h-3 w-3/4 rounded-md skeleton-bar"></div>
+                          <div className="flex items-center gap-2.5 text-white/90">
+                            <svg
+                              className="w-4.5 h-4.5 text-white animate-sparkle-spin shrink-0"
+                              fill="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" />
+                            </svg>
+                            <span className="text-sm tracking-wide text-white/90">
+                              {LOADING_STEPS[loadingStepIdx]}
+                            </span>
+                          </div>
                         </div>
                       )}
 
@@ -1829,7 +2249,7 @@ function Dashboard() {
                         onClick={() => scrollToBottom("smooth")}
                         title="Scroll to latest"
                         aria-label="Scroll to latest message"
-                        className="absolute bottom-4 right-4 z-30 w-9 h-9 rounded-full bg-white shadow-lg border border-slate-200 text-[#111111] flex items-center justify-center hover:bg-slate-50 transition-all duration-200 cursor-pointer"
+                        className="absolute bottom-4 right-4 z-30 w-9 h-9 rounded-full bg-white shadow-lg border border-slate-200 text-neutral-900 flex items-center justify-center hover:bg-slate-50 active:scale-95 transition-all duration-200 animate-card-pop cursor-pointer"
                       >
                         <svg
                           className="w-4 h-4"
@@ -1848,53 +2268,23 @@ function Dashboard() {
                     )}
                   </div>
 
-                  {/* Active Chat Bottom Command Bar */}
-                  <div className="shrink-0 pt-2 pb-4 sm:pb-6 px-0.5 sm:px-1.5 z-20">
-                    <form onSubmit={handleGenerate} className="w-full">
-                      <div className="bg-white/98 backdrop-blur-xl rounded-full h-12 sm:h-13 pl-2 pr-1.5 sm:pr-2.5 flex items-center gap-2 border border-white/80 shadow-[0_16px_40px_rgba(0,0,0,0.25)] focus-within:ring-4 focus-within:ring-white/25 transition-all duration-300">
-                        <button
-                          type="button"
-                          onClick={handleNewDocument}
-                          title="New Chat"
-                          aria-label="Start new chat"
-                          className="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-slate-600 hover:bg-slate-100 transition-colors shrink-0 cursor-pointer text-xl font-light"
-                        >
-                          +
-                        </button>
-                        <input
-                          type="text"
-                          value={prompt}
-                          onChange={(e) => setPrompt(e.target.value)}
-                          placeholder="Reply to continue..."
-                          className="flex-1 min-w-0 bg-transparent border-none text-[#0F172A] py-2 pr-1 text-sm sm:text-base outline-none placeholder:text-slate-400 font-normal w-full font-questrial"
-                        />
-                        <button
-                          type="submit"
-                          disabled={!prompt.trim() || isGenerating}
-                          title="Send"
-                          aria-label="Send message"
-                          className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 transition-all duration-200 ${
-                            prompt.trim() && !isGenerating
-                              ? "bg-[#0169FE] text-white hover:bg-[#0153CB] shadow-sm cursor-pointer"
-                              : "bg-slate-100 text-slate-400 cursor-not-allowed"
-                          }`}
-                        >
-                          <svg
-                            className="w-4.5 h-4.5"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                            strokeWidth="2"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              d="M5 12h14M13 6l6 6-6 6"
-                            />
-                          </svg>
-                        </button>
-                      </div>
-                    </form>
+                  {/* Active Chat Bottom Composer */}
+                  <div className="shrink-0 pt-2 pb-5 sm:pb-6 z-20 overflow-visible">
+                    <PromptComposer
+                      inputRef={heroInputRef}
+                      prompt={prompt}
+                      setPrompt={setPrompt}
+                      attachedFile={attachedFile}
+                      isProcessingFile={isProcessingFile}
+                      fileError={fileError}
+                      isDragging={isDragging}
+                      canSubmit={canSubmit}
+                      onSubmit={handleGenerate}
+                      onAttachClick={() => fileInputRef.current?.click()}
+                      onRemoveFile={removeAttachedFile}
+                      onNewChat={handleNewDocument}
+                      isChatMode={true}
+                    />
                   </div>
                 </>
               )}
@@ -1914,7 +2304,7 @@ function Dashboard() {
             >
               <div className="p-5 sm:p-6 md:p-7 border-b border-slate-100 flex justify-between items-center bg-slate-50/70 shrink-0">
                 <div>
-                  <h2 className="text-xl sm:text-2xl font-normal text-[#0F172A] tracking-tight">
+                  <h2 className="text-xl sm:text-2xl font-normal text-slate-900 tracking-tight">
                     My Work
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
@@ -1954,13 +2344,13 @@ function Dashboard() {
                   drafts.map((draft) => (
                     <div
                       key={draft._id}
-                      className="group flex flex-col sm:flex-row justify-between items-start sm:items-center bg-slate-50/60 border border-slate-200/70 p-4 sm:p-5 rounded-xl hover:border-[#0169FE]/40 hover:bg-white transition-all gap-3"
+                      className="group flex flex-col sm:flex-row justify-between items-start sm:items-center bg-slate-50/60 border border-slate-200/70 p-4 sm:p-5 rounded-xl hover:border-blue-400/50 hover:bg-white transition-all gap-3"
                     >
                       <div className="flex-1 min-w-0 w-full sm:w-auto">
-                        <h4 className="font-normal text-[#0F172A] truncate text-base sm:text-lg">
+                        <h4 className="font-normal text-slate-900 truncate text-base sm:text-lg">
                           {draft.title || "Untitled Document"}
                         </h4>
-                        <span className="inline-block mt-1.5 px-2.5 py-0.5 text-xs font-normal bg-[#0169FE]/8 text-[#0169FE] rounded-full">
+                        <span className="inline-block mt-1.5 px-2.5 py-0.5 text-xs font-normal bg-blue-500/10 text-[#0169FE] rounded-full">
                           {draft.status || "Draft"}
                         </span>
                       </div>
@@ -2024,7 +2414,7 @@ function Dashboard() {
                 </svg>
               </button>
 
-              <div className="mx-auto flex items-center justify-center h-13 w-13 bg-[#0169FE]/10 mb-5 rounded-2xl">
+              <div className="mx-auto flex items-center justify-center h-13 w-13 bg-blue-500/10 mb-5 rounded-2xl">
                 <svg
                   className="h-6 w-6 text-[#0169FE]"
                   fill="none"
@@ -2040,7 +2430,7 @@ function Dashboard() {
                 </svg>
               </div>
 
-              <h2 className="text-xl sm:text-2xl font-normal text-[#0F172A] mb-2">
+              <h2 className="text-xl sm:text-2xl font-normal text-slate-900 mb-2">
                 Sign in to continue
               </h2>
               <p className="text-slate-500 mb-7 text-sm sm:text-base leading-relaxed">

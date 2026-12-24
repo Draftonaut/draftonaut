@@ -77,6 +77,20 @@ function AllDocuments() {
       type: "standalone",
     },
     {
+      id: "Conveyance Deed",
+      title: "Conveyance Deed",
+      description:
+        "Legal document formally transferring property ownership and title from the seller or builder to the buyer or society.",
+      type: "standalone",
+    },
+    {
+      id: "Release Deed",
+      title: "Release Deed",
+      description:
+        "Legal instrument through which a co-owner voluntarily relinquishes their share or claim in a jointly owned property.",
+      type: "standalone",
+    },
+    {
       id: "Sale Deed",
       title: "Sale Deed",
       description:
@@ -408,6 +422,12 @@ function AllDocuments() {
     } else if (selectedDocs.includes("Reconveyence Deed")) {
       localStorage.removeItem("agreementFormat");
       navigate("/reconveyance");
+    } else if (selectedDocs.includes("Conveyance Deed")) {
+      localStorage.removeItem("agreementFormat");
+      navigate("/conveyance-deed");
+    } else if (selectedDocs.includes("Release Deed")) {
+      localStorage.removeItem("agreementFormat");
+      navigate("/release-deed");
     } else {
       localStorage.removeItem("agreementFormat");
       navigate("/document-generator");

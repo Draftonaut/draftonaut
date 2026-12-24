@@ -96,10 +96,10 @@ const normalizePartyList = (list) => {
   });
 };
 
-// --- Reusable Form Primitives ---
+// --- Reusable Form Primitives (Matching NewAgreement Inspo) ---
 const SectionHeader = ({ id, number, title }) => (
   <div id={id} className="scroll-mt-4 flex items-center gap-2.5 mb-2.5">
-    <span className="w-5 h-5 rounded-full bg-[#0169FE] text-white text-[11px] flex items-center justify-center shrink-0">
+    <span className="w-5 h-5 rounded-full bg-[#0B1221] text-white text-[11px] flex items-center justify-center shrink-0">
       {number}
     </span>
     <h2 className="text-[16px] text-[#0F172A] tracking-tight">{title}</h2>
@@ -114,9 +114,24 @@ const Label = ({ children }) => (
 
 const Input = ({ className = "", ...props }) => (
   <input
-    className={`font-questrial w-full bg-white border border-slate-200/90 px-3 py-2 rounded-lg text-[13.5px] text-[#0F172A] outline-none placeholder:text-slate-400 focus:border-[#0169FE] focus:ring-2 focus:ring-[#0169FE]/15 transition-all ${className}`}
+    className={`font-questrial w-full bg-white border border-slate-200/90 px-3 py-2 rounded-lg text-[13.5px] text-[#0F172A] outline-none placeholder:text-slate-400 focus:border-[#0B1221] focus:ring-2 focus:ring-[#0B1221]/10 transition-all ${className}`}
     {...props}
   />
+);
+
+const Select = ({ className = "", children, ...props }) => (
+  <select
+    className={`font-questrial w-full bg-white border border-slate-200/90 pl-3 pr-8 py-2 rounded-lg text-[13.5px] text-[#0F172A] outline-none focus:border-[#0B1221] focus:ring-2 focus:ring-[#0B1221]/10 transition-all cursor-pointer appearance-none ${className}`}
+    style={{
+      backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E")`,
+      backgroundRepeat: "no-repeat",
+      backgroundPosition: "right 0.65rem center",
+      backgroundSize: "1em 1em",
+    }}
+    {...props}
+  >
+    {children}
+  </select>
 );
 
 const SECTIONS = [
@@ -130,6 +145,7 @@ const SECTIONS = [
 function DocumentGenerator() {
   const navigate = useNavigate();
   const scrollRef = useRef(null);
+  const fileInputRef = useRef(null);
 
   const selectedDocs = useMemo(() => {
     return JSON.parse(localStorage.getItem("selectedDocuments") || "[]");
@@ -179,7 +195,7 @@ function DocumentGenerator() {
   };
 
   const handleFileUpload = async (event) => {
-    const file = event.target.files[0];
+    const file = event.target.files?.[0];
     if (!file) return;
 
     setIsExtracting(true);
@@ -196,7 +212,7 @@ function DocumentGenerator() {
       );
 
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.message || "Server returned an error");
       }
 
@@ -285,7 +301,7 @@ function DocumentGenerator() {
       alert(`Failed to extract data: ${error.message}`);
     } finally {
       setIsExtracting(false);
-      event.target.value = "";
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
@@ -470,6 +486,53 @@ function DocumentGenerator() {
           .custom-slim-scroll::-webkit-scrollbar-thumb:hover { background-color: rgba(100, 116, 139, 0.7); }
           .hide-scrollbar::-webkit-scrollbar { display: none; }
           .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+          @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+          }
+          .animate-enter {
+            animation: fadeSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+          }
+
+          .btn-premium {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(180deg, #162238 0%, #0b1221 100%);
+            box-shadow:
+              inset 0 1px 0 rgba(255, 255, 255, 0.14),
+              0 1px 2px rgba(0, 0, 0, 0.18),
+              0 6px 16px -4px rgba(11, 18, 33, 0.28);
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                        box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+                        background 0.25s ease;
+          }
+          .btn-premium::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+              110deg,
+              transparent 25%,
+              rgba(255, 255, 255, 0.12) 50%,
+              transparent 75%
+            );
+            transform: translateX(-120%);
+            transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+          }
+          .btn-premium:hover {
+            background: linear-gradient(180deg, #1d2d4a 0%, #0f1a2e 100%);
+            box-shadow:
+              inset 0 1px 0 rgba(255, 255, 255, 0.18),
+              0 10px 22px -6px rgba(11, 18, 33, 0.42);
+            transform: translateY(-1px);
+          }
+          .btn-premium:hover::after {
+            transform: translateX(120%);
+          }
+          .btn-premium:active {
+            transform: translateY(0) scale(0.98);
+          }
         `}
       </style>
 
@@ -497,7 +560,7 @@ function DocumentGenerator() {
         {/* ========================================================= */}
         <aside className="hidden lg:flex relative z-10 w-[30%] xl:w-[28%] h-full flex-col px-8 xl:px-10 py-6">
           {/* Top Logo */}
-          <div className="shrink-0 mb-6">
+          <div className="shrink-0 mb-6 animate-enter">
             <button
               type="button"
               onClick={() => navigate("/")}
@@ -512,8 +575,11 @@ function DocumentGenerator() {
             </button>
           </div>
 
-          {/* Scrollable Middle Area (Prevents Bottom Collision) */}
-          <div className="flex-1 overflow-y-auto hide-scrollbar space-y-6 pr-1">
+          {/* Scrollable Middle Area */}
+          <div
+            className="flex-1 overflow-y-auto hide-scrollbar space-y-6 pr-1 animate-enter"
+            style={{ animationDelay: "0.06s" }}
+          >
             <div>
               <h1 className="text-white text-2xl xl:text-[28px] leading-snug tracking-tight">
                 Document Details
@@ -551,7 +617,7 @@ function DocumentGenerator() {
                   {selectedDocs.map((doc) => (
                     <span
                       key={doc}
-                      className="text-[11px] text-white/90 bg-white/10 border border-white/[0.14] px-2.5 py-0.5 rounded-full"
+                      className="text-[11px] text-white/90 bg-white/10 border border-white/[0.14] px-2.5 py-0.5 rounded-lg"
                     >
                       {doc}
                     </span>
@@ -561,15 +627,15 @@ function DocumentGenerator() {
             )}
           </div>
 
-          {/* Bottom Back Button (Always Cleanly Separated) */}
+          {/* Bottom Back Button */}
           <div className="shrink-0 pt-4 mt-2 border-t border-white/10">
             <button
               type="button"
               onClick={() => navigate("/all-documents")}
-              className="inline-flex items-center gap-2 text-xs text-white/85 hover:text-white bg-white/8 hover:bg-white/16 border border-white/15 px-4 py-2 rounded-full transition-all cursor-pointer"
+              className="group inline-flex items-center gap-2 text-xs text-white/85 hover:text-white bg-white/8 hover:bg-white/16 border border-white/15 px-4 py-2 rounded-xl transition-all cursor-pointer"
             >
               <svg
-                className="w-3.5 h-3.5"
+                className="w-3.5 h-3.5 transition-transform duration-200 group-hover:-translate-x-0.5"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -606,20 +672,20 @@ function DocumentGenerator() {
             <button
               type="button"
               onClick={() => navigate("/all-documents")}
-              className="text-xs text-white/90 bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition-colors cursor-pointer"
+              className="text-xs text-white/90 bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
             >
               Templates
             </button>
           </div>
 
-          {/* Scrollable Form Body (Tight Padding, Full Width) */}
+          {/* Scrollable Form Body */}
           <div
             ref={scrollRef}
             className="flex-1 overflow-y-auto custom-slim-scroll px-4 sm:px-6 lg:px-8 py-5"
           >
             <div className="w-full space-y-5 pb-4">
-              {/* Top Heading + Compact Upload Bar */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+              {/* Top Heading + Compact Upload Trigger */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 animate-enter">
                 <div>
                   <h1 className="text-xl sm:text-2xl text-[#0F172A] tracking-tight">
                     Generate New Agreement
@@ -629,31 +695,32 @@ function DocumentGenerator() {
                   </p>
                 </div>
 
-                {/* Compact Upload Trigger */}
-                <div className="relative shrink-0">
+                <div className="shrink-0">
                   <input
                     type="file"
                     accept=".pdf, .png, .jpg, .jpeg, .doc, .docx"
+                    ref={fileInputRef}
                     onChange={handleFileUpload}
                     className="hidden"
-                    id="ai-autofill-upload"
                     disabled={isExtracting}
                   />
-                  <label
-                    htmlFor="ai-autofill-upload"
-                    className={`inline-flex items-center gap-2 px-4 py-2 bg-[#0169FE]/[0.07] hover:bg-[#0169FE]/13 text-[#0169FE] border border-[#0169FE]/25 rounded-full text-xs sm:text-[13px] cursor-pointer transition-all ${
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isExtracting}
+                    className={`inline-flex items-center gap-2 px-4 py-2 bg-slate-50 hover:bg-slate-100 text-[#0B1221] border border-slate-200/90 hover:border-slate-300 rounded-xl text-xs sm:text-[13px] cursor-pointer transition-all ${
                       isExtracting ? "opacity-60 cursor-not-allowed" : ""
                     }`}
                   >
                     {isExtracting ? (
                       <>
-                        <span className="w-3.5 h-3.5 border-2 border-[#0169FE] border-t-transparent rounded-full animate-spin" />
+                        <span className="w-3.5 h-3.5 border-2 border-[#0B1221] border-t-transparent rounded-full animate-spin" />
                         <span>Extracting...</span>
                       </>
                     ) : (
                       <>
                         <svg
-                          className="w-4 h-4"
+                          className="w-4 h-4 text-slate-600"
                           fill="none"
                           stroke="currentColor"
                           viewBox="0 0 24 24"
@@ -668,7 +735,7 @@ function DocumentGenerator() {
                         <span>Upload to Auto-Fill</span>
                       </>
                     )}
-                  </label>
+                  </button>
                 </div>
               </div>
 
@@ -678,7 +745,7 @@ function DocumentGenerator() {
                   {selectedDocs.map((doc) => (
                     <span
                       key={doc}
-                      className="text-[11px] text-[#0169FE] bg-[#0169FE]/8 border border-[#0169FE]/20 px-2.5 py-0.5 rounded-full"
+                      className="text-[11px] text-[#0B1221] bg-slate-100 border border-slate-200/80 px-2.5 py-0.5 rounded-md"
                     >
                       {doc}
                     </span>
@@ -687,25 +754,30 @@ function DocumentGenerator() {
               )}
 
               {/* ================= SECTION 1: PROPERTY ================= */}
-              <section>
+              <section
+                className="animate-enter"
+                style={{ animationDelay: "0.05s" }}
+              >
                 <SectionHeader
                   id="sec-property"
                   number="1"
                   title="Property Details"
                 />
                 <div className="bg-slate-50/70 border border-slate-200/80 rounded-xl p-4 space-y-3.5">
-                  <div>
-                    <Label>Property Type</Label>
-                    <div className="flex flex-wrap gap-1.5 mt-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] text-slate-600 uppercase tracking-wider">
+                      Property Type
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
                       {["Flat", "Shop", "Apartment", "Row House", "Unit"].map(
                         (type) => (
                           <button
                             key={type}
                             type="button"
                             onClick={() => setPropertyType(type)}
-                            className={`px-3 py-1 rounded-full text-xs border transition-all cursor-pointer ${
+                            className={`px-3 py-1 rounded-lg text-xs border transition-all cursor-pointer ${
                               propertyType === type
-                                ? "bg-[#0169FE] text-white border-[#0169FE]"
+                                ? "bg-[#0B1221] text-white border-[#0B1221]"
                                 : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"
                             }`}
                           >
@@ -760,7 +832,7 @@ function DocumentGenerator() {
                         placeholder="Enter the complete property address..."
                         value={formData.propertyAddress}
                         onChange={handleChange}
-                        className="font-questrial w-full bg-white border border-slate-200/90 px-3 py-2 rounded-lg text-[13.5px] text-[#0F172A] outline-none placeholder:text-slate-400 focus:border-[#0169FE] focus:ring-2 focus:ring-[#0169FE]/15 transition-all h-16 resize-none"
+                        className="font-questrial w-full bg-white border border-slate-200/90 px-3 py-2 rounded-lg text-[13.5px] text-[#0F172A] outline-none placeholder:text-slate-400 focus:border-[#0B1221] focus:ring-2 focus:ring-[#0B1221]/10 transition-all h-16 resize-none"
                       />
                     </div>
                     <div className="sm:col-span-2">
@@ -797,7 +869,10 @@ function DocumentGenerator() {
               </section>
 
               {/* ================= SECTION 2: TRANSACTION ================= */}
-              <section>
+              <section
+                className="animate-enter"
+                style={{ animationDelay: "0.1s" }}
+              >
                 <SectionHeader
                   id="sec-transaction"
                   number="2"
@@ -829,7 +904,10 @@ function DocumentGenerator() {
               </section>
 
               {/* ================= SECTION 3: SELLERS ================= */}
-              <section>
+              <section
+                className="animate-enter"
+                style={{ animationDelay: "0.15s" }}
+              >
                 <SectionHeader
                   id="sec-sellers"
                   number="3"
@@ -849,10 +927,10 @@ function DocumentGenerator() {
                   {sellers.map((seller, index) => (
                     <div
                       key={`seller-${index}`}
-                      className="bg-white border border-slate-200/80 rounded-lg p-3.5"
+                      className="bg-white border border-slate-200/80 rounded-lg p-3.5 animate-enter"
                     >
                       <div className="flex justify-between items-center mb-2.5">
-                        <span className="text-[11px] text-[#0169FE] bg-[#0169FE]/8 px-2 py-0.5 rounded-full">
+                        <span className="text-[11px] text-[#0B1221] bg-slate-100 border border-slate-200/70 px-2.5 py-0.5 rounded-md">
                           Seller #{index + 1}
                         </span>
                         {sellers.length > 1 && (
@@ -868,19 +946,18 @@ function DocumentGenerator() {
                       <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                         <div className="sm:col-span-2">
                           <Label>Title</Label>
-                          <select
+                          <Select
                             value={seller.title}
                             onChange={(e) =>
                               updateSeller(index, "title", e.target.value)
                             }
-                            className="font-questrial w-full bg-white border border-slate-200/90 px-2.5 py-2 rounded-lg text-[13.5px] text-[#0F172A] outline-none focus:border-[#0169FE] cursor-pointer"
                           >
                             <option value="Shri">Shri</option>
                             <option value="Smt.">Smt.</option>
                             <option value="Mr.">Mr.</option>
                             <option value="Mrs.">Mrs.</option>
                             <option value="Ms.">Ms.</option>
-                          </select>
+                          </Select>
                         </div>
                         <div className="sm:col-span-5">
                           <Label>Full Legal Name</Label>
@@ -921,7 +998,7 @@ function DocumentGenerator() {
                   <button
                     type="button"
                     onClick={addSeller}
-                    className="inline-flex items-center gap-1 text-xs text-[#0169FE] hover:text-[#0153CB] bg-white border border-[#0169FE]/25 hover:bg-[#0169FE]/5 px-3.5 py-1.5 rounded-full transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs text-[#0B1221] bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 px-3.5 py-1.5 rounded-lg transition-all cursor-pointer"
                   >
                     <span>+</span>
                     <span>Add Seller</span>
@@ -930,7 +1007,10 @@ function DocumentGenerator() {
               </section>
 
               {/* ================= SECTION 4: PURCHASERS ================= */}
-              <section>
+              <section
+                className="animate-enter"
+                style={{ animationDelay: "0.2s" }}
+              >
                 <SectionHeader
                   id="sec-purchasers"
                   number="4"
@@ -950,10 +1030,10 @@ function DocumentGenerator() {
                   {purchasers.map((purchaser, index) => (
                     <div
                       key={`purchaser-${index}`}
-                      className="bg-white border border-slate-200/80 rounded-lg p-3.5"
+                      className="bg-white border border-slate-200/80 rounded-lg p-3.5 animate-enter"
                     >
                       <div className="flex justify-between items-center mb-2.5">
-                        <span className="text-[11px] text-[#0169FE] bg-[#0169FE]/8 px-2 py-0.5 rounded-full">
+                        <span className="text-[11px] text-[#0B1221] bg-slate-100 border border-slate-200/70 px-2.5 py-0.5 rounded-md">
                           Purchaser #{index + 1}
                         </span>
                         {purchasers.length > 1 && (
@@ -969,19 +1049,18 @@ function DocumentGenerator() {
                       <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                         <div className="sm:col-span-2">
                           <Label>Title</Label>
-                          <select
+                          <Select
                             value={purchaser.title}
                             onChange={(e) =>
                               updatePurchaser(index, "title", e.target.value)
                             }
-                            className="font-questrial w-full bg-white border border-slate-200/90 px-2.5 py-2 rounded-lg text-[13.5px] text-[#0F172A] outline-none focus:border-[#0169FE] cursor-pointer"
                           >
                             <option value="Shri">Shri</option>
                             <option value="Smt.">Smt.</option>
                             <option value="Mr.">Mr.</option>
                             <option value="Mrs.">Mrs.</option>
                             <option value="Ms.">Ms.</option>
-                          </select>
+                          </Select>
                         </div>
                         <div className="sm:col-span-5">
                           <Label>Full Legal Name</Label>
@@ -1022,7 +1101,7 @@ function DocumentGenerator() {
                   <button
                     type="button"
                     onClick={addPurchaser}
-                    className="inline-flex items-center gap-1 text-xs text-[#0169FE] hover:text-[#0153CB] bg-white border border-[#0169FE]/25 hover:bg-[#0169FE]/5.5 py-1.5 rounded-full transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs text-[#0B1221] bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 px-3.5 py-1.5 rounded-lg transition-all cursor-pointer"
                   >
                     <span>+</span>
                     <span>Add Purchaser</span>
@@ -1031,7 +1110,10 @@ function DocumentGenerator() {
               </section>
 
               {/* ================= SECTION 5: EXECUTION ================= */}
-              <section>
+              <section
+                className="animate-enter"
+                style={{ animationDelay: "0.25s" }}
+              >
                 <SectionHeader
                   id="sec-execution"
                   number="5"
@@ -1151,22 +1233,22 @@ function DocumentGenerator() {
               <button
                 type="button"
                 onClick={() => navigate("/all-documents")}
-                className="px-5 py-2 rounded-full text-[13.5px] text-slate-600 border border-slate-200 hover:bg-slate-50 transition-colors cursor-pointer"
+                className="px-5 py-2.5 rounded-xl text-[13.5px] text-slate-600 bg-slate-50 border border-slate-200 hover:bg-slate-100 transition-colors cursor-pointer"
               >
-                Back
+                ← Back
               </button>
               <button
                 type="button"
                 onClick={handleGenerate}
-                className="px-6 py-2.5 rounded-full text-[13.5px] text-white bg-[#0169FE] hover:bg-[#0153CB] shadow-sm transition-all flex items-center gap-2 cursor-pointer"
+                className="btn-premium group px-6 py-2.5 rounded-xl border border-slate-800/80 text-[13.5px] text-white tracking-wide flex items-center justify-center gap-2.5 cursor-pointer select-none"
               >
-                <span>Generate Documents</span>
+                <span className="relative z-10">Generate Documents</span>
                 <svg
-                  className="w-4 h-4"
+                  className="relative z-10 w-4 h-4 text-white/80 transition-transform duration-300 ease-out group-hover:translate-x-1 group-hover:text-white"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
-                  strokeWidth="2"
+                  strokeWidth="1.9"
                 >
                   <path
                     strokeLinecap="round"

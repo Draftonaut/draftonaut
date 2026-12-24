@@ -747,4 +747,132 @@ STRICT RULES:
   },
 );
 
+// ==========================================
+// 5. RELEASE DEED AUTOFILL ROUTE (SEPARATE)
+// ==========================================
+router.post(
+  "/api/extract-release-deed",
+  handleSingleUpload("document"),
+  async (req, res) => {
+    const filePath = req.file?.path;
+    const userLabel = getUserLabel(req);
+
+    try {
+      if (!req.file) {
+        return res
+          .status(400)
+          .json({ success: false, message: "No file uploaded." });
+      }
+
+      console.log(
+        `--> RUNNING RELEASE DEED AUTOFILL WITH GPT-4o | User: ${userLabel} | File: ${req.file.originalname} <--`,
+      );
+
+      const extractionContent = await buildExtractionContent(
+        req.file,
+        "Extract Release Deed data from this previous property document",
+        userLabel,
+      );
+
+      const openai = getOpenAIClient();
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        temperature: 0.1,
+        response_format: {
+          type: "json_schema",
+          json_schema: {
+            name: "release_deed_extraction",
+            strict: true,
+            schema: {
+              type: "object",
+              properties: {
+                propertyType: { type: "string" },
+                societyName: { type: "string" },
+                societyRegNo: { type: "string" },
+                societyRegDate: { type: "string" },
+                fullPropertyAddress: { type: "string" },
+                originalAllotteeName: { type: "string" },
+                shareCertificateNumber: { type: "string" },
+                shareDistinctiveFrom: { type: "string" },
+                shareDistinctiveTo: { type: "string" },
+                purchaserAddress: { type: "string" },
+                purchasers: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      title: { type: "string" },
+                      name: { type: "string" },
+                      age: { type: "string" },
+                      pan: { type: "string" },
+                      gender: { type: "string" },
+                      address: { type: "string" },
+                    },
+                    required: [
+                      "title",
+                      "name",
+                      "age",
+                      "pan",
+                      "gender",
+                      "address",
+                    ],
+                    additionalProperties: false,
+                  },
+                },
+              },
+              required: [
+                "propertyType",
+                "societyName",
+                "societyRegNo",
+                "societyRegDate",
+                "fullPropertyAddress",
+                "originalAllotteeName",
+                "shareCertificateNumber",
+                "shareDistinctiveFrom",
+                "shareDistinctiveTo",
+                "purchaserAddress",
+                "purchasers",
+              ],
+              additionalProperties: false,
+            },
+          },
+        },
+        messages: [
+          {
+            role: "system",
+            content: `You are a highly precise Maharashtra & Navi Mumbai legal document extractor for preparing a Release Deed from a previous Agreement for Sale, Sale Deed, or Share Certificate.
+
+STRICT RULES:
+1. PURCHASERS (CRITICAL): Scan the ENTIRE document carefully. Extract EVERY SINGLE purchaser / buyer / transferee / co-owner (whether 1, 2, 3, or more) in exact order into the "purchasers" array.
+   - "title": Prefix such as "Mr.", "Mrs.", "Ms.", "Shri", "Smt.".
+   - "name": Full legal name without the title.
+   - "age": Numeric age in years only (e.g. "46"), or "" if not found.
+   - "pan": Exact 10-character uppercase PAN number (e.g. "ABCDE1234F"), or "" if not found. Never include Aadhaar numbers.
+   - "gender": Strictly "Male" or "Female" (infer from title/pronouns/name).
+   - "address": Individual residential address. If all purchasers share one common address, put that shared address in both "purchaserAddress" and each purchaser's "address".
+2. PROPERTY TYPE: Return exactly one of: "Flat", "Shop", "Apartment", "Row House", or "Unit" (default "Flat" if unclear).
+3. FULL PROPERTY ADDRESS: Extract the complete property address (Flat/Shop/Unit No., Floor, Wing/Building, Society Name, Plot No., Sector, Node, Navi Mumbai, Carpet/Built-up area if mentioned).
+4. SOCIETY & SHARE DETAILS: Extract "societyName", "societyRegNo", "societyRegDate" (YYYY-MM-DD format if found, else ""), "originalAllotteeName" (if mentioned in recitals), "shareCertificateNumber", "shareDistinctiveFrom", and "shareDistinctiveTo".
+5. If a value is not found, return "" (or [] for arrays). Never guess or invent data.`,
+          },
+          { role: "user", content: extractionContent },
+        ],
+      });
+
+      res.json(parseStrictJsonResponse(response));
+    } catch (error) {
+      console.error(
+        `Release Deed Autofill Error | User: ${userLabel} |`,
+        error.message,
+      );
+      const status = error.statusCode || 500;
+      const message =
+        status === 500 ? `Backend error: ${error.message}` : error.message;
+      res.status(status).json({ success: false, message });
+    } finally {
+      safeUnlink(filePath);
+    }
+  },
+);
+
 module.exports = router;

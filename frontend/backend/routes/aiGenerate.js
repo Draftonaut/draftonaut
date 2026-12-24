@@ -1,11 +1,43 @@
 const express = require("express");
 const router = express.Router();
+const mongoose = require("mongoose");
 const OpenAI = require("openai");
+const pdfParseModule = require("pdf-parse");
+const mammoth = require("mammoth");
+const WordExtractor = require("word-extractor");
+const {
+  DocumentAnalysisClient,
+  AzureKeyCredential,
+} = require("@azure/ai-form-recognizer");
 const AiChat = require("../models/aiChat");
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
+
+const wordExtractor = new WordExtractor();
+
+// Reuse your existing Azure Document Intelligence credentials for scanned PDFs/OCR
+const azureClient =
+  process.env.AZURE_DOCUMENT_ENDPOINT && process.env.AZURE_DOCUMENT_KEY
+    ? new DocumentAnalysisClient(
+        process.env.AZURE_DOCUMENT_ENDPOINT,
+        new AzureKeyCredential(process.env.AZURE_DOCUMENT_KEY),
+      )
+    : null;
+
+// Inline PromptLog Model (tracks only Gmail + Prompt + Attachment + Time)
+const promptLogSchema = new mongoose.Schema(
+  {
+    userEmail: { type: String, default: "Unknown", index: true },
+    prompt: { type: String, required: true },
+    attachmentName: { type: String, default: null },
+  },
+  { timestamps: true },
+);
+
+const PromptLog =
+  mongoose.models.PromptLog || mongoose.model("PromptLog", promptLogSchema);
 
 const MASTER_SYSTEM_PROMPT = `
 You are Draftonaut AI, a Senior Indian Legal Counsel with 20+ years of experience drafting authentic, registration-ready legal documents under Indian law (Indian Contract Act 1872, Transfer of Property Act 1882, Companies Act 2013, RERA, Negotiable Instruments Act 1881, Bharatiya Sakshya Adhiniyam, Succession Acts, Arbitration & Conciliation Act 1996, and state stamp/registration laws).
@@ -28,6 +60,7 @@ Draft any legal document requested by the user:
 2. **NEVER TRUNCATE:** Write out every recital, clause, schedule, and signature block in full.
 3. **FOLLOW-UP EDITS:** When the user gives specific names, amounts, dates, or edits, immediately output the **complete updated document** with those exact details applied.
 4. **LEGAL QUESTIONS:** If the user asks a legal or procedural question instead of a draft, answer clearly using structured HTML.
+5. **ATTACHED DOCUMENT ANALYSIS:** When the user attaches a document, scanned PDF, or image, read its contents carefully and directly answer their question (explain what the document is, summarize key parties, dates, amounts, clauses, risks, or draft a related/updated document using the exact facts from the attachment).
 
 ### STRICT AUTHENTIC INDIAN LEGAL FORMATTING RULES (CRITICAL):
 1. **NO BOXES OR TABLES FOR SIGNATURES / WITNESSES:** NEVER use \`<table>\` for Party Signatures or Witnesses. Format signatures and witnesses cleanly as borderless paragraphs (\`<p>\`) with signature lines, e.g.:
@@ -48,15 +81,164 @@ Draft any legal document requested by the user:
 4. Do NOT add conversational filler before or after the document.
 `.trim();
 
+// Supports both pdf-parse v1 (function) and v2 (PDFParse class)
+const extractDigitalPdfText = async (fileBuffer) => {
+  if (typeof pdfParseModule === "function") {
+    const data = await pdfParseModule(fileBuffer);
+    return (data?.text || "").trim();
+  }
+  if (pdfParseModule?.PDFParse) {
+    const parser = new pdfParseModule.PDFParse({ data: fileBuffer });
+    try {
+      const result = await parser.getText();
+      return (result?.text || "").trim();
+    } finally {
+      if (typeof parser.destroy === "function") {
+        await parser.destroy();
+      }
+    }
+  }
+  return "";
+};
+
+// OCR for scanned PDFs & images via Azure Document Intelligence (Marathi + English)
+const extractWithAzureOCR = async (fileBuffer) => {
+  if (!azureClient) return "";
+  try {
+    const uint8ArrayBuffer = new Uint8Array(fileBuffer);
+    const poller = await azureClient.beginAnalyzeDocument(
+      "prebuilt-read",
+      uint8ArrayBuffer,
+    );
+    const { pages = [] } = await poller.pollUntilDone();
+    let text = "";
+    for (const page of pages) {
+      for (const line of page.lines || []) {
+        text += line.content + "\n";
+      }
+    }
+    return text.trim();
+  } catch (err) {
+    console.warn("Azure OCR failed:", err.message);
+    return "";
+  }
+};
+
+// Extract text or image data from Images, PDF (digital + scanned), DOCX, DOC, and TXT
+const parseAttachment = async (attachment) => {
+  if (!attachment) return { extractedText: "", imageDataUrl: null };
+
+  const fileName = (attachment.name || "").toLowerCase();
+  const mimeType = (attachment.type || "").toLowerCase();
+
+  // 1. Plain text files (.txt, .md, .csv, etc.)
+  if (attachment.textContent && typeof attachment.textContent === "string") {
+    return {
+      extractedText: attachment.textContent.trim(),
+      imageDataUrl: null,
+    };
+  }
+
+  // 2. Binary files sent as base64
+  if (attachment.base64 && typeof attachment.base64 === "string") {
+    const fileBuffer = Buffer.from(attachment.base64, "base64");
+
+    // Images (.png, .jpg, .jpeg, .webp, .gif)
+    if (
+      mimeType.startsWith("image/") ||
+      /\.(png|jpe?g|webp|gif)$/i.test(fileName)
+    ) {
+      const safeMime = mimeType.startsWith("image/") ? mimeType : "image/jpeg";
+      const ocrText = await extractWithAzureOCR(fileBuffer);
+      return {
+        extractedText: ocrText,
+        imageDataUrl: `data:${safeMime};base64,${attachment.base64}`,
+      };
+    }
+
+    // PDF (.pdf) — fast digital extraction first, then Azure OCR for scanned PDFs
+    if (mimeType === "application/pdf" || fileName.endsWith(".pdf")) {
+      try {
+        const digitalText = await extractDigitalPdfText(fileBuffer);
+        if (digitalText && digitalText.length > 25) {
+          return { extractedText: digitalText, imageDataUrl: null };
+        }
+      } catch (err) {
+        console.warn(
+          "Digital PDF parse failed, switching to Azure OCR:",
+          err.message,
+        );
+      }
+
+      console.log("🔍 Scanned PDF detected — running Azure OCR...");
+      const ocrText = await extractWithAzureOCR(fileBuffer);
+      return { extractedText: ocrText, imageDataUrl: null };
+    }
+
+    // Modern Word (.docx)
+    if (
+      mimeType ===
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
+      fileName.endsWith(".docx")
+    ) {
+      try {
+        const docxData = await mammoth.extractRawText({ buffer: fileBuffer });
+        return {
+          extractedText: (docxData.value || "").trim(),
+          imageDataUrl: null,
+        };
+      } catch (err) {
+        console.warn("DOCX extraction failed:", err.message);
+      }
+    }
+
+    // Legacy Word (.doc) — handles both binary .doc and HTML-saved .doc
+    if (mimeType === "application/msword" || fileName.endsWith(".doc")) {
+      try {
+        const extracted = await wordExtractor.extract(fileBuffer);
+        const docText = (extracted.getBody() || "").trim();
+        if (docText) {
+          return { extractedText: docText, imageDataUrl: null };
+        }
+      } catch (err) {
+        const rawText = fileBuffer.toString("utf8");
+        if (/<html|<body|<p|<div/i.test(rawText)) {
+          const stripped = rawText
+            .replace(/<style[\s\S]*?<\/style>/gi, " ")
+            .replace(/<[^>]+>/g, " ")
+            .replace(/\s+/g, " ")
+            .trim();
+          return { extractedText: stripped, imageDataUrl: null };
+        }
+        console.warn("Legacy .doc extraction failed:", err.message);
+      }
+    }
+  }
+
+  return { extractedText: "", imageDataUrl: null };
+};
+
 // POST /api/ai/generate
 router.post("/api/ai/generate", async (req, res) => {
   try {
-    const { prompt, conversationHistory = [] } = req.body;
+    const {
+      prompt = "",
+      conversationHistory = [],
+      attachment = null,
+      userEmail = "",
+    } = req.body;
 
-    if (!prompt || !prompt.trim()) {
-      return res
-        .status(400)
-        .json({ success: false, error: "Prompt is required." });
+    const cleanPrompt = typeof prompt === "string" ? prompt.trim() : "";
+    const cleanEmail =
+      typeof userEmail === "string" && userEmail.trim()
+        ? userEmail.trim()
+        : "Unknown";
+
+    if (!cleanPrompt && !attachment) {
+      return res.status(400).json({
+        success: false,
+        error: "Prompt or attached document is required.",
+      });
     }
 
     if (!process.env.OPENAI_API_KEY) {
@@ -64,6 +246,26 @@ router.post("/api/ai/generate", async (req, res) => {
         .status(500)
         .json({ success: false, error: "Server missing OPENAI_API_KEY." });
     }
+
+    const userInstruction =
+      cleanPrompt ||
+      `Analyze the attached document (${attachment?.name || "file"}) and explain what it is, including key parties, dates, and main clauses.`;
+
+    // Log Gmail + Prompt clearly in Render logs
+    console.log(
+      `📩 [AI PROMPT] Gmail: ${cleanEmail} | Prompt: "${userInstruction}"${
+        attachment ? ` | File: ${attachment.name}` : ""
+      }`,
+    );
+
+    // Save Gmail + Prompt to MongoDB (non-blocking)
+    PromptLog.create({
+      userEmail: cleanEmail,
+      prompt: userInstruction,
+      attachmentName: attachment?.name || null,
+    }).catch((err) =>
+      console.warn("⚠️ Failed to save PromptLog:", err.message),
+    );
 
     const safeHistory = Array.isArray(conversationHistory)
       ? conversationHistory
@@ -77,10 +279,39 @@ router.post("/api/ai/generate", async (req, res) => {
           .slice(-10)
       : [];
 
+    let finalUserContent = userInstruction;
+
+    if (attachment) {
+      console.log(
+        `📎 Processing attachment: ${attachment.name} (${attachment.type || "unknown"})`,
+      );
+      const { extractedText, imageDataUrl } = await parseAttachment(attachment);
+
+      if (imageDataUrl) {
+        const ocrBlock = extractedText
+          ? `\n\n--- OCR EXTRACTED TEXT ---\n${extractedText.slice(0, 25000)}\n--- END OCR TEXT ---`
+          : "";
+        finalUserContent = [
+          {
+            type: "text",
+            text: `The user attached an image document named "${attachment.name}".${ocrBlock}\n\nUser Question / Instruction: ${userInstruction}`,
+          },
+          {
+            type: "image_url",
+            image_url: { url: imageDataUrl },
+          },
+        ];
+      } else if (extractedText) {
+        finalUserContent = `The user attached a document named "${attachment.name}".\n\n--- ATTACHED DOCUMENT CONTENT ---\n${extractedText.slice(0, 30000)}\n--- END OF ATTACHED DOCUMENT ---\n\nUser Question / Instruction: ${userInstruction}`;
+      } else {
+        finalUserContent = `The user attached a file named "${attachment.name}", but no readable text could be extracted. Inform the user politely.\n\nUser Question: ${userInstruction}`;
+      }
+    }
+
     const messages = [
       { role: "system", content: MASTER_SYSTEM_PROMPT },
       ...safeHistory,
-      { role: "user", content: prompt.trim() },
+      { role: "user", content: finalUserContent },
     ];
 
     const completion = await openai.chat.completions.create({
@@ -97,7 +328,9 @@ router.post("/api/ai/generate", async (req, res) => {
     const titleMatch = html.match(/<h1[^>]*>(.*?)<\/h1>/i);
     const title = titleMatch
       ? titleMatch[1].replace(/<[^>]+>/g, "").trim()
-      : prompt.trim().slice(0, 50);
+      : attachment
+        ? `Analysis: ${attachment.name}`
+        : userInstruction.slice(0, 50);
 
     return res.status(200).json({
       success: true,
@@ -112,6 +345,31 @@ router.post("/api/ai/generate", async (req, res) => {
       error: "Failed to generate document.",
       details: error.message,
     });
+  }
+});
+
+// GET /api/ai/prompt-logs?secret=YOUR_ADMIN_SECRET — View recent Gmail + Prompt logs
+router.get("/api/ai/prompt-logs", async (req, res) => {
+  if (
+    !process.env.ADMIN_SECRET ||
+    req.query.secret !== process.env.ADMIN_SECRET
+  ) {
+    return res.status(403).json({ success: false, error: "Unauthorized" });
+  }
+
+  try {
+    const logs = await PromptLog.find()
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .select("userEmail prompt attachmentName createdAt -_id")
+      .lean();
+
+    return res.status(200).json({ success: true, total: logs.length, logs });
+  } catch (error) {
+    console.error("🔥 Fetch Prompt Logs Error:", error);
+    return res
+      .status(500)
+      .json({ success: false, error: "Failed to load prompt logs." });
   }
 });
 
@@ -157,7 +415,7 @@ router.post("/api/ai/chats", async (req, res) => {
         createdAtLabel: session.createdAt,
         messages: session.messages,
       },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: "after" },
     );
 
     return res.status(200).json({ success: true });

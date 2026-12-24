@@ -5,6 +5,7 @@ import axios from "axios";
 import bgImage from "../assets/pcbg.png";
 import whiteLogo from "../assets/wlogo.png";
 import { buildRishiVohraPreviewDocument } from "../templates/RishiVohraAgreementTemplate";
+import { generateReleaseDeedHTML } from "../templates/releaseDeedTemplate";
 
 function UploadDocument() {
   const navigate = useNavigate();
@@ -30,7 +31,24 @@ function UploadDocument() {
       selectedDocs.includes("Rishi Vohra Agreement for Sale") ||
       selectedDocs.includes("Rishi Rohra Agreement for Sale");
 
-    if (currentFlow === "SaleDeed") {
+    if (currentFlow === "ReleaseDeed") {
+      const releaseDeedData = JSON.parse(
+        localStorage.getItem("releaseDeedForm") || "{}",
+      );
+      localStorage.setItem("ownershipHistory", historyText || "");
+      localStorage.removeItem("agreementFormat");
+
+      const releaseDeedHtml = generateReleaseDeedHTML(
+        releaseDeedData,
+        historyText,
+      );
+      localStorage.setItem(
+        "generatedDocuments",
+        JSON.stringify([{ title: "Release Deed", html: releaseDeedHtml }]),
+      );
+
+      navigate("/document-preview");
+    } else if (currentFlow === "SaleDeed") {
       navigate("/sale-deed-preview", { state: { newHistory: historyText } });
     } else if (isRishiVohra) {
       const formData = JSON.parse(

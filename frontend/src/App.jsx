@@ -35,6 +35,7 @@ import NewHeirship from "./pages/heirship";
 import NewWill from "./pages/NewWill";
 import LeaveAndLicense from "./pages/LeaveAndLicense";
 import Reconveyance from "./pages/Reconveyance";
+import ReleaseDeedForm from "./pages/ReleaseDeedForm";
 
 import SaleDeed from "./pages/SaleDeed";
 import SaleDeedPreview from "./pages/SaleDeedPreview";
@@ -305,6 +306,14 @@ function App() {
           element={
             <ProtectedRoute user={user}>
               <Reconveyance />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/release-deed"
+          element={
+            <ProtectedRoute user={user}>
+              <ReleaseDeedForm />
             </ProtectedRoute>
           }
         />
