@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 const clientSchema = new mongoose.Schema(
   {
     userId: { type: String, required: true },
+    shareToken: { type: String, index: true },
 
     name: { type: String, required: true },
     workName: { type: String, default: "" },
@@ -43,8 +44,15 @@ const clientSchema = new mongoose.Schema(
     history: [
       {
         id: { type: String },
-        amount: { type: Number },
+        amount: { type: Number, required: true },
         date: { type: String },
+        paymentDate: { type: String, default: "" },
+        mode: {
+          type: String,
+          enum: ["UPI", "Cash", "NEFT", "RTGS", "Cheque", ""],
+          default: "",
+        },
+        referenceNumber: { type: String, default: "" },
       },
     ],
   },

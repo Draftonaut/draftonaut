@@ -362,7 +362,7 @@ app.post("/api/clients", async (req, res) => {
   }
 });
 
-// Update optional client details (email, occupation, address) & charges breakup
+// Update client details (email, occupation, address), charges breakup & editable deal amount
 app.patch("/api/clients/:id", async (req, res) => {
   try {
     const allowedFields = [
@@ -374,6 +374,8 @@ app.patch("/api/clients/:id", async (req, res) => {
       "address",
       "charges",
       "chargeTemplateId",
+      "total",
+      "balance",
     ];
 
     const updates = {};
@@ -427,6 +429,11 @@ app.post("/api/update-payment", async (req, res) => {
     clientName,
     phone,
     balanceAmountPaid,
+    paymentDate,
+    date,
+    paymentMode,
+    mode,
+    referenceNumber,
     senderName,
     sendWhatsApp,
     skipWhatsApp,
@@ -441,15 +448,22 @@ app.post("/api/update-payment", async (req, res) => {
     }
 
     const paidNow = Number(balanceAmountPaid);
+    const resolvedMode = mode || paymentMode || "";
+    const resolvedRef = referenceNumber ? String(referenceNumber).trim() : "";
+
     client.paid = (client.paid || 0) + paidNow;
     client.balance = Math.max(0, client.total - client.paid);
 
-    client.history.unshift({
+    const newPayment = {
       id: Date.now().toString(),
       amount: paidNow,
-      date: new Date().toISOString(),
-    });
+      date: date || new Date().toISOString(),
+      paymentDate: paymentDate || "",
+      mode: resolvedMode,
+      referenceNumber: resolvedRef,
+    };
 
+    client.history.unshift(newPayment);
     await client.save();
 
     // ONLY send WhatsApp if checkbox is ticked
@@ -458,10 +472,17 @@ app.post("/api/update-payment", async (req, res) => {
 
     if (shouldSendWhatsApp) {
       const fromLine = senderName ? `Message from *${senderName}*\n\n` : "";
+      const dateLine = paymentDate ? `• Date: ${paymentDate}\n` : "";
+      const modeLine = resolvedMode ? `• Mode: ${resolvedMode}\n` : "";
+      const refLine = resolvedRef ? `• Ref No.: ${resolvedRef}\n` : "";
+
       const message =
         `Hello *${clientName || client.name}*,\n` +
         fromLine +
         `We have received your payment of *Rs. ${paidNow}*.\n` +
+        dateLine +
+        modeLine +
+        refLine +
         `• Total: Rs. ${client.total}\n` +
         `• Paid: Rs. ${client.paid}\n` +
         `• Remaining Balance: *Rs. ${client.balance}*\n\n` +
@@ -473,6 +494,7 @@ app.post("/api/update-payment", async (req, res) => {
     return res.status(200).json({
       success: true,
       whatsappSent,
+      payment: newPayment,
       message: whatsappSent
         ? "Payment updated and WhatsApp message sent!"
         : "Payment saved to DB.",
